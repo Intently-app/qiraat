@@ -71,6 +71,7 @@ subprojects {
             "src/commonMain/kotlin",
             "src/commonTest/kotlin",
             "src/androidMain/kotlin",
+            "src/androidHostTest/kotlin",
             "src/jvmMain/kotlin",
             "src/jvmTest/kotlin",
             "src/iosMain/kotlin",
@@ -214,15 +215,15 @@ tasks.register("qualityGate") {
         // Formatting + static analysis everywhere.
         subprojects.map { "${it.path}:spotlessCheck" },
         subprojects.map { "${it.path}:detekt" },
-        // Android lint on the modules that contain Android code.
+        // Android lint on the Android-library modules (the KMP ones have no lint tasks; their
+        // sources are still checked by spotless and detekt).
         ":app:lintDebug",
         ":wear:lintDebug",
-        ":core:data:lintDebug",
         ":core:designsystem:lintDebug",
         // Unit tests, including screenshot verification (debug variant only for the Android modules).
         ":core:domain:jvmTest",
         ":shared:jvmTest",
-        ":core:data:testDebugUnitTest",
+        ":core:data:testAndroidHostTest",
         ":core:designsystem:testDebugUnitTest",
         ":app:testDebugUnitTest",
         ":wear:testDebugUnitTest",
@@ -233,7 +234,7 @@ tasks.register("qualityGate") {
         // Coverage: every module's own floors, then the aggregate.
         ":core:domain:koverVerify",
         ":shared:koverVerify",
-        ":core:data:koverVerifyDebug",
+        ":core:data:koverVerify",
         ":core:designsystem:koverVerifyDebug",
         ":app:koverVerifyDebug",
         ":wear:koverVerifyDebug",

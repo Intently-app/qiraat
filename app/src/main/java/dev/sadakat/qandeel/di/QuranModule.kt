@@ -11,8 +11,11 @@ import dev.sadakat.qandeel.core.data.audio.AssetAudioTimings
 import dev.sadakat.qandeel.core.data.audio.MediaSurahDownloads
 import dev.sadakat.qandeel.core.data.audio.QuranCache
 import dev.sadakat.qandeel.core.data.listening.RoomListeningHistory
+import dev.sadakat.qandeel.core.data.listening.create
 import dev.sadakat.qandeel.core.data.player.ExoQuranPlayer
+import dev.sadakat.qandeel.core.data.quranAssets
 import dev.sadakat.qandeel.core.data.settings.DataStoreQuranSettings
+import dev.sadakat.qandeel.core.data.settings.quranSettings
 import dev.sadakat.qandeel.core.data.text.AssetQuranText
 import dev.sadakat.qandeel.core.data.text.AssetWordMeanings
 import dev.sadakat.qandeel.core.domain.player.QuranPlayer
@@ -37,11 +40,11 @@ object QuranModule {
 
     @Provides
     @Singleton
-    fun provideQuranText(@ApplicationContext context: Context): QuranText = AssetQuranText(context)
+    fun provideQuranText(@ApplicationContext context: Context): QuranText = AssetQuranText(context.quranAssets())
 
     @Provides
     @Singleton
-    fun provideQuranSettings(@ApplicationContext context: Context): QuranSettings = DataStoreQuranSettings(context)
+    fun provideQuranSettings(@ApplicationContext context: Context): QuranSettings = quranSettings(context)
 
     @Provides
     @Singleton
@@ -50,11 +53,13 @@ object QuranModule {
 
     @Provides
     @Singleton
-    fun provideAudioTimings(@ApplicationContext context: Context): AudioTimings = AssetAudioTimings(context)
+    fun provideAudioTimings(@ApplicationContext context: Context): AudioTimings =
+        AssetAudioTimings(context.quranAssets())
 
     @Provides
     @Singleton
-    fun provideWordMeanings(@ApplicationContext context: Context): WordMeanings = AssetWordMeanings(context)
+    fun provideWordMeanings(@ApplicationContext context: Context): WordMeanings =
+        AssetWordMeanings(context.quranAssets())
 
     @Provides
     @Singleton

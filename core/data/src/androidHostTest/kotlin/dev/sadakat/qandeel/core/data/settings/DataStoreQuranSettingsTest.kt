@@ -1,0 +1,136 @@
+package dev.sadakat.qandeel.core.data.settings
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.sadakat.qandeel.core.domain.model.ArabicTextSize
+import dev.sadakat.qandeel.core.domain.model.AyahRef
+import dev.sadakat.qandeel.core.domain.model.BanglaVoice
+import dev.sadakat.qandeel.core.domain.model.ReadingPrefs
+import dev.sadakat.qandeel.core.domain.model.RecitationMode
+import dev.sadakat.qandeel.core.domain.model.ThemeMode
+import dev.sadakat.qandeel.core.domain.model.UiStyle
+import dev.sadakat.qandeel.core.domain.model.WordByWord
+import dev.sadakat.qandeel.core.domain.player.PlaybackSpeed
+import dev.sadakat.qandeel.core.domain.repository.LastPosition
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/**
+ * The `preferencesDataStore` delegate is process-wide and keeps its state in memory between test
+ * methods, so the tests that read unwritten state must run before the ones that write.
+ */
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+@RunWith(AndroidJUnit4::class)
+class DataStoreQuranSettingsTest {
+
+    private lateinit var settings: DataStoreQuranSettings
+
+    @Before
+    fun setUp() {
+        settings = quranSettings(ApplicationProvider.getApplicationContext<Context>())
+    }
+
+    @Test
+    fun `a new install, with no settings yet, has not been onboarded`() = runTest {
+        assertFalse(settings.onboardingDone.first())
+    }
+
+    @Test
+    fun `banglaVoice defaults to the islamic foundation`() = runTest {
+        assertEquals(BanglaVoice.ISLAMIC_FOUNDATION, settings.banglaVoice.first())
+    }
+
+    @Test
+    fun `lastPosition is null before anything has played`() = runTest {
+        assertNull(settings.lastPosition.first())
+    }
+
+    @Test
+    fun `mode defaults to arabic and bangla`() = runTest {
+        assertEquals(RecitationMode.ARABIC_BANGLA, settings.mode.first())
+    }
+
+    @Test
+    fun `saveLastPosition round trips the last position`() = runTest {
+        val position = LastPosition(AyahRef(surah = 2, ayah = 255), RecitationMode.ARABIC_ENGLISH)
+
+        settings.saveLastPosition(position)
+
+        assertEquals(position, settings.lastPosition.first())
+    }
+
+    @Test
+    fun `setMode round trips the chosen mode`() = runTest {
+        settings.setMode(RecitationMode.ARABIC_ONLY)
+
+        assertEquals(RecitationMode.ARABIC_ONLY, settings.mode.first())
+    }
+
+    @Test
+    fun `playbackSpeed defaults to normal speed`() = runTest {
+        assertEquals(PlaybackSpeed.X1, settings.playbackSpeed.first())
+    }
+
+    @Test
+    fun `readingPrefs default to the comfortable middle`() = runTest {
+        assertEquals(ReadingPrefs(), settings.readingPrefs.first())
+    }
+
+    @Test
+    fun `setBanglaVoice round trips the chosen voice`() = runTest {
+        settings.setBanglaVoice(BanglaVoice.SAYED_ISMAT_TOHA)
+
+        assertEquals(BanglaVoice.SAYED_ISMAT_TOHA, settings.banglaVoice.first())
+    }
+
+    @Test
+    fun `setPlaybackSpeed round trips the chosen speed`() = runTest {
+        settings.setPlaybackSpeed(PlaybackSpeed.X1_25)
+
+        assertEquals(PlaybackSpeed.X1_25, settings.playbackSpeed.first())
+    }
+
+    @Test
+    fun `updateReadingPrefs round trips every field and builds on the stored prefs`() = runTest {
+        val changed = ReadingPrefs(
+            arabicTextSize = ArabicTextSize.XLARGE,
+            showTranslation = false,
+            followAlong = false,
+            wordByWord = WordByWord.BANGLA,
+            themeMode = ThemeMode.SEPIA,
+            dynamicColor = true,
+            uiStyle = UiStyle.GLASS,
+            reduceMotion = true,
+        )
+        settings.updateReadingPrefs { changed }
+        settings.updateReadingPrefs { it.copy(showTranslation = true) }
+
+        assertEquals(changed.copy(showTranslation = true), settings.readingPrefs.first())
+    }
+
+    // Runs after the tests above have written settings (names in ascending order), like an update
+    // from a version without onboarding.
+    @Test
+    fun `then someone who already has settings counts as onboarded`() = runTest {
+        assertTrue(settings.onboardingDone.first())
+    }
+
+    @Test
+    fun `then setOnboardingDone round trips, over the settings' fallback`() = runTest {
+        settings.setOnboardingDone(false)
+        assertFalse(settings.onboardingDone.first())
+
+        settings.setOnboardingDone(true)
+        assertTrue(settings.onboardingDone.first())
+    }
+}

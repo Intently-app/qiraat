@@ -1,34 +1,79 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// The adapters, multiplatform: the parsers, the Quran text/timings/meanings readers, the Room
+// history and the DataStore settings run wherever Qandeel does (commonMain); ExoPlayer, Media3
+// downloads and the watch link stay Android's (androidMain); AVPlayer, URLSession and the iOS
+// paths live in iosMain. The schema and file names stay the same, so migrations hold everywhere.
 plugins {
-    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
     alias(libs.plugins.kover)
 }
 
-android {
-    namespace = "dev.sadakat.qandeel.core.data"
-    compileSdk = 37
-
-    defaultConfig {
+kotlin {
+    android {
+        namespace = "dev.sadakat.qandeel.core.data"
+        compileSdk = 37
         minSdk = 26
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+        }
 
-    // Built-in Kotlin takes its jvmTarget from targetCompatibility.
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        // The module's own resources (the download notification's icon and strings).
+        androidResources {
+            enable = true
+        }
+
+        // The adapters' tests are Robolectric tests that read the bundled assets.
+        withHostTest {
+            isIncludeAndroidResources = true
+        }
     }
-    testOptions {
-        unitTests.isIncludeAndroidResources = true
-    }
-    lint {
-        checkReleaseBuilds = false
-        abortOnError = true
-        warningsAsErrors = false
-        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+    iosArm64()
+    iosSimulatorArm64()
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":core:domain"))
+
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
+
+            // The listening history (Room KMP: the bundled SQLite driver on iOS)
+            implementation(libs.room.runtime)
+
+            // The settings (Preferences DataStore's common core)
+            implementation(libs.datastore.preferences.core)
+        }
+
+        androidMain.dependencies {
+            implementation(libs.androidx.core.ktx)
+            implementation(libs.kotlinx.coroutines.android)
+
+            // Quran audio: playback data sources, downloads (DownloadManager/DownloadService), cache
+            api(libs.media3.exoplayer)
+            implementation(libs.datastore.preferences)
+        }
+
+        iosMain.dependencies {
+            // Downloads land under Application Support, excluded from iCloud backup.
+            implementation(libs.okio)
+        }
+
+        // Created by `withHostTest` above, so it has no generated accessor here.
+        val androidHostTest by getting
+        androidHostTest.dependencies {
+            implementation(libs.robolectric)
+            implementation(libs.androidx.test.core.ktx)
+            implementation(libs.androidx.test.ext.junit)
+            implementation(libs.media3.test.utils)
+            implementation(libs.media3.test.utils.robolectric)
+            implementation(project(":core:testing"))
+        }
     }
 }
 
@@ -37,26 +82,9 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+// Room's generated implementations, one per target that links the database.
 dependencies {
-    api(project(":core:domain"))
-
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.kotlinx.serialization.json)
-    implementation(libs.kotlinx.coroutines.android)
-
-    // Quran audio: playback data sources, downloads (DownloadManager/DownloadService), cache
-    api(libs.media3.exoplayer)
-    implementation(libs.datastore.preferences)
-
-    // The listening history
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-
-    testImplementation(project(":core:testing"))
-    testImplementation(libs.robolectric)
-    testImplementation(libs.androidx.test.core.ktx)
-    testImplementation(libs.androidx.test.ext.junit)
-    testImplementation(libs.media3.test.utils)
-    testImplementation(libs.media3.test.utils.robolectric)
+    add("kspAndroid", libs.room.compiler)
+    add("kspIosArm64", libs.room.compiler)
+    add("kspIosSimulatorArm64", libs.room.compiler)
 }

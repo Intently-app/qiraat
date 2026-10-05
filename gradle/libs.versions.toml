@@ -16,6 +16,7 @@ wear = "1.3.0"
 wearCompose = "1.6.2"
 kotlinxSerializationJson = "1.10.0"
 coroutines = "1.10.2"
+okio = "3.9.1"
 ksp = "2.3.12"
 datastore = "1.2.1"
 room = "2.8.5"
@@ -95,8 +96,12 @@ kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-co
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
 
+# okio: file paths on iOS (DataStore and the downloads land under Application Support)
+okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
+
 # DataStore
 datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+datastore-preferences-core = { group = "androidx.datastore", name = "datastore-preferences-core", version.ref = "datastore" }
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
