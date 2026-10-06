@@ -29,7 +29,9 @@ class IosQuranAssets : QuranAssets {
 }
 
 internal actual fun logInfo(tag: String, message: String, error: Throwable?) {
-    if (error == null) NSLog("%s: %s", tag, message) else NSLog("%s: %s (%s)", tag, message, error.toString())
+    // %@ (not %s): the args are NSString objects, and %s would read them as char* — undefined
+    // behavior that can crash on device arm64.
+    if (error == null) NSLog("%@: %@", tag, message) else NSLog("%@: %@ (%@)", tag, message, error.toString())
 }
 
 /** The app's Application Support directory, created if missing (the database and downloads live there). */
