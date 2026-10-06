@@ -114,7 +114,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "set -euo pipefail\ncd \"$SRCROOT/..\"\ncase \"$PLATFORM_NAME/$ARCHS\" in\n  iphonesimulator/arm64)\n    TASK=linkDebugFrameworkIosSimulatorArm64\n    ;;\n  iphonesimulator/*)\n    echo \"error: the iOS simulator on $ARCHS is not supported (arm64 only)\" >&2\n    exit 1\n    ;;\n  iphoneos/*)\n    TASK=linkDebugFrameworkIosArm64\n    ;;\n  *)\n    echo \"error: unsupported platform $PLATFORM_NAME\" >&2\n    exit 1\n    ;;\nesac\n./gradlew \":shared:$TASK\"\n";
+			shellScript = "set -euo pipefail\ncd \"$SRCROOT/..\"\ncase \"$PLATFORM_NAME/$ARCHS\" in\n  iphonesimulator/arm64)\n    TASK=linkDebugFrameworkIosSimulatorArm64\n    ;;\n  iphonesimulator/*)\n    echo \"error: the iOS simulator on $ARCHS is not supported (arm64 only)\" >&2\n    exit 1\n    ;;\n  iphoneos/*)\n    TASK=linkDebugFrameworkIosArm64\n    ;;\n  *)\n    echo \"error: unsupported platform $PLATFORM_NAME\" >&2\n    exit 1\n    ;;\nesac\n# The framework is static, so Compose's strings and fonts are not in it: the plugin's sync\n# task lands them in the app bundle at $UNLOCALIZED_RESOURCES_FOLDER_PATH/compose-resources,\n# where DefaultIOsResourceReader looks (it reads Xcode's environment for the arch and the dir).\n./gradlew \":shared:$TASK\" :shared:syncComposeResourcesForIos\n";
 		};
 		A10000000000000000000034 /* Copy the Quran assets into the bundle */ = {
 			isa = PBXShellScriptBuildPhase;

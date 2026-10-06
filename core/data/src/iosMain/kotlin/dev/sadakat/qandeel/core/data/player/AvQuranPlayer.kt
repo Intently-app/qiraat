@@ -318,9 +318,10 @@ class AvQuranPlayer(
         when {
             observedItem?.status == AVPlayerItemStatusFailed -> {
                 // A failed player sits there with the queue intact: this is a retry, so the old
-                // error goes — a repeat failure must be reported as a new one.
-                _error.value = null
+                // error goes — a repeat failure must be reported as a new one. The error goes
+                // after the retry has run: retry() looks for it to have something to redo.
                 retry()
+                _error.value = null
             }
 
             isPlayingOrCrossing -> player.pause()
@@ -469,7 +470,14 @@ class AvQuranPlayer(
             val decision = RepeatPolicy.afterAyah(repeat, repeatProgress, id.ayah)
             repeatProgress = decision.progress
             when (val step = decision.step) {
-                RepeatStep.Advance -> if (next != null) resumeAcrossBoundary() else publish()
+                RepeatStep.Advance -> if (next != null) {
+                    // The ended item cannot be made to play the next one: the queue advances by
+                    // replacing it, as within an ayah.
+                    crossingBoundary = true
+                    playIndex(nextIndex, 0, playWhenReady = true)
+                } else {
+                    publish()
+                }
 
                 is RepeatStep.JumpTo -> {
                     crossingBoundary = true
@@ -487,19 +495,15 @@ class AvQuranPlayer(
         playIndex(nextIndex, 0, playWhenReady = true)
     }
 
-    private fun resumeAcrossBoundary() {
-        crossingBoundary = true
-        playRate(speed)
-        publish()
-    }
-
     /**
      * Makes [index] the playing item: a fresh [AVPlayerItem] ([positionMs] into it), then play at
      * the chosen speed (or pause). Moving within one item is a seek, not a new item.
      */
     private fun playIndex(index: Int, positionMs: Long, playWhenReady: Boolean) {
         val entry = queue.getOrNull(index) ?: return
-        val sameItem = index == this.index && observedItem === player.currentItem()
+        // A failed item is not "the same item": it cannot be re-armed, only replaced (see [retry]).
+        val sameItem = index == this.index && observedItem === player.currentItem() &&
+            observedItem?.status != AVPlayerItemStatusFailed
         val fromMs = if (sameItem) lastKnownPositionMs else 0
         this.index = index
         if (!sameItem) {
