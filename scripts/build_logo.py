@@ -7,7 +7,7 @@ One geometry, in the adaptive icon's 108-unit grid, feeds every output:
 
   app|wear/src/main/res/drawable/ic_launcher_foreground.xml  the gold lamp (also the monochrome layer)
   app|wear/src/main/res/drawable/ic_launcher_background.xml  green, with a soft glow behind the flame
-  core/data/src/main/res/drawable/ic_notification.xml        white silhouette for notifications
+  core/data/src/androidMain/res/drawable/ic_notification.xml white silhouette for notifications
   docs/store/logo.svg                                        master vector
   docs/store/icon-512.png                                    Play icon (full bleed; Play rounds it)
   docs/store/feature-graphic-1024x500.png                    Play feature graphic
@@ -326,7 +326,7 @@ body{{margin:0;width:1024px;height:500px;overflow:hidden;display:flex;align-item
 </style></head><body>
 <svg class="lamp" viewBox="{lamp_view}">{svg_paths(GOLD)}</svg>
 <div class="words"><div class="name">Qandeel</div><div class="arabic">قنديل</div>
-<div class="tag">Quran &amp; Hadith Audio</div></div>
+<div class="tag">Quran Audio · English &amp; Bangla</div></div>
 </body></html>"""
 
 
@@ -398,7 +398,7 @@ def main():
     for module in ("app", "wear"):
         write(f"{module}/src/main/res/drawable/ic_launcher_foreground.xml", foreground_xml())
         write(f"{module}/src/main/res/drawable/ic_launcher_background.xml", background_xml())
-    write("core/data/src/main/res/drawable/ic_notification.xml", notification_xml())
+    write("core/data/src/androidMain/res/drawable/ic_notification.xml", notification_xml())
     write("docs/store/logo.svg", logo_svg(size=512) + "\n")
 
     screenshot(args.chrome, icon_html(), str(REPO / "docs/store/icon-512.png"), 512, 512)
