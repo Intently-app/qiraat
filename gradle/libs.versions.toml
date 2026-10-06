@@ -20,6 +20,7 @@ okio = "3.9.1"
 ksp = "2.3.12"
 datastore = "1.2.1"
 room = "2.8.5"
+sqlite = "2.6.0"
 wearTiles = "1.6.2"
 wearProtolayout = "1.4.2"
 turbine = "1.2.1"
@@ -98,6 +99,9 @@ kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "ko
 
 # okio: file paths on iOS (DataStore and the downloads land under Application Support)
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
+
+# The bundled SQLite driver Room uses on iOS
+sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", version.ref = "sqlite" }
 
 # DataStore
 datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }

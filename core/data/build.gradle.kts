@@ -62,6 +62,9 @@ kotlin {
         iosMain.dependencies {
             // Downloads land under Application Support, excluded from iCloud backup.
             implementation(libs.okio)
+
+            // The bundled SQLite driver for the listening history's database.
+            implementation(libs.sqlite.bundled)
         }
 
         // Created by `withHostTest` above, so it has no generated accessor here.
