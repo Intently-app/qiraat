@@ -107,3 +107,7 @@ __pycache__/
 # Release signing (see keystore.properties.example)
 keystore.properties
 .kotlin/
+
+# Xcode
+iosApp/Qandeel.xcodeproj/xcuserdata/
+iosApp/DerivedData/
