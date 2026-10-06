@@ -1,9 +1,12 @@
 # Architecture
 
 Qandeel is a Quran player for phone and Wear OS, built as clean architecture with ports and adapters.
-The domain is a pure Kotlin island; everything Android (ExoPlayer, DataStore, assets, the Wearable
-data layer) lives in adapters behind interfaces. The phone's UI is written once, for Android and
-iOS, in `:shared` (Compose Multiplatform); `:app` is the Android shell that hosts it. The watch
+The domain is a pure Kotlin island; everything platform (ExoPlayer, DataStore, assets, the Wearable
+data layer; AVPlayer, URLSession and the iOS paths on the other side) lives in adapters behind
+interfaces. The phone's UI is written once, for Android and iOS, in `:shared` (Compose
+Multiplatform); `:app` is the Android shell that hosts it, and `iosApp/` is the iOS shell — a small
+Xcode project whose run-script phase links the `Shared` framework and copies the same `quran/`
+assets into the bundle. The watch
 (`:wear`) has its own UI. Both sit on the same core.
 
 ## Modules
@@ -14,7 +17,7 @@ flowchart TD
     shared[":shared — the phone UI: Celestial design system, screens, ViewModels (Compose Multiplatform: Android, iOS, JVM for tests)"]
     wear[":wear — watch UI + tile (Compose for Wear OS, Material 3)"]
     ds[":core:designsystem — the watch's design tokens (Compose UI only)"]
-    data[":core:data — adapters (Android library)"]
+    data[":core:data — adapters (Kotlin Multiplatform: common, Android, iOS)"]
     domain[":core:domain — models, pure logic, ports (Kotlin Multiplatform: JVM, iOS)"]
     testing[":core:testing — fakes + sample data (test only)"]
     arch[":architecture-test — Konsist rules (test only)"]
@@ -117,6 +120,17 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
 | `WatchConnection` | `repository/` | `isWatchReachable`, `sendDownload(surah, tracks)` to every reachable watch (an iPhone has none) |
 
 ## The adapters (`:core:data`)
+
+The parsers, the Quran text/timings/meanings readers, the Room history and the DataStore settings
+are commonMain, over the [QuranAssets] abstraction; the Android players and the watch link live in
+androidMain, and the iOS adapters (AVPlayer, URLSession, the iOS paths) in iosMain. The table
+below names the Android adapter of each port; on iOS: `IosQuranAssets` (the same `quran/…` folder
+the Xcode build copies into the bundle), `settings/IosSettings` and `listening/IosListening`
+(the same `quran_settings` DataStore file and `quran.db`, under Application Support, with the
+bundled SQLite driver), `audio/UrlSessionSurahDownloads` (a background `NSURLSession`, one task
+per verse file under Application Support, excluded from backup) and `player/AvQuranPlayer`
+(one `AVPlayer` walking the same `QueuePlan`, with `MPRemoteCommandCenter`/Now Playing over it).
+An iPhone has no watch, so `IosQandeelGraph` wires a `WatchConnection` that is never reachable.
 
 | Port | Adapter | How |
 | --- | --- | --- |
@@ -262,7 +276,8 @@ Celestial kit (below). Code that talks to Skia directly lives once in `skikoMain
 - `QandeelGraph` — the domain ports the ViewModels are built from (`QuranText`, `QuranSettings`,
   `SurahDownloads`, `QuranPlayer`, `ListeningHistory`, `AudioTimings`, `WordMeanings`,
   `WatchConnection`) and the clock. On Android a Hilt `@Singleton` implements it
-  (`AndroidQandeelGraph` in `:app`); on iOS a Kotlin object will. No DI library crosses platforms.
+  (`AndroidQandeelGraph` in `:app`); on iOS `IosQandeelGraph` does, a plain Kotlin object in
+  `:shared`'s iosMain. No DI library crosses platforms.
 - `QandeelPlatform` — what only the platform can do: the version name, the share sheet, asking to
   show notifications. `MainActivity` implements it.
 - `ViewModels.kt` — each ViewModel built from the graph with a `viewModel { }` factory, scoped to
