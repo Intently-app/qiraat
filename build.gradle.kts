@@ -230,6 +230,7 @@ tasks.register("qualityGate") {
         ":architecture-test:test",
         // The iOS sources compile (klibs cross-compile on any host; linking the framework needs macOS).
         ":core:domain:compileKotlinIosSimulatorArm64",
+        ":core:data:compileKotlinIosSimulatorArm64",
         ":shared:compileKotlinIosSimulatorArm64",
         // Coverage: every module's own floors, then the aggregate.
         ":core:domain:koverVerify",
