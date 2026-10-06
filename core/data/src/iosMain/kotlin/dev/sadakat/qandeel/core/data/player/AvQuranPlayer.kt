@@ -508,7 +508,7 @@ class AvQuranPlayer(
             item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
             observedItem = item
             player.replaceCurrentItemWithPlayerItem(item)
-            recorder.movedTo(entry.id, positionMs)
+            recorder.movedTo(entry.id, positionMs, stillPlaying = isPlayingOrCrossing)
         }
         if (positionMs != fromMs) {
             player.seekToTime(cmTimeOf(positionMs))

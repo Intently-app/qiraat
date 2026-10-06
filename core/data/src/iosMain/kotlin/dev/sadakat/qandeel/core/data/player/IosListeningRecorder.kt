@@ -33,7 +33,7 @@ internal class IosListeningRecorder(
     fun queueStarted(id: QueueItemId?, positionMs: Long) {
         tracker.start(id, positionMs)
         // Save listening time per ayah, so little is lost if the process dies mid-surah.
-        if (listeningSince != null) restartListening()
+        if (listeningSince != null) restartListening(stillPlaying = false)
     }
 
     /** The current item was sought from [fromMs] to [toMs]. */
@@ -41,10 +41,15 @@ internal class IosListeningRecorder(
         tracker.seek(fromMs, toMs)
     }
 
-    /** Playback moved onto another item, [positionMs] into it; the old one is simply left. */
-    fun movedTo(id: QueueItemId?, positionMs: Long) {
+    /**
+     * Playback moved onto another item, [positionMs] into it; the old one is simply left. A
+     * stretch of listening ends with the move (its time belongs to the surah it was in) — and a
+     * new one starts right away when playback is running on ([stillPlaying], as the player's
+     * `isPlaying || crossingBoundary`, which stays true across an item end's hop).
+     */
+    fun movedTo(id: QueueItemId?, positionMs: Long, stillPlaying: Boolean) {
         tracker.start(id, positionMs)
-        if (listeningSince != null) restartListening()
+        if (listeningSince != null) restartListening(stillPlaying)
     }
 
     /** The current item played to its end (the queue may still move on from it, or jump back). */
@@ -66,9 +71,9 @@ internal class IosListeningRecorder(
         listeningSurah = currentSurah
     }
 
-    private fun restartListening() {
+    private fun restartListening(stillPlaying: Boolean) {
         flushListening()
-        startListening()
+        if (stillPlaying) startListening()
     }
 
     /** Adds the time listened since [listeningSince] to its surah. */
