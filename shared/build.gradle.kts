@@ -67,6 +67,12 @@ kotlin {
             implementation(project(":core:testing"))
             implementation(libs.kotlinx.coroutines.swing)
         }
+
+        // iOS's half of the graph: the adapters :core:data provides, bundled into the Shared
+        // framework. Android's dependency graph is unchanged — :app hands its own adapters in.
+        iosMain.dependencies {
+            api(project(":core:data"))
+        }
     }
 }
 
