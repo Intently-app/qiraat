@@ -4,7 +4,7 @@ Paths are relative to the repo root. Test files mirror the main packages, under 
 or `src/test/java/` (Android/JVM modules) or `src/jvmTest/kotlin/` (`:core:domain`, `:shared`), and
 end in `Test`.
 
-## Domain — `core/domain/src/commonMain/kotlin/dev/sadakat/qandeel/core/domain/`
+## Domain — `core/domain/src/commonMain/kotlin/dev/sadakat/qiraat/core/domain/`
 | File | Contents |
 | --- | --- |
 | `model/QuranMeta.kt` | `QuranMeta` — surah structure, global ayah numbering |
@@ -19,7 +19,7 @@ end in `Test`.
 | `repository/WatchConnection.kt` | port: the phone's link to the watch |
 | `player/QuranPlayer.kt` | port + `NowPlaying` |
 
-## Data — `core/data/src/main/kotlin/dev/sadakat/qandeel/core/data/`
+## Data — `core/data/src/main/kotlin/dev/sadakat/qiraat/core/data/`
 | File | Contents |
 | --- | --- |
 | `text/AssetQuranText.kt` | `QuranText` adapter (assets + LRU cache) |
@@ -36,17 +36,17 @@ end in `Test`.
 Assets: `core/data/src/main/assets/quran/surahs.json` and `quran/text/001..114.json`.
 Manifest (merged into both apps): `core/data/src/main/AndroidManifest.xml`.
 
-## Phone UI (shared with iOS) — `shared/src/commonMain/kotlin/dev/sadakat/qandeel/shared/`
+## Phone UI (shared with iOS) — `shared/src/commonMain/kotlin/dev/sadakat/qiraat/shared/`
 | Path | Contents |
 | --- | --- |
-| `app/QandeelApp.kt` | root composable: onboarding or the `NavHost` in `CelestialTheme` |
-| `app/QandeelGraph.kt` | `QandeelGraph` (the ports) + `QandeelPlatform` (share, notifications, version) |
+| `app/QiraatApp.kt` | root composable: onboarding or the `NavHost` in `CelestialTheme` |
+| `app/QiraatGraph.kt` | `QiraatGraph` (the ports) + `QiraatPlatform` (share, notifications, version) |
 | `app/ViewModels.kt` | `viewModel { }` factories built from the graph |
 | `app/Routes.kt`, `app/Navigation.kt` | `@Serializable` routes; each destination's wiring |
 | `app/MiniPlayerMapping.kt` | player state → mini player |
 | `designsystem/` | `CelestialColors`, `CelestialType`, `QuranType`, `CelestialScale`, `CelestialTheme` |
 | `designsystem/effects/` | `CelestialSky`, `SkyShader`, `RuntimeShader` (expect; actuals in `androidMain`, `skikoMain`) |
-| `designsystem/lamp/` | `QandeelLamp` (+ `LampMotion`), `StringLantern`, `LampGeometry` |
+| `designsystem/lamp/` | `QiraatLamp` (+ `LampMotion`), `StringLantern`, `LampGeometry` |
 | `designsystem/kit/` | `Glass`, `Octagram`, `Controls`, `FloatingBars`, `Inputs`, `Choices`, `CelestialIcons`, `Sheet` (`CelestialSheet`, `SheetAction`), `Toast` |
 | `presentation/onboarding/` | `OnboardingScreen` (+`OnboardingRoute`), `OnboardingViewModel` |
 | `presentation/main/MainTabs.kt` | the tabs + floating `MiniPlayerBar` |
@@ -62,22 +62,22 @@ Strings: `shared/src/commonMain/composeResources/values/strings*.xml` (`Res.stri
 `shared/src/commonMain/composeResources/font/`. Tests and Roborazzi goldens:
 `shared/src/jvmTest/kotlin/...`, `shared/src/jvmTest/screenshots/`.
 
-## Phone app (Android shell) — `app/src/main/java/dev/sadakat/qandeel/`
+## Phone app (Android shell) — `app/src/main/java/dev/sadakat/qiraat/`
 | Path | Contents |
 | --- | --- |
-| `QandeelApplication.kt` | `@HiltAndroidApp` |
-| `MainActivity.kt` | hosts `QandeelApp`, implements `QandeelPlatform` |
-| `AndroidQandeelGraph.kt` | Hilt `@Singleton` implementing `QandeelGraph` |
+| `QiraatApplication.kt` | `@HiltAndroidApp` |
+| `MainActivity.kt` | hosts `QiraatApp`, implements `QiraatPlatform` |
+| `AndroidQiraatGraph.kt` | Hilt `@Singleton` implementing `QiraatGraph` |
 | `di/QuranModule.kt`, `di/MediaModule.kt`, `di/WatchModule.kt` | Hilt |
 | `service/QuranPlaybackService.kt` | `MediaSessionService` |
 | `watch/WatchLink.kt` | `WatchConnection` over the Wearable Data Layer |
 | `watch/ListeningSync.kt`, `watch/ListeningSyncService.kt`, `watch/BanglaVoiceSync.kt` | sync with the watch |
 
-## Design tokens for the watch — `core/designsystem/src/main/kotlin/dev/sadakat/qandeel/core/designsystem/`
-`QandeelTheme.kt`, `ref/` (palettes), `color/QandeelColors.kt`, `scale/`, `type/`, `shape/`,
+## Design tokens for the watch — `core/designsystem/src/main/kotlin/dev/sadakat/qiraat/core/designsystem/`
+`QiraatTheme.kt`, `ref/` (palettes), `color/QiraatColors.kt`, `scale/`, `type/`, `shape/`,
 `component/WearTokens.kt`.
 
-## Watch app — `wear/src/main/java/dev/sadakat/qandeel/wear/`
+## Watch app — `wear/src/main/java/dev/sadakat/qiraat/wear/`
 | Path | Contents |
 | --- | --- |
 | `WearApplication.kt`, `presentation/MainActivity.kt` | entry points |
@@ -91,11 +91,11 @@ Strings: `shared/src/commonMain/composeResources/values/strings*.xml` (`Res.stri
 | `network/WifiForDownloads.kt` | Wi-Fi while downloads run |
 
 ## Testing
-- `core/testing/src/main/kotlin/dev/sadakat/qandeel/core/testing/` — `FakeQuranText`,
+- `core/testing/src/main/kotlin/dev/sadakat/qiraat/core/testing/` — `FakeQuranText`,
   `FakeSurahDownloads`, `FakeQuranSettings`, `FakeQuranPlayer`, `FakeAudioTimings`,
   `FakeWordMeanings`, `FakeListeningHistory`, `FakeWatchConnection`, `TestQuran`,
   `MainDispatcherRule`
-- `architecture-test/src/test/kotlin/dev/sadakat/qandeel/architecture/` — `DomainIsolationTest`,
+- `architecture-test/src/test/kotlin/dev/sadakat/qiraat/architecture/` — `DomainIsolationTest`,
   `PresentationIsolationTest`, `ViewModelArchitectureTest`, `UiStateArchitectureTest`,
   `TestNamingArchitectureTest`, `DesignTokenUsageTest`, `DesignSystemArchitectureTest`,
   `MaterialLibraryTest`

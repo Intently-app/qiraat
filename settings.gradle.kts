@@ -16,7 +16,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Qandeel"
+rootProject.name = "Qiraat"
 include(":app")
 include(":wear")
 include(":core:domain")

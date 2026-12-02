@@ -25,18 +25,21 @@ plugins {
 
 /**
  * The Play upload key both apps sign their release builds with: keystore.properties at the root
- * (gitignored, see keystore.properties.example), else the QIT_UPLOAD_* environment variables (CI).
+ * (gitignored, see keystore.properties.example), else the QIRAAT_UPLOAD_* environment variables (CI;
+ * the QIT_UPLOAD_* names from before the rename still work).
  * With neither, release builds come out unsigned.
  */
 val uploadSigning: Map<String, String>? = run {
     val file = rootProject.file("keystore.properties")
     val props = Properties().apply { if (file.exists()) file.inputStream().use(::load) }
     val keys = mapOf(
-        "storeFile" to "QIT_UPLOAD_STORE_FILE",
-        "storePassword" to "QIT_UPLOAD_STORE_PASSWORD",
-        "keyAlias" to "QIT_UPLOAD_KEY_ALIAS",
-        "keyPassword" to "QIT_UPLOAD_KEY_PASSWORD",
-    ).mapValues { (name, env) -> props.getProperty(name) ?: System.getenv(env) }
+        "storeFile" to "STORE_FILE",
+        "storePassword" to "STORE_PASSWORD",
+        "keyAlias" to "KEY_ALIAS",
+        "keyPassword" to "KEY_PASSWORD",
+    ).mapValues { (name, env) ->
+        props.getProperty(name) ?: System.getenv("QIRAAT_UPLOAD_$env") ?: System.getenv("QIT_UPLOAD_$env")
+    }
     keys.takeIf { it.values.none { value -> value.isNullOrBlank() } }?.mapValues { it.value!! }
 }
 extra["uploadSigning"] = uploadSigning
@@ -165,7 +168,7 @@ fun KoverReportFiltersConfig.excludeGeneratedAndGlue() {
             "*_Impl$*",
         )
         // Compose Multiplatform's generated resource accessors (Res).
-        packages("hilt_aggregated_deps", "dagger", "dev.sadakat.qandeel.shared.resources")
+        packages("hilt_aggregated_deps", "dagger", "dev.sadakat.qiraat.shared.resources")
         annotatedBy("androidx.compose.ui.tooling.preview.Preview")
         // Android entry points (activities, services, the application) are thin system glue,
         // exercised on devices rather than by unit tests. Matched by their Hilt annotation: Hilt

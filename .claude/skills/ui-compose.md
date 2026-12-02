@@ -8,26 +8,26 @@ Material 3 (`:wear`). One pattern everywhere: **unidirectional data flow**.
 - ViewModels: one immutable `StateFlow<XxxUiState>` where `XxxUiState` is a data class, plain
   functions for user actions. No public `MutableStateFlow`, no `Context` in the constructor
   (`ViewModelArchitectureTest`, `UiStateArchitectureTest`). `:wear`'s are `@HiltViewModel`;
-  `:shared`'s are plain classes over ports, built from `QandeelGraph` in `app/ViewModels.kt`
+  `:shared`'s are plain classes over ports, built from `QiraatGraph` in `app/ViewModels.kt`
   (`viewModel { }`).
 - Screens: stateless composables take `(state, actions, modifier: Modifier = Modifier)`; the
   wiring that collects state (`collectAsStateWithLifecycle`) and binds the ViewModel lives in
   `:shared`'s `app/Navigation.kt` (watch: a thin `XxxRoute`). Every composable that emits UI
   takes `modifier`.
-- Presentation imports domain ports only — never `dev.sadakat.qandeel.core.data` or Media3
+- Presentation imports domain ports only — never `dev.sadakat.qiraat.core.data` or Media3
   (`PresentationIsolationTest`).
 - State is usually built with `combine(...).stateIn(viewModelScope, WhileSubscribed(5_000), initial)`;
   one-shot loads are `flow { emit(...) }.catch { emit(failed) }`.
 
-## Phone UI (`shared/src/commonMain/kotlin/dev/sadakat/qandeel/shared/`)
+## Phone UI (`shared/src/commonMain/kotlin/dev/sadakat/qiraat/shared/`)
 
-- `app/QandeelApp.kt` — root: nothing until the settings are read, then onboarding (new installs,
+- `app/QiraatApp.kt` — root: nothing until the settings are read, then onboarding (new installs,
   `QuranSettings.onboardingDone`) or `CelestialTheme` around a `NavHost` (navigation-compose for
   Compose Multiplatform). `app/Routes.kt`: `@Serializable` `TabsRoute`, `ReaderRoute(surah, ayah)`,
   `PlayerRoute`, `ProgressRoute`, `AboutRoute`. One `PlayerViewModel` for the mini player, the full
   player and the playback-error toast.
-- `app/QandeelGraph.kt` — `QandeelGraph` (the ports; on Android the Hilt `@Singleton`
-  `AndroidQandeelGraph` in `:app`) and `QandeelPlatform` (version, share sheet, notification
+- `app/QiraatGraph.kt` — `QiraatGraph` (the ports; on Android the Hilt `@Singleton`
+  `AndroidQiraatGraph` in `:app`) and `QiraatPlatform` (version, share sheet, notification
   permission; `MainActivity` implements it).
 - `presentation/onboarding/` — five pages over the sky; finishing saves the choices and starts the
   starter downloads; skip keeps the defaults.
@@ -47,14 +47,14 @@ Material 3 (`:wear`). One pattern everywhere: **unidirectional data flow**.
   and `WordByWordText` draw the word pointer; `SurahRow`).
 - `designsystem/` — the Celestial design system: tokens and `CelestialTheme` (read as
   `Celestial.colors`, `.type`, `.quran`, `.spacing`, `.shapes`, `.clock`), `effects/CelestialSky`
-  (sky shader: AGSL on Android 13+, Skia on iOS/desktop, a drawn fallback), `lamp/QandeelLamp`
+  (sky shader: AGSL on Android 13+, Skia on iOS/desktop, a drawn fallback), `lamp/QiraatLamp`
   (`LampMotion`), and `kit/` (glass, octagram badge, controls, floating bars, inputs, choices,
   icons, `CelestialSheet` + `SheetAction`, `Toast`).
 - Strings: `composeResources/values/strings*.xml`, read as `Res.string.xxx`
-  (`dev.sadakat.qandeel.shared.resources`). Fonts (Amiri Quran, Fraunces, Manrope) in
+  (`dev.sadakat.qiraat.shared.resources`). Fonts (Amiri Quran, Fraunces, Manrope) in
   `composeResources/font/`.
 
-## Watch UI (`wear/src/main/java/dev/sadakat/qandeel/wear/presentation/`)
+## Watch UI (`wear/src/main/java/dev/sadakat/qiraat/wear/presentation/`)
 
 - `WearQuranApp.kt` — root: `SwipeDismissableNavHost` over routes `home`, `surah/{number}`,
   `nowplaying`

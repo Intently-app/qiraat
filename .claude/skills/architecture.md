@@ -27,7 +27,7 @@ flowchart TD
     data --> domain
 ```
 
-### Domain (`:core:domain`, package `dev.sadakat.qandeel.core.domain`)
+### Domain (`:core:domain`, package `dev.sadakat.qiraat.core.domain`)
 Kotlin Multiplatform (sources in `src/commonMain/kotlin/`) — no Android, no androidx, no imports from outer layers
 (`DomainIsolationTest` fails the build otherwise).
 
@@ -40,7 +40,7 @@ Kotlin Multiplatform (sources in `src/commonMain/kotlin/`) — no Android, no an
   `ListeningHistory`, `WatchConnection`
 - `player/` — the port `QuranPlayer` (+ `NowPlaying`)
 
-### Data (`:core:data`, package `dev.sadakat.qandeel.core.data`)
+### Data (`:core:data`, package `dev.sadakat.qiraat.core.data`)
 Android library; one adapter per port:
 
 | Port | Adapter |
@@ -54,11 +54,11 @@ Plus `audio/QuranDownloadService` (foreground download service), `audio/QuranMed
 (queue → media items) and `link/` (`QuranDownloadMessage`, `WearPaths`).
 
 ### Presentation (`..presentation..` in `:shared` and `:wear`)
-- Talks to **domain ports only** — importing `dev.sadakat.qandeel.core.data` or Media3 fails
+- Talks to **domain ports only** — importing `dev.sadakat.qiraat.core.data` or Media3 fails
   `PresentationIsolationTest`.
 - ViewModels expose one immutable `StateFlow<XxxUiState>` (data class) plus plain functions for
   user actions (unidirectional data flow). In `:shared` they are plain classes that take ports,
-  built from `QandeelGraph` with `viewModel { }` factories (`shared/.../app/ViewModels.kt`); in
+  built from `QiraatGraph` with `viewModel { }` factories (`shared/.../app/ViewModels.kt`); in
   `:wear` they are `@HiltViewModel`.
 - Stateless screen composables take the UiState + lambdas (in `:shared`, an actions class such
   as `ReaderActions`); `:shared`'s `app/Navigation.kt` and `:wear`'s `XxxRoute` composables

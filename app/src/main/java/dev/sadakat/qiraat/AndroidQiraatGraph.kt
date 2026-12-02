@@ -1,0 +1,28 @@
+package dev.sadakat.qiraat
+
+import dev.sadakat.qiraat.core.domain.player.QuranPlayer
+import dev.sadakat.qiraat.core.domain.repository.AudioTimings
+import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
+import dev.sadakat.qiraat.core.domain.repository.QuranSettings
+import dev.sadakat.qiraat.core.domain.repository.QuranText
+import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.core.domain.repository.WatchConnection
+import dev.sadakat.qiraat.core.domain.repository.WordMeanings
+import dev.sadakat.qiraat.shared.app.QiraatGraph
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** The shared UI's ports on the phone: what Hilt provides, handed over as one graph. */
+@Singleton
+class AndroidQiraatGraph @Inject constructor(
+    override val quranText: QuranText,
+    override val settings: QuranSettings,
+    override val downloads: SurahDownloads,
+    override val player: QuranPlayer,
+    override val history: ListeningHistory,
+    override val timings: AudioTimings,
+    override val wordMeanings: WordMeanings,
+    override val watch: WatchConnection,
+) : QiraatGraph {
+    override fun now(): Long = System.currentTimeMillis()
+}

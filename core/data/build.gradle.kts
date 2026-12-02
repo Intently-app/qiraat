@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // The adapters, multiplatform: the parsers, the Quran text/timings/meanings readers, the Room
-// history and the DataStore settings run wherever Qandeel does (commonMain); ExoPlayer, Media3
+// history and the DataStore settings run wherever Qira'at does (commonMain); ExoPlayer, Media3
 // downloads and the watch link stay Android's (androidMain); AVPlayer, URLSession and the iOS
 // paths live in iosMain. The schema and file names stay the same, so migrations hold everywhere.
 plugins {
@@ -15,7 +15,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "dev.sadakat.qandeel.core.data"
+        namespace = "dev.sadakat.qiraat.core.data"
         compileSdk = 37
         minSdk = 26
 

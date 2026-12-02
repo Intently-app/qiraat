@@ -4,7 +4,7 @@
     <string name="onboarding_welcome_ayah">ٱللَّهُ نُورُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ ۚ مَثَلُ نُورِهِۦ كَمِشْكَوٰةٍۢ فِيهَا مِصْبَاحٌ</string>
     <string name="onboarding_welcome_meaning">“Allah is the Light of the heavens and the earth. The example of His light is like a niche within which is a lamp…”</string>
     <string name="onboarding_welcome_reference">An-Nur 24:35</string>
-    <string name="onboarding_welcome_title">Qandeel</string>
+    <string name="onboarding_welcome_title">Qira'at</string>
     <string name="onboarding_welcome_subtitle">Listen to the Quran ayah by ayah, in Arabic and in its meaning.</string>
     <string name="onboarding_begin">Begin</string>
     <string name="onboarding_skip">Skip</string>
@@ -74,7 +74,7 @@
     <string name="onboarding_starter">Al-Fatiha and the last ten surahs</string>
     <string name="onboarding_starter_detail">The surahs recited most, in every prayer · under 20 MB</string>
     <string name="onboarding_watch">Also on your watch</string>
-    <string name="onboarding_watch_detail">Send the same surahs to Qandeel on your Wear OS watch</string>
+    <string name="onboarding_watch_detail">Send the same surahs to Qira'at on your Wear OS watch</string>
     <string name="onboarding_offline_later">Any surah can be downloaded later from the Quran tab.</string>
 
     <!-- Tabs and the floating player -->
@@ -89,8 +89,8 @@
     <string name="player_bar_basmala">Basmala · %1$s</string>
 
     <!-- Home -->
-    <string name="home_wordmark">Qandeel</string>
-    <string name="home_wordmark_arabic">قنديل</string>
+    <string name="home_wordmark">Qira'at</string>
+    <string name="home_wordmark_arabic">قراءات</string>
     <string name="home_continue_listening">Continue listening</string>
     <string name="home_now_playing">Now playing</string>
     <string name="home_card_progress">Ayah %1$d of %2$d</string>
@@ -136,7 +136,7 @@
     <string name="you_mode_bangla">+ Bangla</string>
     <string name="you_follow_along">Follow the recitation</string>
     <string name="you_follow_along_detail">Keep the reciting ayah in view as it plays</string>
-    <string name="you_about">About Qandeel</string>
+    <string name="you_about">About Qira'at</string>
     <string name="you_about_detail">Sources, credits and privacy</string>
 
     <!-- Progress -->

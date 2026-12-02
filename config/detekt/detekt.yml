@@ -57,7 +57,7 @@ style:
       - '**/androidHostTest/**'
       # Design tokens are the named numbers everything else refers to.
       - '**/core/designsystem/src/main/**'
-      - '**/shared/src/commonMain/kotlin/dev/sadakat/qandeel/shared/designsystem/**'
+      - '**/shared/src/commonMain/kotlin/dev/sadakat/qiraat/shared/designsystem/**'
   ForbiddenComment:
     # Leftover TODO:/FIXME:/STOPSHIP: comments must not ship.
     active: true

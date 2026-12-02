@@ -1,6 +1,6 @@
 # Architecture
 
-Qandeel is a Quran player for phone and Wear OS, built as clean architecture with ports and adapters.
+Qira'at is a Quran player for phone and Wear OS, built as clean architecture with ports and adapters.
 The domain is a pure Kotlin island; everything platform (ExoPlayer, DataStore, assets, the Wearable
 data layer; AVPlayer, URLSession and the iOS paths on the other side) lives in adapters behind
 interfaces. The phone's UI is written once, for Android and iOS, in `:shared` (Compose
@@ -40,10 +40,10 @@ flowchart TD
 
 Dependency rule: **inward only**. `:core:domain` imports nothing from Android or the outer layers
 (enforced by `DomainIsolationTest`); presentation code (`..presentation..`, in `:shared` and
-`:wear`) imports domain ports only, never `dev.sadakat.qandeel.core.data` or Media3 (enforced by
+`:wear`) imports domain ports only, never `dev.sadakat.qiraat.core.data` or Media3 (enforced by
 `PresentationIsolationTest`). Both tests are Konsist rules in `:architecture-test`. `:shared`
 depends on `:core:domain` alone, so it compiles for iOS; `:app` hands it the Android adapters
-through `QandeelGraph` (see [The phone UI](#the-phone-ui-shared)). `:core:designsystem` depends on
+through `QiraatGraph` (see [The phone UI](#the-phone-ui-shared)). `:core:designsystem` depends on
 nothing of ours and on no Material library (`DesignSystemArchitectureTest`).
 
 ## The domain (`:core:domain`)
@@ -130,7 +130,7 @@ the Xcode build copies into the bundle), `settings/IosSettings` and `listening/I
 bundled SQLite driver), `audio/UrlSessionSurahDownloads` (a background `NSURLSession`, one task
 per verse file under Application Support, excluded from backup) and `player/AvQuranPlayer`
 (one `AVPlayer` walking the same `QueuePlan`, with `MPRemoteCommandCenter`/Now Playing over it).
-An iPhone has no watch, so `IosQandeelGraph` wires a `WatchConnection` that is never reachable.
+An iPhone has no watch, so `IosQiraatGraph` wires a `WatchConnection` that is never reachable.
 
 | Port | Adapter | How |
 | --- | --- | --- |
@@ -266,23 +266,23 @@ same kind of session over its own player instance.
 
 ## The phone UI (`:shared`)
 
-`:shared` is Kotlin Multiplatform with Compose Multiplatform, package `dev.sadakat.qandeel.shared`.
+`:shared` is Kotlin Multiplatform with Compose Multiplatform, package `dev.sadakat.qiraat.shared`.
 Its targets are `android`, `jvm` (tests only) and `iosArm64`/`iosSimulatorArm64` (the framework
 `Shared`). It uses Compose foundation and no Material library: every control comes from the
 Celestial kit (below). Code that talks to Skia directly lives once in `skikoMain` (iOS and the JVM).
 
 **Wiring** (`app/`):
 
-- `QandeelGraph` — the domain ports the ViewModels are built from (`QuranText`, `QuranSettings`,
+- `QiraatGraph` — the domain ports the ViewModels are built from (`QuranText`, `QuranSettings`,
   `SurahDownloads`, `QuranPlayer`, `ListeningHistory`, `AudioTimings`, `WordMeanings`,
   `WatchConnection`) and the clock. On Android a Hilt `@Singleton` implements it
-  (`AndroidQandeelGraph` in `:app`); on iOS `IosQandeelGraph` does, a plain Kotlin object in
+  (`AndroidQiraatGraph` in `:app`); on iOS `IosQiraatGraph` does, a plain Kotlin object in
   `:shared`'s iosMain. No DI library crosses platforms.
-- `QandeelPlatform` — what only the platform can do: the version name, the share sheet, asking to
+- `QiraatPlatform` — what only the platform can do: the version name, the share sheet, asking to
   show notifications. `MainActivity` implements it.
 - `ViewModels.kt` — each ViewModel built from the graph with a `viewModel { }` factory, scoped to
   the destination that asks for it. The ViewModels are plain classes that take ports.
-- `QandeelApp` — the root. Until the settings are read nothing is drawn, so the first frame has
+- `QiraatApp` — the root. Until the settings are read nothing is drawn, so the first frame has
   the right sky. A new install gets onboarding (`QuranSettings.onboardingDone`); after it, the
   `CelestialTheme` the settings choose (night or dawn, reduce motion, the Arabic size) around a
   `NavHost` (navigation-compose for Compose Multiplatform). Routes are `@Serializable`
@@ -329,10 +329,10 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
   right to left. Also `SurahRow`, `ScreenHeader` and `CenteredMessage`.
 
 **Resources.** Strings live in `composeResources/values/strings*.xml` and are read as `Res.string`
-(package `dev.sadakat.qandeel.shared.resources`); the fonts (Amiri Quran, Fraunces, Manrope) in
+(package `dev.sadakat.qiraat.shared.resources`); the fonts (Amiri Quran, Fraunces, Manrope) in
 `composeResources/font/`.
 
-`:app` is the shell around it: `MainActivity` hosts `QandeelApp` and paints the window with the
+`:app` is the shell around it: `MainActivity` hosts `QiraatApp` and paints the window with the
 sky's top colour before the first frame; the playback service, the Hilt graph and the watch link
 stay Android code.
 
@@ -354,14 +354,14 @@ sky at dawn (pale gold over warm paper).
   nebula, the lamp's glow and three planes of star dust that move apart as the page scrolls.
   `RuntimeShader` is expect/actual: AGSL on Android 13+, SkSL through Skia on iOS and desktop.
   Below Android 13 `drawSkyFallback` draws the gradient, glow and stars without the nebula.
-- **The lamp** (`lamp/`). `QandeelLamp` draws the lantern of strings of light (`StringLantern`,
+- **The lamp** (`lamp/`). `QiraatLamp` draws the lantern of strings of light (`StringLantern`,
   projected by `LampGeometry`) in 3D on a Canvas every frame from `LampMotion(time, energy, tilt)`.
   Energy rises with each recited word.
 - **The kit** (`kit/`). `GlassSurface`; `OctagramBadge` (a surah's number in the rub el hizb, its
   outline traced as progress); `Controls` (`Glyph`, `GlyphButton`, `PlayButton`, `Eyebrow`,
   `ProgressLine`); `FloatingBars` (`FloatingTabBar`, `FloatingPlayerBar`); `Inputs` (`SearchField`,
   `PillTabs`); `Choices` (`PrimaryButton`, `QuietButton`, `ChoiceCard`, `ToggleRow`, `SizeSteps`,
-  `PageDots`); `CelestialIcons` (Qandeel's own line icons); `Sheet` (`CelestialSheet`, a modal glass
+  `PageDots`); `CelestialIcons` (Qira'at's own line icons); `Sheet` (`CelestialSheet`, a modal glass
   sheet built on a dialog so it behaves the same on every platform, and its `SheetAction` rows);
   and `Toast`.
 
@@ -369,23 +369,23 @@ sky at dawn (pale gold over warm paper).
 
 An Android library (Compose UI only) that the watch uses. Design tokens in three layers:
 
-1. **Reference tokens** — `ref/QandeelPalettes`: six tonal palettes generated in the HCT color space
+1. **Reference tokens** — `ref/QiraatPalettes`: six tonal palettes generated in the HCT color space
    from the "mushaf" seeds (deep green, sage, illumination gold, warm paper/ink neutrals, error).
    A tone means the same perceived lightness in every palette. Only theme code reads them
    (`DesignSystemArchitectureTest`), and it's the only file allowed color literals.
-2. **Semantic tokens** — `color/QandeelColors` (Material's roles plus `arabicText`, `translationText`,
+2. **Semantic tokens** — `color/QiraatColors` (Material's roles plus `arabicText`, `translationText`,
    `playingAyahHighlight`, the word pointer's `currentWordHighlight` pill and its ink, `ornament`,
-   `progressTrack`, `divider`), including the watch's OLED-black set (`watchQandeelColors`); the
-   scales `QandeelSpacing`, `QandeelRadius`, `QandeelElevation`, `QandeelSizes`, `QandeelMotion`;
-   `QandeelUiType` (serif headings) and `QandeelArabicType` (Amiri Quran, scaled by the text-size
+   `progressTrack`, `divider`), including the watch's OLED-black set (`watchQiraatColors`); the
+   scales `QiraatSpacing`, `QiraatRadius`, `QiraatElevation`, `QiraatSizes`, `QiraatMotion`;
+   `QiraatUiType` (serif headings) and `QiraatArabicType` (Amiri Quran, scaled by the text-size
    setting; RTL text direction, so align Arabic right, not "end").
 3. **Component tokens** — `component/WearTokens` (and the older `PlayerTokens`, `ReaderTokens`,
    `KitTokens`) for sizes that aren't steps of a scale.
 
-`QandeelTheme` exposes them (`QandeelTheme.colors`, `.spacing`, `.type`, `.arabic`, …) from static
-composition locals that `ProvideQandeelTokens` sets. The watch's `presentation/theme/QandeelWearTheme`
+`QiraatTheme` exposes them (`QiraatTheme.colors`, `.spacing`, `.type`, `.arabic`, …) from static
+composition locals that `ProvideQiraatTokens` sets. The watch's `presentation/theme/QiraatWearTheme`
 maps them onto Wear Material 3, and the tile mirrors that scheme in ARGB. The module still holds the
-phone's former looks (`skin/`: `QandeelSkin`, `QandeelStyle`), which only its own specimen and
+phone's former looks (`skin/`: `QiraatSkin`, `QiraatStyle`), which only its own specimen and
 contrast tests use now. `ContrastTest` checks every drawn-on pair against WCAG (text 4.5:1, the
 Quran's Arabic 7:1, UI 3:1), and `DesignTokenUsageTest` forbids color and dp/sp literals in `:app`
 and `:wear` code outside their theme packages.
@@ -457,7 +457,7 @@ rising/falling edges so the request isn't churned); it releases the network when
   adapters, and the watch's screens (Compose UI tests).
 - **Android screenshot tests** — Roborazzi on Robolectric for the watch (every screen at both round
   sizes) and `:core:designsystem`'s specimens. Goldens live in `<module>/src/test/screenshots/` and
-  are verified on every test run; the watch's helper (`dev.sadakat.qandeel.wear.testing.wearSnapshot`)
+  are verified on every test run; the watch's helper (`dev.sadakat.qiraat.wear.testing.wearSnapshot`)
   also runs the accessibility checks (touch targets, contrast, labels).
 - **Media3 test utils** (`media3-test-utils-robolectric`: `TestExoPlayerBuilder`,
   `TestPlayerRunHelper`) drive `ExoQuranPlayer` against a real, clock-controlled player in

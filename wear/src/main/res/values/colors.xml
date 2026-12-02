@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Mirrors of design tokens for the launcher icon (QandeelPalettes primary 30, 35 and 25, tertiary 80). -->
-    <color name="qandeel_icon_background">#FF195039</color>
-    <color name="qandeel_icon_foreground">#FFEFC055</color>
-    <color name="qandeel_icon_glow">#FF275C44</color>
-    <color name="qandeel_icon_edge">#FF09442E</color>
-    <!-- QandeelPalettes primary 90, the watch's primary: the tile preview's edge button. -->
-    <color name="qandeel_tile_button">#FFB6EFD0</color>
+    <!-- Mirrors of design tokens for the launcher icon (QiraatPalettes primary 30, 35 and 25, tertiary 80). -->
+    <color name="qiraat_icon_background">#FF195039</color>
+    <color name="qiraat_icon_foreground">#FFEFC055</color>
+    <color name="qiraat_icon_glow">#FF275C44</color>
+    <color name="qiraat_icon_edge">#FF09442E</color>
+    <!-- QiraatPalettes primary 90, the watch's primary: the tile preview's edge button. -->
+    <color name="qiraat_tile_button">#FFB6EFD0</color>
 </resources>

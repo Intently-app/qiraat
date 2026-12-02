@@ -1,4 +1,4 @@
-# Redesign plan: Celestial Qandeel, on Android and iOS
+# Redesign plan: Celestial Qira'at, on Android and iOS
 
 The phone app moves from four switchable "skins" over a template-like layout to one signature,
 immersive look, gets an onboarding flow and a simpler structure, and becomes Kotlin Multiplatform
@@ -9,7 +9,7 @@ so the same UI ships on iOS. Wear OS keeps its own UI.
 | Question | Decision |
 | --- | --- |
 | iOS | **Kotlin Multiplatform + Compose Multiplatform.** The domain and data move to KMP and the phone UI to Compose Multiplatform, so the redesign is written once. iOS gets thin platform adapters (AVPlayer audio, URLSession downloads, Now Playing). |
-| Visual concept | **Celestial Lamp.** A deep night sky with drifting star dust and depth parallax. A 3D qandeel woven from strings of light floats over the pool of light it casts: its star-shaped rings breathe, twist and vibrate, and its heart swells with each recited word. Gold light on deep green and indigo. |
+| Visual concept | **Celestial Lamp.** A deep night sky with drifting star dust and depth parallax. A 3D qiraat woven from strings of light floats over the pool of light it casts: its star-shaped rings breathe, twist and vibrate, and its heart swells with each recited word. Gold light on deep green and indigo. |
 | 3D rendering | **Compose shaders + Canvas.** GPU shaders (AGSL on Android 13+, SkSL through Skiko on iOS and desktop) and Canvas-projected 3D geometry. No 3D engine and no WebView. |
 | Styles | **One signature look.** The Mushaf, Material, Expressive and Glass styles and the Appearance style picker go away. What remains is Theme (Auto, Light, Dark) and Reduce motion. |
 | Navigation | **3 tabs + floating player:** Home, Quran, You. The reader and the full player open over the tabs. |
@@ -53,7 +53,7 @@ Where every existing feature goes:
   lamp (3D) → glass content cards → chrome.
 - **The lamp** (approved after a first version, a glass prism on a chain with a flame, read as "a
   fiery key ring"): a floating lantern of strings of light, projected in 3D on a Canvas. Its rings
-  follow a qandeel's swell, each the rub el hizb softened into an eight-lobed flower; they breathe
+  follow a qiraat's swell, each the rub el hizb softened into an eight-lobed flower; they breathe
   between star and circle, twist, and vibrate in standing waves, with two closed strings orbiting
   and beads of light running along them. Each word onset from `WordPointer` raises its energy
   (deeper vibration, faster beads, a brighter heart), so it needs no audio analysis and works the
@@ -90,7 +90,7 @@ iosApp/             Xcode project: SwiftUI App hosting ComposeUIViewController, 
 ```
 
 - **DI:** Hilt stays in `:app` and `:wear`. Shared ViewModels are plain classes that take ports.
-  A small `QandeelGraph` interface exposes the ports. On Android a Hilt `@Singleton` implements it,
+  A small `QiraatGraph` interface exposes the ports. On Android a Hilt `@Singleton` implements it,
   and on iOS a Kotlin object does. ViewModels are created with `viewModel { … }` factories. No new
   DI library.
 - **Assets:** the Quran text, timings and word meanings (about 12 MB of JSON) stay in
@@ -121,9 +121,9 @@ start, and the Android-only code stays where it is until something replaces it.
 - Tokens (colour, type, motion) and `CelestialTheme` in `:shared`. The old skins, glass/Haze and
   the style picker are deleted in Phase 4, with the screens that use them.
 - `CelestialSky` (one shader with the nebula, glow and three star planes, and a drawn fallback),
-  `QandeelLamp` (the string lantern, driven by `LampMotion(time, energy, tilt)`), the glass
+  `QiraatLamp` (the string lantern, driven by `LampMotion(time, energy, tilt)`), the glass
   surface, the octagram badge, the play button, search, pill tabs, the floating tab bar and mini
-  player, and Qandeel's own icons.
+  player, and Qira'at's own icons.
 - Concept goldens of Home (night and dawn) and the Quran tab, and a frame recorder for reviewing
   the motion as a video.
 - **Ask:** rendered screenshots go to the user for approval of the look before the screens are
@@ -140,7 +140,7 @@ start, and the Android-only code stays where it is until something replaces it.
 - **Ask:** the copy for the welcome page, and whether the starter set is right.
 
 ### Phase 4: The new structure
-- Move the ViewModels from `:app` to `:shared` (Hilt replaced by `QandeelGraph`), with their tests.
+- Move the ViewModels from `:app` to `:shared` (Hilt replaced by `QiraatGraph`), with their tests.
 - Tabs (Home, Quran, You) with the floating player, the reader restyled (header on the sky, ayah
   cards, word pointer in gold light), and the immersive full player.
 - Shared-element transitions. Delete the old screens, `:core:ui`, the skins and their goldens, and
@@ -155,9 +155,9 @@ Shipped in two PRs:
   Progress rebuilt in `:shared`, with `SettingsViewModel` merging the reading and appearance
   settings.
 - **4b:** the reader with lyrics mode, the immersive full player (the ayah, with the lantern as a
-  soft glow), About, and the whole navigation in `:shared` (`QandeelApp`, `@Serializable` routes,
-  `QandeelGraph`). `:app` is now a shell: `MainActivity` hosts `QandeelApp`, and Hilt's
-  `AndroidQandeelGraph` provides the ports. The old screens, their ViewModels, tests and goldens,
+  soft glow), About, and the whole navigation in `:shared` (`QiraatApp`, `@Serializable` routes,
+  `QiraatGraph`). `:app` is now a shell: `MainActivity` hosts `QiraatApp`, and Hilt's
+  `AndroidQiraatGraph` provides the ports. The old screens, their ViewModels, tests and goldens,
   `:core:ui`, the four styles, the Appearance screen and wallpaper colors are deleted. The baseline
   profile journey skips onboarding and walks the tabs, the reader and the player.
 - Not done: shared-element transitions (the full player slides up over the tabs), and trimming

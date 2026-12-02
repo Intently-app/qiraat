@@ -1,8 +1,8 @@
-# Qandeel Claude Skills Index
+# Qira'at Claude Skills Index
 
 ## Quick Reference
 
-This directory contains Claude skills for the Qandeel project — a Quran player for phone and Wear OS.
+This directory contains Claude skills for the Qira'at project — a Quran player for phone and Wear OS.
 
 ## Available Skills
 
@@ -24,16 +24,16 @@ This directory contains Claude skills for the Qandeel project — a Quran player
 ## Quick Lookups
 
 ### Module Namespaces
-- Domain: `dev.sadakat.qandeel.core.domain` (`:core:domain`, Kotlin Multiplatform: JVM, iOS)
-- Data: `dev.sadakat.qandeel.core.data` (`:core:data`, Android library)
-- Phone UI: `dev.sadakat.qandeel.shared` (`:shared`, Compose Multiplatform: Android, iOS, JVM tests)
-- Phone app (Android shell): `dev.sadakat.qandeel` (`:app`)
-- Watch design tokens: `dev.sadakat.qandeel.core.designsystem` (`:core:designsystem`)
-- Wear app: `dev.sadakat.qandeel.wear` (`:wear`)
-- Test fakes: `dev.sadakat.qandeel.core.testing` (`:core:testing`)
+- Domain: `dev.sadakat.qiraat.core.domain` (`:core:domain`, Kotlin Multiplatform: JVM, iOS)
+- Data: `dev.sadakat.qiraat.core.data` (`:core:data`, Android library)
+- Phone UI: `dev.sadakat.qiraat.shared` (`:shared`, Compose Multiplatform: Android, iOS, JVM tests)
+- Phone app (Android shell): `dev.sadakat.qiraat` (`:app`)
+- Watch design tokens: `dev.sadakat.qiraat.core.designsystem` (`:core:designsystem`)
+- Wear app: `dev.sadakat.qiraat.wear` (`:wear`)
+- Test fakes: `dev.sadakat.qiraat.core.testing` (`:core:testing`)
 
 ### Key Entry Points
-- Phone: `QandeelApplication`, `MainActivity` (hosts `:shared`'s `QandeelApp`; `AndroidQandeelGraph`
+- Phone: `QiraatApplication`, `MainActivity` (hosts `:shared`'s `QiraatApp`; `AndroidQiraatGraph`
   hands it the ports)
 - Wear: `WearApplication` (starts `WifiForDownloads`), `presentation/MainActivity`
 

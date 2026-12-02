@@ -14,9 +14,9 @@
                 android:centerX="54"
                 android:centerY="57"
                 android:gradientRadius="62">
-                <item android:offset="0" android:color="@color/qandeel_icon_glow" />
-                <item android:offset="0.55" android:color="@color/qandeel_icon_background" />
-                <item android:offset="1" android:color="@color/qandeel_icon_edge" />
+                <item android:offset="0" android:color="@color/qiraat_icon_glow" />
+                <item android:offset="0.55" android:color="@color/qiraat_icon_background" />
+                <item android:offset="1" android:color="@color/qiraat_icon_edge" />
             </gradient>
         </aapt:attr>
     </path>

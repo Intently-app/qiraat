@@ -21,7 +21,7 @@
         <item quantity="one">Sent to %1$d watch</item>
         <item quantity="other">Sent to %1$d watches</item>
     </plurals>
-    <string name="no_watch_found">No watch with Qandeel found</string>
+    <string name="no_watch_found">No watch with Qira'at found</string>
 
     <!-- Listening progress in the reader -->
     <string name="ayah_heard_short">×%1$d</string>

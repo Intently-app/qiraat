@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Qandeel" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Qiraat" parent="android:Theme.Material.Light.NoActionBar">
         <!-- The page color shows until the first frame, so launch never flashes white at night. -->
-        <item name="android:windowBackground">@color/qandeel_window_background</item>
+        <item name="android:windowBackground">@color/qiraat_window_background</item>
     </style>
 </resources>

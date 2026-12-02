@@ -8,25 +8,27 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
-val qandeelVersionCode = providers.gradleProperty("qandeel.versionCode").get().toInt()
+val qiraatVersionCode = providers.gradleProperty("qiraat.versionCode").get().toInt()
 
 android {
-    namespace = "dev.sadakat.qandeel.wear"
+    namespace = "dev.sadakat.qiraat.wear"
     compileSdk = 37
 
     defaultConfig {
+        // The id the app was published under as Qandeel. It never changes: a new id is a new
+        // Play listing, and installs on the old one would never update.
         applicationId = "dev.sadakat.qandeel"
         minSdk = 26
         targetSdk = 36
         // gradle.properties holds the release; the watch app's versionCode ends in 1 (see there).
-        versionCode = qandeelVersionCode * 10 + 1
-        versionName = providers.gradleProperty("qandeel.versionName").get()
+        versionCode = qiraatVersionCode * 10 + 1
+        versionName = providers.gradleProperty("qiraat.versionName").get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        // The upload key from the root build (keystore.properties or QIT_UPLOAD_*), when present.
+        // The upload key from the root build (keystore.properties or QIRAAT_UPLOAD_*), when present.
         @Suppress("UNCHECKED_CAST")
         (rootProject.extra["uploadSigning"] as Map<String, String>?)?.let { key ->
             create("release") {

@@ -15,7 +15,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "dev.sadakat.qandeel.shared"
+        namespace = "dev.sadakat.qiraat.shared"
         compileSdk = 37
         minSdk = 26
         compilerOptions {
@@ -77,7 +77,7 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "dev.sadakat.qandeel.shared.resources"
+    packageOfResClass = "dev.sadakat.qiraat.shared.resources"
 }
 
 roborazzi {

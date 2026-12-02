@@ -17,7 +17,7 @@ CapabilityClient). playServicesWearable 18.1.0.
 
 - `WatchConnection` — the interface (`isWatchReachable()`, `sendDownload(surah, tracks):
   Result<Int>`), a domain port in
-  `core/domain/src/commonMain/kotlin/dev/sadakat/qandeel/core/domain/repository/WatchConnection.kt`,
+  `core/domain/src/commonMain/kotlin/dev/sadakat/qiraat/core/domain/repository/WatchConnection.kt`,
   so the shared ViewModels test without Play services (`FakeWatchConnection`) and iOS can say no
   watch is reachable
 - `watch/WatchLink.kt` — the implementation: looks up reachable nodes by the `qandeel_watch_app`
