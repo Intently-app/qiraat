@@ -34,6 +34,7 @@ class FakeQuranPlayer : QuranPlayer {
         val toAyah: Int,
         val mode: RecitationMode,
         val remember: Boolean,
+        val loop: Boolean = false,
     )
 
     override val nowPlaying = MutableStateFlow<NowPlaying?>(null)
@@ -77,10 +78,25 @@ class FakeQuranPlayer : QuranPlayer {
     }
 
     /** Plays the passage's first ayah, like [play] there; [finishPassage] plays it to its end. */
-    override fun playPassage(surah: Int, fromAyah: Int, toAyah: Int, mode: RecitationMode, remember: Boolean) {
-        playPassageCalls += PlayPassageCall(surah, fromAyah, toAyah, mode, remember)
-        nowPlaying.value =
-            NowPlaying(surah, fromAyah, Track.ARABIC, mode, isPlaying = true, isBuffering = false, speed = speed)
+    override fun playPassage(
+        surah: Int,
+        fromAyah: Int,
+        toAyah: Int,
+        mode: RecitationMode,
+        remember: Boolean,
+        loop: Boolean,
+    ) {
+        playPassageCalls += PlayPassageCall(surah, fromAyah, toAyah, mode, remember, loop)
+        nowPlaying.value = NowPlaying(
+            surah,
+            fromAyah,
+            Track.ARABIC,
+            mode,
+            isPlaying = true,
+            isBuffering = false,
+            speed = speed,
+            repeat = if (loop) RepeatSetting.Range(fromAyah, toAyah, null) else RepeatSetting.Off,
+        )
     }
 
     /** What the real player does at a passage's (or surah's) end: stops there, paused and ended. */

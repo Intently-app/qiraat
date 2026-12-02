@@ -230,8 +230,21 @@ class ExoQuranPlayer(
         queue(surah, fromAyah, mode, playWhenReady = playWhenReady)
 
     /** Queues ayahs [fromAyah]..[toAyah] of [surah] alone and plays them once (see [QuranPlayer.playPassage]). */
-    override fun playPassage(surah: Int, fromAyah: Int, toAyah: Int, mode: RecitationMode, remember: Boolean) =
-        queue(surah, fromAyah, mode, passageEnd = toAyah, remember = remember)
+    override fun playPassage(
+        surah: Int,
+        fromAyah: Int,
+        toAyah: Int,
+        mode: RecitationMode,
+        remember: Boolean,
+        loop: Boolean,
+    ) = queue(
+        surah,
+        fromAyah,
+        mode,
+        repeat = if (loop) RepeatSetting.Range(fromAyah, toAyah, null) else RepeatSetting.Off,
+        passageEnd = toAyah,
+        remember = remember,
+    )
 
     /** After an error, prepares the queue again and plays from where it stopped; a no-op otherwise. */
     override fun retry() {
@@ -298,8 +311,11 @@ class ExoQuranPlayer(
         // The repeat that belongs to the new queue. A repeat belongs to its surah: moving within
         // it follows the manual-move rules, a new surah drops it — unless one comes with the queue.
         val (target, targetProgress) = when {
-            repeat != RepeatSetting.Off -> repeat to RepeatProgress()
+            // A passage's repeat is its own (a loop over it, or none): nothing carries over.
+            repeat != RepeatSetting.Off || passageEnd != null -> repeat to RepeatProgress()
+
             _nowPlaying.value?.surah == surah -> RepeatPolicy.onManualMove(this.repeat, repeatProgress, fromAyah)
+
             else -> RepeatSetting.Off to RepeatProgress()
         }
         scope.launch {

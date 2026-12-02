@@ -31,8 +31,10 @@
     <string name="credit_muhiuddin_detail">From alquran.cloud (bn.bengali)</string>
 
     <string name="about_section_words">Word by word</string>
+    <string name="credit_tanzil">Reels' passages: Tanzil Quran metadata</string>
+    <string name="credit_tanzil_detail">The ruku sections Reels' passages keep within, from tanzil.net, licensed CC BY 3.0 (creativecommons.org/licenses/by/3.0).</string>
     <string name="credit_quran_align">Word timings: quran-align</string>
-    <string name="credit_quran_align_detail">By Collin Fair, licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0). Mapped onto Qira'at’s text; the timings are otherwise unchanged.</string>
+    <string name="credit_quran_align_detail">By Collin Fair, licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0). Mapped onto Qira'at's text; the timings are otherwise unchanged.</string>
     <string name="credit_quran_com">Word meanings: Quran.com</string>
     <string name="credit_quran_com_detail">English and Bangla word-by-word translations from the Quran.com API (Quran Foundation)</string>
 

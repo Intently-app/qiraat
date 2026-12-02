@@ -59,6 +59,8 @@ import dev.sadakat.qiraat.shared.resources.credit_sahih
 import dev.sadakat.qiraat.shared.resources.credit_sahih_detail
 import dev.sadakat.qiraat.shared.resources.credit_sudais
 import dev.sadakat.qiraat.shared.resources.credit_sudais_detail
+import dev.sadakat.qiraat.shared.resources.credit_tanzil
+import dev.sadakat.qiraat.shared.resources.credit_tanzil_detail
 import dev.sadakat.qiraat.shared.resources.credit_toha
 import dev.sadakat.qiraat.shared.resources.credit_toha_detail
 import dev.sadakat.qiraat.shared.resources.credit_uthmani
@@ -88,6 +90,7 @@ private val sections: List<Pair<StringResource, List<Credit>>> = listOf(
     Res.string.about_section_words to listOf(
         Credit(Res.string.credit_quran_align, Res.string.credit_quran_align_detail),
         Credit(Res.string.credit_quran_com, Res.string.credit_quran_com_detail),
+        Credit(Res.string.credit_tanzil, Res.string.credit_tanzil_detail),
     ),
     Res.string.about_section_software to listOf(
         Credit(Res.string.credit_amiri, Res.string.credit_amiri_detail),

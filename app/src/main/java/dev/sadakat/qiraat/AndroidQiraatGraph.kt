@@ -5,6 +5,7 @@ import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
+import dev.sadakat.qiraat.core.domain.repository.SavedPassages
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
@@ -20,6 +21,7 @@ class AndroidQiraatGraph @Inject constructor(
     override val downloads: SurahDownloads,
     override val player: QuranPlayer,
     override val history: ListeningHistory,
+    override val savedPassages: SavedPassages,
     override val timings: AudioTimings,
     override val wordMeanings: WordMeanings,
     override val watch: WatchConnection,

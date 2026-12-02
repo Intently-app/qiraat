@@ -26,6 +26,7 @@ import dev.sadakat.qiraat.core.testing.FakeListeningHistory
 import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
+import dev.sadakat.qiraat.core.testing.FakeSavedPassages
 import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
 import dev.sadakat.qiraat.core.testing.FakeWatchConnection
 import dev.sadakat.qiraat.core.testing.FakeWordMeanings
@@ -58,6 +59,7 @@ class QiraatAppTest {
         override val downloads = FakeSurahDownloads()
         override val player = FakeQuranPlayer()
         override val history = FakeListeningHistory()
+        override val savedPassages = FakeSavedPassages()
         override val timings = FakeAudioTimings()
         override val wordMeanings = FakeWordMeanings()
         override val watch = FakeWatchConnection()
@@ -67,7 +69,13 @@ class QiraatAppTest {
     private class TestPlatform : QiraatPlatform {
         override val versionName = "1.0"
         val shared = mutableListOf<String>()
+        val images = mutableListOf<ByteArray>()
         override fun shareText(text: String) {
+            shared += text
+        }
+
+        override fun shareImage(png: ByteArray, text: String) {
+            images += png
             shared += text
         }
     }
@@ -101,6 +109,13 @@ class QiraatAppTest {
         settle()
     }
 
+    /** [tag] on the page Reels is playing (the pager keeps its neighbours composed too). */
+    private fun ComposeUiTest.onCurrentReel(tag: String, graph: TestGraph): SemanticsNodeInteraction {
+        val playing = graph.player.playPassageCalls.last()
+        val page = "reel_${playing.surah}:${playing.fromAyah}-${playing.toAyah}"
+        return onNode(hasTestTag(tag) and hasAnyAncestor(hasTestTag(page)))
+    }
+
     private fun ComposeUiTest.openSurahOne() {
         tap(onNodeWithTag("tab_quran"))
         tap(onNodeWithTag("surah_1"))
@@ -116,6 +131,50 @@ class QiraatAppTest {
             onNodeWithTag("tab_bar").assertExists()
         }
         assertTrue(graph.settings.onboardingDone.value)
+    }
+
+    @Test
+    fun `Reels plays a passage, saves it, shares it as a picture, and Saved lists it`() {
+        val graph = TestGraph()
+        val platform = TestPlatform()
+        app(graph, platform) {
+            tap(onNodeWithTag("tab_reels"))
+            onNodeWithTag("reels").assertExists()
+            // No mini player over Reels: it is its own player.
+            onNodeWithTag("mini_player").assertDoesNotExist()
+
+            tap(onCurrentReel("reels_save", graph))
+            tap(onCurrentReel("reels_share", graph))
+            mainClock.advanceTimeByFrame()
+            settle()
+
+            tap(onNodeWithTag("tab_you"))
+            tap(onNodeWithTag("you_saved"))
+            onNodeWithTag("saved").assertExists()
+        }
+        val passage = graph.player.playPassageCalls.first()
+        assertEquals(false, passage.remember)
+        val saved = graph.savedPassages.saved.value.single().passage
+        assertEquals(passage.surah to passage.fromAyah, saved.surah to saved.from)
+        assertTrue(platform.images.single().isNotEmpty())
+        // Leaving Reels stopped its passage (and gave the player back the user's place).
+        assertTrue(graph.player.stopCalls >= 1)
+    }
+
+    @Test
+    fun `from Reels, Context opens the reader and Surah the full player`() {
+        val graph = TestGraph()
+        app(graph) {
+            tap(onNodeWithTag("tab_reels"))
+            tap(onCurrentReel("reels_context", graph))
+            onNodeWithTag("reader").assertExists()
+            tap(onNodeWithContentDescription("Back"))
+            // The reader fades out over the tabs for a moment longer than a step.
+            settle()
+            tap(onCurrentReel("reels_surah", graph))
+            onNodeWithTag("player").assertExists()
+        }
+        assertTrue(graph.player.playCalls.isNotEmpty())
     }
 
     @Test

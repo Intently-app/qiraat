@@ -197,6 +197,106 @@ object CelestialIcons {
         }
     }
 
+    /** Reels: a tall card with an arch in it, the app's mark in a frame. */
+    val Reels: ImageVector by lazy {
+        stroked("Reels") {
+            moveTo(8f, 3f)
+            horizontalLineTo(16f)
+            curveTo(17.4f, 3f, 18.5f, 4.1f, 18.5f, 5.5f)
+            verticalLineTo(18.5f)
+            curveTo(18.5f, 19.9f, 17.4f, 21f, 16f, 21f)
+            horizontalLineTo(8f)
+            curveTo(6.6f, 21f, 5.5f, 19.9f, 5.5f, 18.5f)
+            verticalLineTo(5.5f)
+            curveTo(5.5f, 4.1f, 6.6f, 3f, 8f, 3f)
+            close()
+            moveTo(9.5f, 16.5f)
+            verticalLineTo(11.5f)
+            curveTo(9.5f, 9.9f, 10.5f, 8.6f, 12f, 7.8f)
+            curveTo(13.5f, 8.6f, 14.5f, 9.9f, 14.5f, 11.5f)
+            verticalLineTo(16.5f)
+        }
+    }
+
+    /** Save: a bookmark, outlined. */
+    val Bookmark: ImageVector by lazy { stroked("Bookmark") { bookmark() } }
+
+    /** Saved: the bookmark, filled. */
+    val BookmarkFilled: ImageVector by lazy { filled("BookmarkFilled") { bookmark() } }
+
+    /** Share: an arrow rising out of a tray. */
+    val Share: ImageVector by lazy {
+        stroked("Share") {
+            moveTo(8.5f, 9.5f)
+            horizontalLineTo(7f)
+            curveTo(6.2f, 9.5f, 5.5f, 10.2f, 5.5f, 11f)
+            verticalLineTo(19f)
+            curveTo(5.5f, 19.8f, 6.2f, 20.5f, 7f, 20.5f)
+            horizontalLineTo(17f)
+            curveTo(17.8f, 20.5f, 18.5f, 19.8f, 18.5f, 19f)
+            verticalLineTo(11f)
+            curveTo(18.5f, 10.2f, 17.8f, 9.5f, 17f, 9.5f)
+            horizontalLineTo(15.5f)
+            moveTo(12f, 14f)
+            verticalLineTo(3.5f)
+            moveTo(8.5f, 7f)
+            lineTo(12f, 3.5f)
+            lineTo(15.5f, 7f)
+        }
+    }
+
+    /** Loop: two arrows chasing each other round. */
+    val Loop: ImageVector by lazy {
+        stroked("Loop") {
+            moveTo(4.5f, 12f)
+            curveTo(4.5f, 9.5f, 6.5f, 7.5f, 9f, 7.5f)
+            horizontalLineTo(18f)
+            moveTo(15f, 4.5f)
+            lineTo(18f, 7.5f)
+            lineTo(15f, 10.5f)
+            moveTo(19.5f, 12f)
+            curveTo(19.5f, 14.5f, 17.5f, 16.5f, 15f, 16.5f)
+            horizontalLineTo(6f)
+            moveTo(9f, 13.5f)
+            lineTo(6f, 16.5f)
+            lineTo(9f, 19.5f)
+        }
+    }
+
+    /** Listen: headphones. */
+    val Listen: ImageVector by lazy {
+        stroked("Listen") {
+            moveTo(4.5f, 16f)
+            verticalLineTo(12.5f)
+            curveTo(4.5f, 8.4f, 7.9f, 5f, 12f, 5f)
+            curveTo(16.1f, 5f, 19.5f, 8.4f, 19.5f, 12.5f)
+            verticalLineTo(16f)
+            moveTo(4.5f, 14f)
+            horizontalLineTo(7f)
+            verticalLineTo(19.5f)
+            horizontalLineTo(5.5f)
+            curveTo(4.9f, 19.5f, 4.5f, 19.1f, 4.5f, 18.5f)
+            close()
+            moveTo(19.5f, 14f)
+            horizontalLineTo(17f)
+            verticalLineTo(19.5f)
+            horizontalLineTo(18.5f)
+            curveTo(19.1f, 19.5f, 19.5f, 19.1f, 19.5f, 18.5f)
+            close()
+        }
+    }
+
+    private fun PathBuilder.bookmark() {
+        moveTo(7f, 4.5f)
+        curveTo(7f, 3.9f, 7.4f, 3.5f, 8f, 3.5f)
+        horizontalLineTo(16f)
+        curveTo(16.6f, 3.5f, 17f, 3.9f, 17f, 4.5f)
+        verticalLineTo(20.5f)
+        lineTo(12f, 16.8f)
+        lineTo(7f, 20.5f)
+        close()
+    }
+
     private fun PathBuilder.dot(x: Float, y: Float, r: Float = 1.8f) {
         moveTo(x, y - r)
         curveTo(x + r * 1.33f, y - r, x + r * 1.33f, y + r, x, y + r)

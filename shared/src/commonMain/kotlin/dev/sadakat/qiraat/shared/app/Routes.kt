@@ -2,7 +2,7 @@ package dev.sadakat.qiraat.shared.app
 
 import kotlinx.serialization.Serializable
 
-/** The three tabs. */
+/** The four tabs. */
 @Serializable
 data object TabsRoute
 
@@ -21,3 +21,7 @@ data object ProgressRoute
 /** About and credits. */
 @Serializable
 data object AboutRoute
+
+/** The passages saved from Reels. */
+@Serializable
+data object SavedRoute

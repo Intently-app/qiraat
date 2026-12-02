@@ -55,4 +55,37 @@ class ReelPassagesTest {
         assertTrue(!passage.contains(36, 6))
         assertTrue(!passage.contains(35, 1))
     }
+
+    @Test
+    fun `a passage must lie inside one surah`() {
+        listOf(
+            { ReelPassage(0, 1, 1) },
+            { ReelPassage(115, 1, 1) },
+            { ReelPassage(1, 0, 3) },
+            { ReelPassage(1, 5, 3) },
+            { ReelPassage(1, 6, 8) },
+        ).forEach { make ->
+            assertTrue(runCatching { make() }.exceptionOrNull() is IllegalArgumentException)
+        }
+    }
+
+    @Test
+    fun `ids that are not passages parse to nothing`() {
+        listOf("2:255", "2-255:257", "x:1-2", "2:a-3", "2:1-b", "2:5-1", "1:2:3-4").forEach { id ->
+            assertNull(id, ReelPassage.parse(id))
+        }
+        assertNull(ReelPassages.byId("2:1-286"))
+    }
+
+    @Test
+    fun `a table line with a bad weight or range is refused`() {
+        assertTrue(runCatching { ReelPassages.parseSurah(2, "1-5x") }.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(runCatching { ReelPassages.parseSurah(2, "5n") }.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(emptyList<ReelPassage>(), ReelPassages.parseSurah(2, ""))
+    }
+
+    @Test
+    fun `its global ayahs follow the Quran's numbering`() {
+        assertEquals(262..264, ReelPassage(2, 255, 257).globalAyahs)
+    }
 }

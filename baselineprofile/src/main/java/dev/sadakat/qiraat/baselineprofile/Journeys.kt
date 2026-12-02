@@ -20,8 +20,9 @@ internal fun MacrobenchmarkScope.startApp() {
 }
 
 /**
- * What people do most: scroll home, then the surahs in the Quran tab, open one and read, and open
- * the full player when something is queued. The screens' test tags are exposed as resource ids.
+ * What people do most: scroll home, then the surahs in the Quran tab, open one and read, open the
+ * full player when something is queued, and swipe through a few reels. The screens' test tags are
+ * exposed as resource ids.
  */
 internal fun MacrobenchmarkScope.commonJourney() {
     device.wait(Until.findObject(By.res("home_list")), TIMEOUT_MS)?.let { home ->
@@ -52,6 +53,18 @@ internal fun MacrobenchmarkScope.commonJourney() {
         device.wait(Until.hasObject(By.res("player_ayah")), TIMEOUT_MS)
         device.pressBack()
     }
+
+    device.wait(Until.findObject(By.res("tab_reels")), TIMEOUT_MS)?.click()
+    device.wait(Until.findObject(By.res("reels")), TIMEOUT_MS)?.let { reels ->
+        reels.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
+        repeat(REEL_SWIPES) {
+            reels.swipe(Direction.UP, 1f)
+            device.waitForIdle()
+        }
+    }
+    device.wait(Until.findObject(By.res("tab_home")), TIMEOUT_MS)?.click()
 }
+
+private const val REEL_SWIPES = 3
 
 private const val GESTURE_MARGIN_DIVISOR = 5

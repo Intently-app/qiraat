@@ -4,6 +4,7 @@ import dev.sadakat.qiraat.core.data.IosQuranAssets
 import dev.sadakat.qiraat.core.data.audio.AssetAudioTimings
 import dev.sadakat.qiraat.core.data.audio.UrlSessionSurahDownloads
 import dev.sadakat.qiraat.core.data.listening.createListeningHistory
+import dev.sadakat.qiraat.core.data.listening.createSavedPassages
 import dev.sadakat.qiraat.core.data.player.AvQuranPlayer
 import dev.sadakat.qiraat.core.data.settings.createQuranSettings
 import dev.sadakat.qiraat.core.data.text.AssetQuranText
@@ -14,17 +15,25 @@ import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
+import dev.sadakat.qiraat.core.domain.repository.SavedPassages
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
+import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import platform.Foundation.NSBundle
+import platform.Foundation.NSData
 import platform.Foundation.NSDate
+import platform.Foundation.create
 import platform.Foundation.timeIntervalSince1970
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
+import platform.UIKit.UIImage
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UserNotifications.UNAuthorizationOptionAlert
@@ -45,6 +54,7 @@ class IosQiraatGraph : QiraatGraph {
     override val quranText: QuranText = AssetQuranText(assets)
     override val settings: QuranSettings = createQuranSettings()
     override val history: ListeningHistory = createListeningHistory()
+    override val savedPassages: SavedPassages = createSavedPassages()
     override val timings: AudioTimings = AssetAudioTimings(assets)
     override val wordMeanings: WordMeanings = AssetWordMeanings(assets)
 
@@ -90,6 +100,15 @@ class IosQiraatPlatform : QiraatPlatform {
         val root = rootView()
         val sheet = UIActivityViewController(activityItems = listOf(text), applicationActivities = null)
         root?.presentViewController(sheet, animated = true, completion = null)
+    }
+
+    /** The picture as a UIImage, the text beside it, in the system share sheet. */
+    @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+    override fun shareImage(png: ByteArray, text: String) {
+        val data = png.usePinned { pinned -> NSData.create(bytes = pinned.addressOf(0), length = png.size.toULong()) }
+        val image = UIImage.imageWithData(data) ?: return shareText(text)
+        val sheet = UIActivityViewController(activityItems = listOf(image, text), applicationActivities = null)
+        rootView()?.presentViewController(sheet, animated = true, completion = null)
     }
 
     override fun askForNotifications() {

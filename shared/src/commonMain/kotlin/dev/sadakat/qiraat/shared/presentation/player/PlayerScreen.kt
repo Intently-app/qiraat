@@ -52,6 +52,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
 import dev.sadakat.qiraat.shared.designsystem.kit.GlyphButton
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
+import dev.sadakat.qiraat.shared.presentation.components.rememberWordPulse
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.player_ayah_of
 import dev.sadakat.qiraat.shared.resources.player_basmala
@@ -273,27 +274,6 @@ private fun OptionPill(label: String, active: Boolean, tag: String, onClick: () 
         )
     }
 }
-
-/**
- * The voice's energy, for the arches: a swell on each newly recited word that eases back down, so the light
- * breathes with the recitation. Idle when nothing is being recited, and with Reduce motion.
- */
-@Composable
-private fun rememberWordPulse(pointer: WordPointer): Animatable<Float, *> {
-    val pulse = remember { Animatable(PULSE_REST) }
-    val word = (pointer as? WordPointer.Reciting)?.word
-    val breathe = !Celestial.reduceMotion
-    LaunchedEffect(word, breathe) {
-        if (word != null && breathe) {
-            pulse.snapTo(1f)
-            pulse.animateTo(PULSE_REST, tween(PULSE_MS))
-        }
-    }
-    return pulse
-}
-
-private const val PULSE_REST = 0.3f
-private const val PULSE_MS = 700
 
 /** Which of the player's option sheets is open. */
 internal enum class PlayerSheet { RECITATION, REPEAT, SPEED, SLEEP, MORE }

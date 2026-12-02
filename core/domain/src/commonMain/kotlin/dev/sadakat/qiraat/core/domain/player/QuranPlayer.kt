@@ -82,8 +82,18 @@ interface QuranPlayer {
      * them once: at the end the player stops, paused, with [NowPlaying.ended] set. Repeat, next and
      * previous work within the passage. Unless [remember], the passage is not saved as the last
      * position, so what continues ([restoreLast], Home's continue card) stays the user's own surah.
+     * With [loop] the passage plays again and again instead (a [RepeatSetting.Range] over it, set
+     * with the queue so nothing can come between them).
      */
-    fun playPassage(surah: Int, fromAyah: Int, toAyah: Int, mode: RecitationMode, remember: Boolean = false)
+    @Suppress("LongParameterList") // Where the passage is, how it plays, and the two choices that make it Reels'.
+    fun playPassage(
+        surah: Int,
+        fromAyah: Int,
+        toAyah: Int,
+        mode: RecitationMode,
+        remember: Boolean = false,
+        loop: Boolean = false,
+    )
 
     /** After an [error], prepares the queue again and plays from where it stopped; a no-op otherwise. */
     fun retry()

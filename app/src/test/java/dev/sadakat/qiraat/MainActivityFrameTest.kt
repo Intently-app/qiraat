@@ -29,6 +29,7 @@ import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
+import dev.sadakat.qiraat.core.domain.repository.SavedPassages
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
@@ -134,6 +135,11 @@ class MainActivityFrameTest {
         @Singleton
         fun provideListeningHistory(@ApplicationContext context: Context): ListeningHistory =
             QuranModule.provideListeningHistory(context)
+
+        @Provides
+        @Singleton
+        fun provideSavedPassages(@ApplicationContext context: Context): SavedPassages =
+            QuranModule.provideSavedPassages(context)
 
         @Provides
         @Singleton

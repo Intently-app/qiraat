@@ -47,11 +47,12 @@ import dev.sadakat.qiraat.shared.resources.player_pause
 import dev.sadakat.qiraat.shared.resources.player_play
 import dev.sadakat.qiraat.shared.resources.tab_home
 import dev.sadakat.qiraat.shared.resources.tab_quran
+import dev.sadakat.qiraat.shared.resources.tab_reels
 import dev.sadakat.qiraat.shared.resources.tab_you
 import org.jetbrains.compose.resources.stringResource
 
-/** The three tabs. */
-enum class MainTab { HOME, QURAN, YOU }
+/** The four tabs, in the bar's order. */
+enum class MainTab { HOME, QURAN, REELS, YOU }
 
 /** What the mini player shows: the surah, where in it, the mode, and whether it plays. */
 @Immutable
@@ -86,6 +87,7 @@ fun MainTabs(
     val tabs = listOf(
         TabItem(CelestialIcons.Home, stringResource(Res.string.tab_home), tag = "tab_home"),
         TabItem(CelestialIcons.Quran, stringResource(Res.string.tab_quran), tag = "tab_quran"),
+        TabItem(CelestialIcons.Reels, stringResource(Res.string.tab_reels), tag = "tab_reels"),
         TabItem(CelestialIcons.You, stringResource(Res.string.tab_you), tag = "tab_you"),
     )
     val safe = WindowInsets.safeDrawing.asPaddingValues()

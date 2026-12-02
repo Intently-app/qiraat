@@ -79,4 +79,26 @@ class ReelShuffleTest {
         assertEquals(0, next.position)
         assertEquals(passages.size, next.order.size)
     }
+
+    @Test
+    fun `a stored queue that is not one decodes to nothing`() {
+        listOf("x;0;1,2", "1;y;1,2", "1;0;1,z", "1;-1;1,2", "1;0", "").forEach { text ->
+            assertNull(text, ReelQueue.decode(text))
+        }
+        assertEquals(ReelQueue(listOf(1, 2), position = 2), ReelQueue.decode("1;2;1,2"))
+    }
+
+    @Test
+    fun `an order pointing past the table does not fit`() {
+        val order = passages.indices.toMutableList().apply { this[0] = passages.size }
+        assertTrue(!ReelQueue(order).fits())
+    }
+
+    @Test
+    fun `neighbours of one surah stay together when nothing else is near`() {
+        val sameSurah = listOf(ReelPassage(2, 1, 5), ReelPassage(2, 6, 7), ReelPassage(2, 8, 12))
+        assertEquals(listOf(0, 1, 2), ReelShuffle.spreadSurahs(listOf(0, 1, 2), sameSurah))
+        val mixed = listOf(ReelPassage(2, 1, 5), ReelPassage(2, 6, 7), ReelPassage(3, 1, 9))
+        assertEquals(listOf(0, 2, 1), ReelShuffle.spreadSurahs(listOf(0, 1, 2), mixed))
+    }
 }

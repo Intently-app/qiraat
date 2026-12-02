@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Reels: the tab and its feed of short passages. -->
+    <string name="tab_reels">Reels</string>
+    <string name="reels_reference">%1$s · %2$d:%3$s</string>
+    <string name="reels_juz">Juz %1$d</string>
+    <string name="reels_save">Save</string>
+    <string name="reels_saved">Saved</string>
+    <string name="reels_context">Context</string>
+    <string name="reels_context_description">Read in context</string>
+    <string name="reels_share">Share</string>
+    <string name="reels_surah">Surah</string>
+    <string name="reels_surah_description">Listen to the whole surah</string>
+    <string name="reels_loop">Loop</string>
+    <string name="reels_loop_on">Loop on: this passage plays again</string>
+    <string name="reels_loop_off">Loop off: moves on after each passage</string>
+    <string name="reels_play">Play passage</string>
+    <string name="reels_pause">Pause passage</string>
+    <string name="reels_next">Next passage</string>
+    <string name="reels_previous">Previous passage</string>
+    <string name="reels_hint">Swipe up for the next passage</string>
+    <string name="reels_up_next">Next passage</string>
+    <string name="reels_loading">Opening the passage…</string>
+    <string name="reels_pause_title">You have reflected on %1$d passages</string>
+    <string name="reels_pause_body">Take a moment with what you heard, or carry on.</string>
+    <string name="reels_pause_continue">Continue</string>
+    <string name="reels_pause_done">Done for now</string>
+    <!-- The share card. -->
+    <string name="reels_share_reference">%1$s %2$d:%3$s</string>
+    <!-- Saved passages, from You. -->
+    <string name="you_saved">Saved passages</string>
+    <string name="saved_title">Saved passages</string>
+    <string name="saved_empty">Passages you save in Reels gather here.</string>
+    <string name="saved_remove">Remove</string>
+    <string name="saved_open">Open in the reader</string>
+</resources>

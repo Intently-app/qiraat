@@ -25,7 +25,7 @@ import dev.sadakat.qiraat.shared.presentation.you.YouTab
 import dev.sadakat.qiraat.shared.presentation.you.YouTabActions
 import org.junit.Test
 
-/** The three tabs in their frame, with the mini player, and Progress. */
+/** The tabs in their frame, with the mini player, and Progress (Reels has its own test). */
 class MainTabsScreenshotTest {
 
     private val surahs = listOf(
@@ -108,6 +108,8 @@ class MainTabsScreenshotTest {
                     QuranTabActions({}, {}, { _, _ -> }, {}),
                     contentPadding = padding,
                 )
+
+                MainTab.REELS -> Unit
 
                 MainTab.YOU -> YouTab(SettingsUiState(), progress, YouTabActions(), contentPadding = padding)
             }

@@ -17,6 +17,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -27,6 +28,7 @@ import dev.sadakat.qiraat.shared.designsystem.CelestialPalette
 import dev.sadakat.qiraat.shared.presentation.onboarding.isNight
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import java.io.File
 import javax.inject.Inject
 
 /**
@@ -73,6 +75,19 @@ class MainActivity :
 
     override fun shareText(text: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(send, null))
+    }
+
+    /** The picture goes through a FileProvider from the cache (one file, replaced each time), the text beside it. */
+    override fun shareImage(png: ByteArray, text: String) {
+        val file = File(File(cacheDir, "shared").apply { mkdirs() }, "passage.png")
+        file.writeBytes(png)
+        val uri = FileProvider.getUriForFile(this, "$packageName.share", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("image/png")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .putExtra(Intent.EXTRA_TEXT, text)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         startActivity(Intent.createChooser(send, null))
     }
 

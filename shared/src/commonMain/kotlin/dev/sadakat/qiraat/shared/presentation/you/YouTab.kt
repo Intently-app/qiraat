@@ -63,6 +63,7 @@ import dev.sadakat.qiraat.shared.resources.onboarding_wbw_off
 import dev.sadakat.qiraat.shared.resources.onboarding_word_by_word
 import dev.sadakat.qiraat.shared.resources.progress_coverage_line
 import dev.sadakat.qiraat.shared.resources.progress_of_ayahs_heard
+import dev.sadakat.qiraat.shared.resources.saved_empty
 import dev.sadakat.qiraat.shared.resources.you_about
 import dev.sadakat.qiraat.shared.resources.you_about_detail
 import dev.sadakat.qiraat.shared.resources.you_follow_along
@@ -72,6 +73,7 @@ import dev.sadakat.qiraat.shared.resources.you_mode_arabic
 import dev.sadakat.qiraat.shared.resources.you_mode_bangla
 import dev.sadakat.qiraat.shared.resources.you_mode_english
 import dev.sadakat.qiraat.shared.resources.you_progress_open
+import dev.sadakat.qiraat.shared.resources.you_saved
 import dev.sadakat.qiraat.shared.resources.you_settings_appearance
 import dev.sadakat.qiraat.shared.resources.you_settings_listening
 import dev.sadakat.qiraat.shared.resources.you_settings_reading
@@ -107,6 +109,16 @@ fun YouTab(
             ScreenHeader(stringResource(Res.string.you_title))
             Spacer(Modifier.height(Celestial.spacing.lg))
             ProgressCard(progress, onClick = actions.onOpenProgress)
+            Spacer(Modifier.height(Celestial.spacing.md))
+            GlassSurface(Modifier.fillMaxWidth().testTag("you_saved")) {
+                Box(Modifier.padding(horizontal = Celestial.spacing.gutter)) {
+                    LinkRow(
+                        stringResource(Res.string.you_saved),
+                        stringResource(Res.string.saved_empty),
+                        actions.onOpenSaved,
+                    )
+                }
+            }
             ListeningSection(settings, actions)
             ReadingSection(settings, actions)
             AppearanceSection(settings, actions)

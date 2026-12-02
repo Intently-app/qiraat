@@ -51,6 +51,7 @@ import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.ayah_copied
 import dev.sadakat.qiraat.shared.resources.no_watch_found
 import dev.sadakat.qiraat.shared.resources.sent_to_watch
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -60,6 +61,7 @@ internal class Navigation(
     val openPlayer: () -> Unit,
     val openProgress: () -> Unit,
     val openAbout: () -> Unit,
+    val openSaved: () -> Unit,
     val back: () -> Unit,
 )
 
@@ -67,9 +69,9 @@ internal fun PlayerViewModel.miniPlayerActions(onExpand: () -> Unit) =
     MiniPlayerActions(onTogglePlay = ::togglePlayPause, onNext = ::nextAyah, onExpand = onExpand)
 
 internal fun SettingsViewModel.youActions(
-    onOpenProgress: () -> Unit = {
-    },
+    onOpenProgress: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    onOpenSaved: () -> Unit = {},
 ) = YouTabActions(
     onModeChange = ::setMode,
     onVoiceChange = ::setBanglaVoice,
@@ -81,11 +83,17 @@ internal fun SettingsViewModel.youActions(
     onReduceMotionChange = ::setReduceMotion,
     onOpenProgress = onOpenProgress,
     onOpenAbout = onOpenAbout,
+    onOpenSaved = onOpenSaved,
 )
 
-/** The three tabs, with the mini player floating over them. */
+/** The four tabs, with the mini player floating over them (except over Reels, which is its own player). */
 @Composable
-internal fun TabsDestination(graph: QiraatGraph, playerViewModel: PlayerViewModel, navigation: Navigation) {
+internal fun TabsDestination(
+    graph: QiraatGraph,
+    platform: QiraatPlatform,
+    playerViewModel: PlayerViewModel,
+    navigation: Navigation,
+) {
     val homeViewModel = graph.homeViewModel()
     val progressViewModel = graph.progressViewModel()
     val settingsViewModel = graph.settingsViewModel()
@@ -97,7 +105,7 @@ internal fun TabsDestination(graph: QiraatGraph, playerViewModel: PlayerViewMode
     MainTabs(
         selected = tab,
         onSelect = { tab = it },
-        player = player.miniPlayer(),
+        player = player.miniPlayer().takeIf { tab != MainTab.REELS },
         playerActions = playerViewModel.miniPlayerActions(navigation.openPlayer),
     ) { selected, padding ->
         when (selected) {
@@ -124,10 +132,22 @@ internal fun TabsDestination(graph: QiraatGraph, playerViewModel: PlayerViewMode
                 contentPadding = padding,
             )
 
+            MainTab.REELS -> ReelsTab(
+                graph = graph,
+                platform = platform,
+                navigation = navigation,
+                onDone = { tab = MainTab.HOME },
+                contentPadding = padding,
+            )
+
             MainTab.YOU -> YouTab(
                 settings = settings,
                 progress = progress,
-                actions = settingsViewModel.youActions(navigation.openProgress, navigation.openAbout),
+                actions = settingsViewModel.youActions(
+                    navigation.openProgress,
+                    navigation.openAbout,
+                    navigation.openSaved,
+                ),
                 contentPadding = padding,
             )
         }
@@ -252,8 +272,17 @@ internal fun PlayerDestination(playerViewModel: PlayerViewModel, navigation: Nav
     val state by playerViewModel.uiState.collectAsStateWithLifecycle()
     val pointer by playerViewModel.pointer.collectAsStateWithLifecycle()
     val progress = playerViewModel.progress.collectAsStateWithLifecycle()
-    // Nothing queued (stopped from here, or from the notification): nothing to show.
-    LaunchedEffect(state.nowPlaying == null) { if (state.nowPlaying == null) navigation.back() }
+    // Nothing queued (stopped from here, or from the notification): nothing to show. Opened just as
+    // something is queued (Reels' "Surah"), the queue may land a moment later: wait for it first.
+    var seen by remember { mutableStateOf(false) }
+    LaunchedEffect(state.nowPlaying == null) {
+        if (state.nowPlaying != null) {
+            seen = true
+        } else {
+            if (!seen) delay(QUEUE_GRACE_MS)
+            navigation.back()
+        }
+    }
     PlayerScreen(
         state = state,
         pointer = pointer,
@@ -287,3 +316,6 @@ internal fun ProgressDestination(graph: QiraatGraph, navigation: Navigation) {
         ProgressActions(navigation.back, viewModel::setOrder, viewModel::reset, navigation.openReader),
     )
 }
+
+/** How long the full player waits for a queue it was opened for before it closes. */
+private const val QUEUE_GRACE_MS = 2_000L

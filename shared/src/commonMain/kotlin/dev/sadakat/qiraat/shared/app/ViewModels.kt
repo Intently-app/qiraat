@@ -8,6 +8,7 @@ import dev.sadakat.qiraat.shared.presentation.onboarding.OnboardingViewModel
 import dev.sadakat.qiraat.shared.presentation.player.PlayerViewModel
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressViewModel
 import dev.sadakat.qiraat.shared.presentation.reader.SurahReaderViewModel
+import dev.sadakat.qiraat.shared.presentation.reels.ReelsViewModel
 import dev.sadakat.qiraat.shared.presentation.you.SettingsViewModel
 
 // Each ViewModel built from the graph's ports, scoped (like any viewModel()) to the destination
@@ -32,6 +33,11 @@ internal fun QiraatGraph.playerViewModel(): PlayerViewModel =
 @Composable
 internal fun QiraatGraph.readerViewModel(surah: Int, ayah: Int): SurahReaderViewModel = viewModel {
     SurahReaderViewModel(surah, ayah, quranText, settings, downloads, player, watch, history, wordMeanings)
+}
+
+@Composable
+internal fun QiraatGraph.reelsViewModel(): ReelsViewModel = viewModel {
+    ReelsViewModel(player, quranText, settings, history, savedPassages, wordMeanings, now = ::now)
 }
 
 @Composable

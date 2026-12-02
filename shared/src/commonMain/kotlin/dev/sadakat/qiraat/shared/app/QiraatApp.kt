@@ -73,11 +73,12 @@ private fun AppNavigation(graph: QiraatGraph, platform: QiraatPlatform, modifier
         openPlayer = { navController.navigate(PlayerRoute) { launchSingleTop = true } },
         openProgress = { navController.navigate(ProgressRoute) { launchSingleTop = true } },
         openAbout = { navController.navigate(AboutRoute) { launchSingleTop = true } },
+        openSaved = { navController.navigate(SavedRoute) { launchSingleTop = true } },
         back = { navController.popBackStack() },
     )
     Box(modifier.fillMaxSize().testTag("app")) {
         NavHost(navController, startDestination = TabsRoute) {
-            composable<TabsRoute> { TabsDestination(graph, playerViewModel, navigation) }
+            composable<TabsRoute> { TabsDestination(graph, platform, playerViewModel, navigation) }
             composable<ReaderRoute> { entry ->
                 ReaderDestination(graph, platform, entry.toRoute(), playerViewModel, navigation)
             }
@@ -89,6 +90,7 @@ private fun AppNavigation(graph: QiraatGraph, platform: QiraatPlatform, modifier
             ) { PlayerDestination(playerViewModel, navigation) }
             composable<ProgressRoute> { ProgressDestination(graph, navigation) }
             composable<AboutRoute> { AboutScreen(platform.versionName, onBack = navigation.back) }
+            composable<SavedRoute> { SavedDestination(graph, navigation) }
         }
         PlaybackErrors(playerViewModel)
     }

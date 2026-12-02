@@ -18,4 +18,5 @@ data class YouTabActions(
     val onReduceMotionChange: (Boolean) -> Unit = {},
     val onOpenProgress: () -> Unit = {},
     val onOpenAbout: () -> Unit = {},
+    val onOpenSaved: () -> Unit = {},
 )
