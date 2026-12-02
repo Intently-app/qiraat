@@ -43,14 +43,14 @@ import dev.sadakat.qiraat.core.domain.player.RepeatSetting
 import dev.sadakat.qiraat.core.domain.player.SleepTimerStatus
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.shared.designsystem.Celestial
+import dev.sadakat.qiraat.shared.designsystem.arches.ArchesMotion
+import dev.sadakat.qiraat.shared.designsystem.arches.VoiceArches
 import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialIcons
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
 import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
 import dev.sadakat.qiraat.shared.designsystem.kit.GlyphButton
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
-import dev.sadakat.qiraat.shared.designsystem.lamp.LampMotion
-import dev.sadakat.qiraat.shared.designsystem.lamp.QiraatLamp
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.player_ayah_of
@@ -69,7 +69,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The full player, centred on the ayah: its Arabic large with the gold word pointer, the meaning
- * of the word being recited, and its translation; behind it the lantern, faint, swelling a little
+ * of the word being recited, and its translation; behind it the voice arches, faint, rippling a little
  * with every recited word. Below: the whole surah as one bar, the transport, and the recitation,
  * repeat, speed and sleep, each a tap away.
  */
@@ -89,14 +89,14 @@ fun PlayerScreen(
 
     Box(modifier.fillMaxSize().testTag("player")) {
         CelestialSky(Modifier.fillMaxSize(), glowCenter = Offset(0.5f, 0.4f))
-        QiraatLamp(
-            motion = { LampMotion(time = clock.seconds(), energy = pulse.value) },
-            colors = colors.lamp,
+        VoiceArches(
+            motion = { ArchesMotion(time = clock.seconds(), energy = pulse.value) },
+            colors = colors.arches,
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(bottom = 160.dp)
                 .size(420.dp)
-                .graphicsLayer { alpha = LANTERN_ALPHA },
+                .graphicsLayer { alpha = ARCHES_ALPHA },
         )
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(
@@ -185,7 +185,7 @@ fun PlayerScreen(
     }
 }
 
-private const val LANTERN_ALPHA = 0.28f
+private const val ARCHES_ALPHA = 0.32f
 
 /** The ayah, centred: Arabic with the pointer, the recited word's meaning, the translation. */
 @Composable
@@ -275,7 +275,7 @@ private fun OptionPill(label: String, active: Boolean, tag: String, onClick: () 
 }
 
 /**
- * The lantern's energy: a swell on each newly recited word that eases back down, so the light
+ * The voice's energy, for the arches: a swell on each newly recited word that eases back down, so the light
  * breathes with the recitation. Idle when nothing is being recited, and with Reduce motion.
  */
 @Composable

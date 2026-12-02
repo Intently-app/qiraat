@@ -59,13 +59,13 @@ Robolectric. Goldens live in `shared/src/jvmTest/screenshots/`.
 
 - Write one in `src/jvmTest` with `phoneSnapshot("feature_state", night = true) { … }`: it runs
   `runDesktopComposeUiTest` in a phone-sized window inside `CelestialTheme`, holds the sky's clock
-  still (so the stars and the lamp are the same on every run) and captures the root
+  still (so the stars and the arches are the same on every run) and captures the root
   (`onRoot().captureRoboImage(...)`). Snapshot the stateless screen with a hand-built `UiState`.
 - Record after an intended UI change, review the PNGs, then commit:
   `./gradlew :shared:recordRoborazziJvm`. Verify with `./gradlew :shared:verifyRoborazziJvm`.
-- `LampFramesRecorderTest` is not a check: with `LAMP_FRAMES` set it writes the sky and the lamp's
-  frames to `shared/build/lamp-frames` for reviewing the motion as a video
-  (`LAMP_FRAMES=1 ./gradlew :shared:jvmTest --tests '*LampFramesRecorder*'`).
+- `ArchesFramesRecorderTest` is not a check: with `ARCHES_FRAMES` set it writes the sky and the
+  voice arches' frames to `shared/build/arches-frames` for reviewing the motion as a video
+  (`ARCHES_FRAMES=1 ./gradlew :shared:jvmTest --tests '*ArchesFramesRecorder*'`).
 
 **The watch (`:wear`) and `:core:designsystem`'s specimens** render under Robolectric, with goldens
 in `<module>/src/test/screenshots/`, verified on every test run (`roborazzi.test.verify=true` in

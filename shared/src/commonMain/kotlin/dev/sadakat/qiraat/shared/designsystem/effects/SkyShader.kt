@@ -1,7 +1,7 @@
 package dev.sadakat.qiraat.shared.designsystem.effects
 
 /**
- * The sky, as one fragment shader: a vertical gradient, a slow nebula of noise, the lamp's warm glow
+ * The sky, as one fragment shader: a vertical gradient, a slow nebula of noise, the arches' warm glow
  * low in the frame, and three planes of twinkling star dust that move against each other as the
  * page scrolls (the far plane barely, the near one most), which is what reads as depth.
  *

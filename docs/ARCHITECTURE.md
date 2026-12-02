@@ -300,7 +300,7 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
 - `main/MainTabs` — the frame: the selected tab (Home, Quran, You), and floating over it the mini
   player (`MiniPlayerBar`, while something is queued) and the tab bar. Each tab draws its own sky
   and gets the floating chrome's height as content padding.
-- `home/` — `HomeTab`: the lamp over the wordmark, the continue card, the surahs heard lately and a
+- `home/` — `HomeTab`: the voice arches over the wordmark, the continue card, the surahs heard lately and a
   glance at the whole Quran's progress. `QuranTab`: one search for names, numbers and verse
   references (`SurahSearch`; "2:255" offers to go straight there), then every surah, the 30 juz, or
   the surahs on the phone. Both read `HomeViewModel`.
@@ -318,8 +318,8 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
   the surah (removing asks first); the "Aa" sheet sets size, translation and word by word; the
   overflow sends the surah to the watch. With word by word on, tapping a word plays from it.
 - `player/` — `PlayerScreen`, full-screen and centred on the ayah: the Arabic large with the word
-  pointer, the meaning of the word being recited, and the translation; behind them the lantern as a
-  soft glow that swells with each recited word. Below: `TimeBar` (the whole surah; drag or tap to
+  pointer, the meaning of the word being recited, and the translation; behind them the voice arches
+  as a soft glow that ripples with each recited word. Below: `TimeBar` (the whole surah; drag or tap to
   move, and it names the ayah under the thumb), the transport, and pills for the recitation,
   repeat, speed and sleep that open their sheets (`PlayerSheets`). `PlayerViewModel` restores the
   last position, paused, so the mini player is back after a restart.
@@ -351,12 +351,13 @@ sky at dawn (pale gold over warm paper).
   read only while drawing, so motion redraws without recomposing. Reduce motion stops it; tests set
   it to draw any moment.
 - **The sky** (`effects/`). `CelestialSky` is one fragment shader (`SkyShader`): a gradient, a slow
-  nebula, the lamp's glow and three planes of star dust that move apart as the page scrolls.
+  nebula, the arches' glow and three planes of star dust that move apart as the page scrolls.
   `RuntimeShader` is expect/actual: AGSL on Android 13+, SkSL through Skia on iOS and desktop.
   Below Android 13 `drawSkyFallback` draws the gradient, glow and stars without the nebula.
-- **The lamp** (`lamp/`). `QiraatLamp` draws the lantern of strings of light (`StringLantern`,
-  projected by `LampGeometry`) in 3D on a Canvas every frame from `LampMotion(time, energy, tilt)`.
-  Energy rises with each recited word.
+- **The voice arches** (`arches/`). `VoiceArches` draws the logo in light on a Canvas every frame
+  from `ArchesMotion(time, energy, tilt)`: a voice glowing at the foot of three pointed arches
+  (`ArchGeometry`, the same proportions as `scripts/build_logo.py`), arches rippling out from it and
+  motes climbing them. Energy rises with each recited word and brightens the ripples.
 - **The kit** (`kit/`). `GlassSurface`; `OctagramBadge` (a surah's number in the rub el hizb, its
   outline traced as progress); `Controls` (`Glyph`, `GlyphButton`, `PlayButton`, `Eyebrow`,
   `ProgressLine`); `FloatingBars` (`FloatingTabBar`, `FloatingPlayerBar`); `Inputs` (`SearchField`,
@@ -450,8 +451,8 @@ rising/falling edges so the request isn't churned); it releases the network when
   draws through Skia as iOS does (`phoneSnapshot`: a phone-sized window with the sky's clock held
   still). Goldens live in `shared/src/jvmTest/screenshots/` (night and dawn, the reader reading and
   in lyrics mode, the player); record them with `./gradlew :shared:recordRoborazziJvm` and verify
-  with `:shared:verifyRoborazziJvm`. `LampFramesRecorderTest` writes the sky and lamp's frames for
-  reviewing the motion as a video (only with `LAMP_FRAMES` set).
+  with `:shared:verifyRoborazziJvm`. `ArchesFramesRecorderTest` writes the sky and arches' frames for
+  reviewing the motion as a video (only with `ARCHES_FRAMES` set).
 - **Robolectric** for everything touching Android (sdk 36, pinned per module in
   `src/test/resources/robolectric.properties`): `:app`'s activity, services and watch sync, the
   adapters, and the watch's screens (Compose UI tests).

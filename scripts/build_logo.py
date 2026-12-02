@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Generates Qandeel's logo, the launcher and notification icons, and the Play Store graphics.
+"""Generates Qira'at's logo, the launcher and notification icons, and the Play Store graphics.
 
-The mark is a qandeel, the lamp that hangs in a mosque: its glass is the rub el hizb (the octagram
-the app draws around surah and ayah numbers), with a flame at its heart, hanging from a chain.
+The mark is the voice and its ripples: a point at the base, the reciter's voice, and three pointed
+arches (the mihrab's) spreading out from it, each thinner than the last, as a recitation fills a
+mosque. The same arches light up behind the ayah while the app recites.
 One geometry, in the adaptive icon's 108-unit grid, feeds every output:
 
-  app|wear/src/main/res/drawable/ic_launcher_foreground.xml  the gold lamp (also the monochrome layer)
-  app|wear/src/main/res/drawable/ic_launcher_background.xml  green, with a soft glow behind the flame
+  app|wear/src/main/res/drawable/ic_launcher_foreground.xml  the gold arches (also the monochrome layer)
+  app|wear/src/main/res/drawable/ic_launcher_background.xml  green, with a soft glow behind the mark
   core/data/src/androidMain/res/drawable/ic_notification.xml white silhouette for notifications
+  wear/src/main/res/drawable/tile_preview.xml                the tile in miniature, for the tile picker
   docs/store/logo.svg                                        master vector
   docs/store/icon-512.png                                    Play icon (full bleed; Play rounds it)
   docs/store/feature-graphic-1024x500.png                    Play feature graphic
@@ -32,8 +34,8 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 FONT = REPO / "core/designsystem/src/main/res/font/amiri_quran.ttf"
 DEFAULT_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
-# The app's mushaf palette, as in res/values/colors.xml: QandeelPalettes primary 30 (green), 35 (the
-# glow behind the flame), 25 (the edges) and tertiary 80 (gold).
+# The app's mushaf palette, as in res/values/colors.xml: QiraatPalettes primary 30 (green), 35 (the
+# glow behind the mark), 25 (the edges) and tertiary 80 (gold).
 GREEN = "#195039"
 GREEN_GLOW = "#275C44"
 GREEN_EDGE = "#09442E"
@@ -124,74 +126,86 @@ def bar(x0, y0, x1, y1, width):
     return [(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)]
 
 
-# The lamp. Body centre, frame radii and the parts above and below, in the 108 grid.
-BODY_Y = 57.0
-BODY_R = 20.5
-WINDOW_R = 15.2
-CAP_TOP = 30.2
-CAP_BOTTOM = 39.0
-RING_Y = 25.2
+# The arches, drawn in a design space and then fitted into the safe circle (see fit()). Each arch
+# is a two-centred pointed arch on two straight legs: (half width, arc radius, stroke width,
+# spring line), inside out. The legs all stand on BASE; the voice sits between the inner legs.
+ARCHES = [(8.5, 12.0, 3.6, 66.0), (17.0, 24.0, 3.0, 64.0), (25.5, 36.0, 2.4, 62.0)]
+BASE = 80.0
+VOICE = (54.0, 74.0, 3.6)  # x, y, radius
+ARC_STEPS = 24
+CAP_STEPS = 8
+FIT_RADIUS = SAFE_RADIUS - 0.5
 
 
-def lamp_paths():
-    """(path, fill rule) pairs: the lamp, all in one colour. evenOdd paths carry their holes."""
-    frame = Path().polygon(octagram(CENTER, BODY_Y, BODY_R)).polygon(octagram(CENTER, BODY_Y, WINDOW_R))
+def arc(cx, cy, r, a0, a1, steps=ARC_STEPS):
+    """Points along the circle (cx, cy, r) from angle a0 to a1 (radians, y down), both ends included."""
+    return [(cx + r * math.cos(a0 + (a1 - a0) * i / steps), cy + r * math.sin(a0 + (a1 - a0) * i / steps))
+            for i in range(steps + 1)]
 
-    # The flame: a point on top, a round belly, centred in the window.
-    top, belly_y, belly_r = BODY_Y - 13.0, BODY_Y + 3.4, 5.3
-    k = belly_r * KAPPA
-    flame = (
-        Path()
-        .move(CENTER, top)
-        .cubic(CENTER + 1.8, top + 4.0, CENTER + belly_r, belly_y - 5.0, CENTER + belly_r, belly_y)
-        .cubic(CENTER + belly_r, belly_y + k, CENTER + k, belly_y + belly_r, CENTER, belly_y + belly_r)
-        .cubic(CENTER - k, belly_y + belly_r, CENTER - belly_r, belly_y + k, CENTER - belly_r, belly_y)
-        .cubic(CENTER - belly_r, belly_y - 5.0, CENTER - 1.8, top + 4.0, CENTER, top)
-        .close()
-    )
 
-    # The cap: an onion dome over the star's top point, on a lip, rising to a point into the chain.
-    lip = CAP_BOTTOM - 1.5
-    cap = (
-        Path()
-        .move(CENTER - 7.6, CAP_BOTTOM)
-        .line(CENTER - 7.6, lip)
-        .line(CENTER - 6.0, lip)
-        .cubic(CENTER - 7.4, lip - 3.2, CENTER - 2.4, CAP_TOP + 2.6, CENTER, CAP_TOP)
-        .cubic(CENTER + 2.4, CAP_TOP + 2.6, CENTER + 7.4, lip - 3.2, CENTER + 6.0, lip)
-        .line(CENTER + 7.6, lip)
-        .line(CENTER + 7.6, CAP_BOTTOM)
-        .close()
-    )
+def apex_angle(half_w, r, offset):
+    """Angle on the left arc's circle (radius r + offset) of the apex, where it meets the axis (y down)."""
+    return -math.acos(-(r - half_w) / (r + offset))
 
-    # The chain: the ring the lamp hangs from, and a short stem down to the knob.
-    ring = Path().circle(CENTER, RING_Y, 2.8).circle(CENTER, RING_Y, 1.4)
-    strands = Path().polygon(bar(CENTER, RING_Y + 2.4, CENTER, CAP_TOP + 1.2, 1.6))
 
-    # The finial: a drop under the star's bottom point.
-    drop_y, drop_r = BODY_Y + BODY_R + 2.6, 2.3
-    k = drop_r * KAPPA
-    finial = (
-        Path()
-        .move(CENTER - drop_r, drop_y)
-        .cubic(CENTER - drop_r, drop_y - k, CENTER - k, drop_y - drop_r, CENTER, drop_y - drop_r)
-        .cubic(CENTER + k, drop_y - drop_r, CENTER + drop_r, drop_y - k, CENTER + drop_r, drop_y)
-        .cubic(CENTER + drop_r, drop_y + 1.8, CENTER + 0.8, drop_y + 3.6, CENTER, drop_y + 5.2)
-        .cubic(CENTER - 0.8, drop_y + 3.6, CENTER - drop_r, drop_y + 1.8, CENTER - drop_r, drop_y)
-        .close()
-    )
-    return [
-        (frame, "evenOdd"),
-        (flame, "nonZero"),
-        (cap, "nonZero"),
-        (ring, "evenOdd"),
-        (strands, "nonZero"),
-        (finial, "nonZero"),
-    ]
+def arch_outline(cx, half_w, r, width, spring, base):
+    """
+    One arch stroked [width] wide with round feet, as a closed polygon: up the outer edge, over the
+    apex and down, round the right foot, back up the inner edge and down, round the left foot.
+    Offsetting a pointed arch keeps its arcs' centres (on the spring line); only the radii change.
+    """
+    w = width / 2
+    left_c = cx - half_w + r
+
+    def mirror(points):
+        return [(2 * cx - x, y) for x, y in reversed(points)]
+
+    outer_left = arc(left_c, spring, r + w, -math.pi, apex_angle(half_w, r, w))  # left spring to apex
+    inner_left = arc(left_c, spring, r - w, -math.pi, apex_angle(half_w, r, -w))
+    outer = [(cx - half_w - w, base)] + outer_left + mirror(outer_left)[1:] + [(cx + half_w + w, base)]
+    foot_right = arc(cx + half_w, base, w, 0, math.pi, CAP_STEPS)[1:-1]
+    inner = [(cx + half_w - w, base)] + list(reversed(mirror(inner_left))) + list(reversed(inner_left))[1:]
+    inner += [(cx - half_w + w, base)]
+    foot_left = arc(cx - half_w, base, w, 0, math.pi, CAP_STEPS)[1:-1]
+    return outer + foot_right + inner + foot_left
+
+
+def raw_shapes():
+    """The mark in design space: ("poly", points) for each arch and ("circle", (x, y, r)) for the voice."""
+    shapes = [("poly", arch_outline(CENTER, hw, r, width, spring, BASE)) for hw, r, width, spring in ARCHES]
+    return shapes + [("circle", VOICE)]
+
+
+def fit():
+    """Scale and shift that centre the mark on the canvas with every point inside FIT_RADIUS."""
+    pts = [p for kind, data in raw_shapes() if kind == "poly" for p in data]
+    vx, vy, vr = VOICE
+    pts += [(vx - vr, vy), (vx + vr, vy), (vx, vy - vr), (vx, vy + vr)]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    mid = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+    reach = max(math.hypot(x - mid[0], y - mid[1]) for x, y in pts)
+    return FIT_RADIUS / reach, mid
+
+
+def mark_paths():
+    """(path, fill rule) pairs: the mark, all in one colour, fitted to the safe circle."""
+    scale, (mx, my) = fit()
+
+    def place(x, y):
+        return CENTER + (x - mx) * scale, CENTER + (y - my) * scale
+
+    paths = []
+    for kind, data in raw_shapes():
+        if kind == "poly":
+            paths.append((Path().polygon([place(x, y) for x, y in data]), "nonZero"))
+        else:
+            x, y, r = data
+            paths.append((Path().circle(*place(x, y), r * scale), "nonZero"))
+    return paths
 
 
 def all_points():
-    return [p for path, _ in lamp_paths() for p in path.points]
+    return [p for path, _ in mark_paths() for p in path.points]
 
 
 def bounds():
@@ -211,20 +225,20 @@ def vector_paths(color_attr, indent="    "):
         f'{indent}<path\n{indent}    android:fillColor="{color_attr}"\n'
         + (f'{indent}    android:fillType="evenOdd"\n' if rule == "evenOdd" else "")
         + f'{indent}    android:pathData="{path.data}" />\n'
-        for path, rule in lamp_paths()
+        for path, rule in mark_paths()
     )
 
 
 def foreground_xml():
     return (
         HEADER
-        + "<!-- The qandeel: a lamp whose glass is the rub el hizb, a flame at its heart, hung from a chain.\n"
+        + "<!-- Qira'at's mark: a voice and three pointed arches rippling out from it.\n"
         + "     One colour, so it doubles as the themed-icon (monochrome) layer; inside the 66dp safe zone.\n"
         + "     Generated by scripts/build_logo.py; edit the script, not this file. -->\n"
         + '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
         + '    android:width="108dp"\n    android:height="108dp"\n'
         + '    android:viewportWidth="108"\n    android:viewportHeight="108">\n'
-        + vector_paths("@color/qandeel_icon_foreground")
+        + vector_paths("@color/qiraat_icon_foreground")
         + "</vector>\n"
     )
 
@@ -232,7 +246,7 @@ def foreground_xml():
 def background_xml():
     return (
         HEADER
-        + "<!-- Deep green with a soft glow where the flame sits.\n"
+        + "<!-- Deep green with a soft glow behind the mark.\n"
         + "     Generated by scripts/build_logo.py; edit the script, not this file. -->\n"
         + '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
         + '    xmlns:aapt="http://schemas.android.com/aapt"\n'
@@ -241,24 +255,24 @@ def background_xml():
         + '    <path android:pathData="M0,0h108v108h-108z">\n'
         + '        <aapt:attr name="android:fillColor">\n'
         + f'            <gradient\n                android:type="radial"\n'
-        + f'                android:centerX="{fmt(CENTER)}"\n                android:centerY="{fmt(BODY_Y)}"\n'
+        + f'                android:centerX="{fmt(CENTER)}"\n                android:centerY="{fmt(CENTER)}"\n'
         + '                android:gradientRadius="62">\n'
-        + f'                <item android:offset="0" android:color="@color/qandeel_icon_glow" />\n'
-        + f'                <item android:offset="0.55" android:color="@color/qandeel_icon_background" />\n'
-        + f'                <item android:offset="1" android:color="@color/qandeel_icon_edge" />\n'
+        + f'                <item android:offset="0" android:color="@color/qiraat_icon_glow" />\n'
+        + f'                <item android:offset="0.55" android:color="@color/qiraat_icon_background" />\n'
+        + f'                <item android:offset="1" android:color="@color/qiraat_icon_edge" />\n'
         + "            </gradient>\n        </aapt:attr>\n    </path>\n</vector>\n"
     )
 
 
 def notification_xml():
-    """The lamp cropped to its own bounds, centred in a 24dp status-bar icon (white, alpha only)."""
+    """The mark cropped to its own bounds, centred in a 24dp status-bar icon (white, alpha only)."""
     x0, y0, x1, y1 = bounds()
     side = max(x1 - x0, y1 - y0) / 0.92  # a little padding, as the status bar icon grid asks
     tx = side / 2 - (x0 + x1) / 2
     ty = side / 2 - (y0 + y1) / 2
     return (
         HEADER
-        + "<!-- The qandeel for the status bar: the launcher lamp's silhouette, white.\n"
+        + "<!-- Qira'at's rings for the status bar: the launcher mark's silhouette, white.\n"
         + "     Generated by scripts/build_logo.py; edit the script, not this file. -->\n"
         + '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
         + '    android:width="24dp"\n    android:height="24dp"\n'
@@ -270,19 +284,47 @@ def notification_xml():
     )
 
 
+TILE_MARK_CENTER = (100.0, 72.0)
+TILE_MARK_RADIUS = 38.0
+
+
+def tile_preview_xml():
+    """The watch tile in miniature for the tile picker: the mark over a Continue edge button."""
+    scale = TILE_MARK_RADIUS / FIT_RADIUS
+    tx = TILE_MARK_CENTER[0] - CENTER * scale
+    ty = TILE_MARK_CENTER[1] - CENTER * scale
+    return (
+        HEADER
+        + "<!-- Tile picker preview: the tile in miniature (the mark over a Continue edge button).\n"
+        + "     Generated by scripts/build_logo.py; edit the script, not this file. -->\n"
+        + '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        + '    android:width="200dp"\n    android:height="200dp"\n'
+        + '    android:viewportWidth="200"\n    android:viewportHeight="200">\n'
+        + '    <path\n        android:fillColor="#FF000000"\n'
+        + '        android:pathData="M100,0 A100,100 0 1,1 99.99,0 Z" />\n'
+        + f'    <group\n        android:scaleX="{fmt(scale)}"\n        android:scaleY="{fmt(scale)}"\n'
+        + f'        android:translateX="{fmt(tx)}"\n        android:translateY="{fmt(ty)}">\n'
+        + vector_paths("@color/qiraat_icon_foreground", indent="        ")
+        + "    </group>\n"
+        + '    <path\n        android:fillColor="@color/qiraat_tile_button"\n'
+        + '        android:pathData="M40,150 L160,150 A40,40 0 0,1 100,196 A40,40 0 0,1 40,150 Z" />\n'
+        + "</vector>\n"
+    )
+
+
 # --- SVG and store graphics ---------------------------------------------------------------------
 
 
 def svg_paths(fill):
     return "".join(
         f'<path fill="{fill}" fill-rule="{"evenodd" if rule == "evenOdd" else "nonzero"}" d="{path.data}"/>'
-        for path, rule in lamp_paths()
+        for path, rule in mark_paths()
     )
 
 
 def glow_defs(ident):
     return (
-        f'<radialGradient id="{ident}" gradientUnits="userSpaceOnUse" cx="{CENTER}" cy="{BODY_Y}" r="62">'
+        f'<radialGradient id="{ident}" gradientUnits="userSpaceOnUse" cx="{CENTER}" cy="{CENTER}" r="62">'
         f'<stop offset="0" stop-color="{GREEN_GLOW}"/><stop offset="0.55" stop-color="{GREEN}"/>'
         f'<stop offset="1" stop-color="{GREEN_EDGE}"/></radialGradient>'
     )
@@ -303,7 +345,7 @@ def font_face():
 
 
 def icon_html():
-    # Play icons are full bleed; Play applies the rounded mask. The lamp takes about two thirds.
+    # Play icons are full bleed; Play applies the rounded mask. The mark takes about two thirds.
     return (
         "<html><body style='margin:0'>"
         + logo_svg(size=512, crop=12)
@@ -313,20 +355,20 @@ def icon_html():
 
 def feature_html():
     x0, y0, x1, y1 = bounds()
-    lamp_view = f"{fmt(x0 - 2)} {fmt(y0 - 2)} {fmt(x1 - x0 + 4)} {fmt(y1 - y0 + 4)}"
+    mark_view = f"{fmt(x0 - 2)} {fmt(y0 - 2)} {fmt(x1 - x0 + 4)} {fmt(y1 - y0 + 4)}"
     return f"""<html><head><style>
 {font_face()}
 body{{margin:0;width:1024px;height:500px;overflow:hidden;display:flex;align-items:center;justify-content:center;
-  gap:64px;background:radial-gradient(circle at 330px 250px,{GREEN_GLOW} 0,{GREEN} 320px,{GREEN_EDGE} 780px)}}
-.lamp{{height:380px}}
+  gap:56px;background:radial-gradient(circle at 330px 250px,{GREEN_GLOW} 0,{GREEN} 320px,{GREEN_EDGE} 780px)}}
+.mark{{height:360px}}
 .words{{font-family:Amiri;color:{GOLD};display:flex;flex-direction:column}}
 .name{{font-size:120px;line-height:1}}
 .arabic{{font-size:84px;line-height:1.25;direction:rtl;align-self:flex-start;margin-top:4px}}
-.tag{{font-size:38px;line-height:1.3;color:#F6EBD2;letter-spacing:.5px;margin-top:22px}}
+.tag{{font-size:34px;line-height:1.3;color:#F6EBD2;letter-spacing:.5px;margin-top:22px}}
 </style></head><body>
-<svg class="lamp" viewBox="{lamp_view}">{svg_paths(GOLD)}</svg>
-<div class="words"><div class="name">Qandeel</div><div class="arabic">قنديل</div>
-<div class="tag">Quran Audio · English &amp; Bangla</div></div>
+<svg class="mark" viewBox="{mark_view}">{svg_paths(GOLD)}</svg>
+<div class="words"><div class="name">Qira'at</div><div class="arabic">قراءات</div>
+<div class="tag">Recitation · Reels · English &amp; Bangla</div></div>
 </body></html>"""
 
 
@@ -399,6 +441,7 @@ def main():
         write(f"{module}/src/main/res/drawable/ic_launcher_foreground.xml", foreground_xml())
         write(f"{module}/src/main/res/drawable/ic_launcher_background.xml", background_xml())
     write("core/data/src/androidMain/res/drawable/ic_notification.xml", notification_xml())
+    write("wear/src/main/res/drawable/tile_preview.xml", tile_preview_xml())
     write("docs/store/logo.svg", logo_svg(size=512) + "\n")
 
     screenshot(args.chrome, icon_html(), str(REPO / "docs/store/icon-512.png"), 512, 512)

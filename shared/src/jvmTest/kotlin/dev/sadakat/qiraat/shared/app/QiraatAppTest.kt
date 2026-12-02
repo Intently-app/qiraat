@@ -50,7 +50,7 @@ class QiraatAppTest {
     private class TestGraph(onboardingDone: Boolean = true) : QiraatGraph {
         override val quranText = FakeQuranText()
 
-        // Reduce motion stills the sky and the lamp, so the UI goes idle between steps.
+        // Reduce motion stills the sky and the arches, so the UI goes idle between steps.
         override val settings = FakeQuranSettings(
             readingPrefs = ReadingPrefs(reduceMotion = true),
             onboardingDone = onboardingDone,

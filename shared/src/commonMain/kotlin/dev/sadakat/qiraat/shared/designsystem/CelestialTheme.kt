@@ -26,7 +26,7 @@ data class CelestialTokens(
     val quran: QuranType,
     val spacing: CelestialSpacing = CelestialSpacing(),
     val shapes: CelestialShapes = CelestialShapes(),
-    /** Still the sky and the lamp: no drifting, turning or twinkling (a setting, or the system's). */
+    /** Still the sky and the arches: no drifting, turning or twinkling (a setting, or the system's). */
     val reduceMotion: Boolean = false,
 )
 

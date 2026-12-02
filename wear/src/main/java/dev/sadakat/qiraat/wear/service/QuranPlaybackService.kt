@@ -15,7 +15,7 @@ import javax.inject.Inject
  *
  * The player is app-scoped and shared with the UI, so only the MediaSession wrapper is released
  * here. The session uses [ExoQuranPlayer.sessionPlayer] so next/previous move by ayah. The media
- * notification shows the lamp as its small icon.
+ * notification shows the app's mark as its small icon.
  */
 @OptIn(UnstableApi::class)
 @AndroidEntryPoint

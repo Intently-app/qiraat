@@ -34,14 +34,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.sadakat.qiraat.shared.designsystem.Celestial
+import dev.sadakat.qiraat.shared.designsystem.arches.ArchesMotion
+import dev.sadakat.qiraat.shared.designsystem.arches.VoiceArches
 import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
 import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
 import dev.sadakat.qiraat.shared.designsystem.kit.OctagramBadge
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
-import dev.sadakat.qiraat.shared.designsystem.lamp.LampMotion
-import dev.sadakat.qiraat.shared.designsystem.lamp.QiraatLamp
 import dev.sadakat.qiraat.shared.presentation.components.listenTime
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressRowUi
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressUiState
@@ -66,9 +66,9 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
- * Home: the lantern hanging in the sky over the wordmark; then the one thing most often wanted,
+ * Home: the voice arches glowing in the sky over the wordmark; then the one thing most often wanted,
  * to continue listening; then the surahs heard lately, and a glance at the whole Quran's progress.
- * As the page scrolls the lantern drifts up slower than the page and leans back, and the stars
+ * As the page scrolls the arches drift up slower than the page and settle back, and the stars
  * move apart: the depth is in the motion.
  */
 @Composable
@@ -97,19 +97,19 @@ fun HomeTab(
         ) {
             item(key = "hero") {
                 Box(Modifier.fillMaxWidth().height(HERO_HEIGHT.dp)) {
-                    QiraatLamp(
+                    VoiceArches(
                         motion = {
-                            LampMotion(
+                            ArchesMotion(
                                 time = clock.seconds(),
                                 energy = if (playing) PLAYING_ENERGY else IDLE_ENERGY,
                                 tilt = (scroll() / TILT_DISTANCE_PX).coerceIn(0f, 1f),
                             )
                         },
-                        colors = Celestial.colors.lamp,
+                        colors = Celestial.colors.arches,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(top = 28.dp)
-                            // Parallax: the lantern rises at half the page's pace.
+                            // Parallax: the arches rise at half the page's pace.
                             .graphicsLayer { translationY = scroll().coerceAtMost(HERO_HEIGHT * density) * 0.5f },
                     )
                     Wordmark(Modifier.padding(horizontal = Celestial.spacing.gutter, vertical = Celestial.spacing.md))

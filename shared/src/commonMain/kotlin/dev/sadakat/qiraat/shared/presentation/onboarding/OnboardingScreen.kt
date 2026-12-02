@@ -46,6 +46,8 @@ import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.CelestialTheme
+import dev.sadakat.qiraat.shared.designsystem.arches.ArchesMotion
+import dev.sadakat.qiraat.shared.designsystem.arches.VoiceArches
 import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialIcons
 import dev.sadakat.qiraat.shared.designsystem.kit.ChoiceCard
@@ -58,8 +60,6 @@ import dev.sadakat.qiraat.shared.designsystem.kit.PrimaryButton
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.designsystem.kit.SizeSteps
 import dev.sadakat.qiraat.shared.designsystem.kit.ToggleRow
-import dev.sadakat.qiraat.shared.designsystem.lamp.LampMotion
-import dev.sadakat.qiraat.shared.designsystem.lamp.QiraatLamp
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.onboarding_arabic_size
 import dev.sadakat.qiraat.shared.resources.onboarding_arabic_size_step
@@ -185,7 +185,7 @@ internal const val ONBOARDING_PAGES = 5
 private const val LISTENING_PAGE = 1
 
 /**
- * Onboarding over the living sky: the lantern above (large on the welcome, smaller after, burning
+ * Onboarding over the living sky: the voice arches above (large on the welcome, smaller after, burning
  * brighter page by page and with a voice's sample), the pages, and the way forward below.
  */
 @Composable
@@ -202,7 +202,7 @@ fun OnboardingScreen(
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { if (it != LISTENING_PAGE) actions.onStopSample() }
     }
-    val lampHeight by animateDpAsState(if (page == 0) 300.dp else 150.dp)
+    val archesHeight by animateDpAsState(if (page == 0) 300.dp else 150.dp)
     val energy by animateFloatAsState(0.15f + page * 0.12f + if (state.previewing != null) 0.45f else 0f)
 
     Box(
@@ -217,12 +217,12 @@ fun OnboardingScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
             TopBar(page, onSkip = actions.onSkip)
-            QiraatLamp(
-                motion = { LampMotion(time = clock.seconds(), energy = energy) },
-                colors = Celestial.colors.lamp,
+            VoiceArches(
+                motion = { ArchesMotion(time = clock.seconds(), energy = energy) },
+                colors = Celestial.colors.arches,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(lampHeight),
+                    .height(archesHeight),
             )
             HorizontalPager(pagerState, Modifier.weight(1f), verticalAlignment = Alignment.Top) { index ->
                 Page {
@@ -252,7 +252,7 @@ fun OnboardingScreen(
 
 @Composable
 private fun TopBar(page: Int, onSkip: () -> Unit) {
-    // Always as tall as its button, so the lantern doesn't jump when the button goes.
+    // Always as tall as its button, so the arches don't jump when the button goes.
     Row(
         Modifier
             .fillMaxWidth()

@@ -1,4 +1,7 @@
-# Redesign plan: Celestial Qira'at, on Android and iOS
+# Redesign plan: Celestial Qandeel, on Android and iOS
+
+> History. Written when the app was Qandeel; on 2026-12-02 it became Qira'at, and the lamp below
+> gave way to the voice arches (`designsystem/arches/`) and a new logo. The rest still stands.
 
 The phone app moves from four switchable "skins" over a template-like layout to one signature,
 immersive look, gets an onboarding flow and a simpler structure, and becomes Kotlin Multiplatform
@@ -9,7 +12,7 @@ so the same UI ships on iOS. Wear OS keeps its own UI.
 | Question | Decision |
 | --- | --- |
 | iOS | **Kotlin Multiplatform + Compose Multiplatform.** The domain and data move to KMP and the phone UI to Compose Multiplatform, so the redesign is written once. iOS gets thin platform adapters (AVPlayer audio, URLSession downloads, Now Playing). |
-| Visual concept | **Celestial Lamp.** A deep night sky with drifting star dust and depth parallax. A 3D qiraat woven from strings of light floats over the pool of light it casts: its star-shaped rings breathe, twist and vibrate, and its heart swells with each recited word. Gold light on deep green and indigo. |
+| Visual concept | **Celestial Lamp.** A deep night sky with drifting star dust and depth parallax. A 3D qandeel woven from strings of light floats over the pool of light it casts: its star-shaped rings breathe, twist and vibrate, and its heart swells with each recited word. Gold light on deep green and indigo. |
 | 3D rendering | **Compose shaders + Canvas.** GPU shaders (AGSL on Android 13+, SkSL through Skiko on iOS and desktop) and Canvas-projected 3D geometry. No 3D engine and no WebView. |
 | Styles | **One signature look.** The Mushaf, Material, Expressive and Glass styles and the Appearance style picker go away. What remains is Theme (Auto, Light, Dark) and Reduce motion. |
 | Navigation | **3 tabs + floating player:** Home, Quran, You. The reader and the full player open over the tabs. |
@@ -121,7 +124,7 @@ start, and the Android-only code stays where it is until something replaces it.
 - Tokens (colour, type, motion) and `CelestialTheme` in `:shared`. The old skins, glass/Haze and
   the style picker are deleted in Phase 4, with the screens that use them.
 - `CelestialSky` (one shader with the nebula, glow and three star planes, and a drawn fallback),
-  `QiraatLamp` (the string lantern, driven by `LampMotion(time, energy, tilt)`), the glass
+  `QandeelLamp` (the string lantern, driven by `LampMotion(time, energy, tilt)`), the glass
   surface, the octagram badge, the play button, search, pill tabs, the floating tab bar and mini
   player, and Qira'at's own icons.
 - Concept goldens of Home (night and dawn) and the Quran tab, and a frame recorder for reviewing

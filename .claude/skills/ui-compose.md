@@ -33,22 +33,22 @@ Material 3 (`:wear`). One pattern everywhere: **unidirectional data flow**.
   starter downloads; skip keeps the defaults.
 - `presentation/main/MainTabs.kt` — the three tabs (Home, Quran, You) with the floating
   `MiniPlayerBar` and tab bar.
-- `presentation/home/` — `HomeTab` (lamp, continue card, recently heard, progress glance),
+- `presentation/home/` — `HomeTab` (voice arches, continue card, recently heard, progress glance),
   `QuranTab` (search via `SurahSearch`, Surah | Juz | Offline), `HomeViewModel`.
 - `presentation/you/` — `YouTab` (progress card, settings: listening, reading, appearance = Theme
   Auto/Light/Dark + Reduce motion; About), `SettingsViewModel`.
 - `presentation/reader/` — `ReaderScreen` (lyrics mode while its surah plays: the reciting ayah lit
   on a line in the upper third, others faded; `FollowAlong`), `ReaderSheets` (ayah actions, the
   "Aa" quick settings, send to watch, remove download), `SurahReaderViewModel`, `AyahShareText`.
-- `presentation/player/` — `PlayerScreen` (full-screen, centred on the ayah, the lantern as a soft
+- `presentation/player/` — `PlayerScreen` (full-screen, centred on the ayah, the voice arches as a soft
   glow behind it), `PlayerSheets` (recitation, repeat, speed, sleep), `TimeBar`, `PlayerViewModel`
   (`init` restores the last position, paused).
 - `presentation/progress/`, `presentation/about/`, `presentation/components/` (`RecitedArabicText`
   and `WordByWordText` draw the word pointer; `SurahRow`).
 - `designsystem/` — the Celestial design system: tokens and `CelestialTheme` (read as
   `Celestial.colors`, `.type`, `.quran`, `.spacing`, `.shapes`, `.clock`), `effects/CelestialSky`
-  (sky shader: AGSL on Android 13+, Skia on iOS/desktop, a drawn fallback), `lamp/QiraatLamp`
-  (`LampMotion`), and `kit/` (glass, octagram badge, controls, floating bars, inputs, choices,
+  (sky shader: AGSL on Android 13+, Skia on iOS/desktop, a drawn fallback), `arches/VoiceArches`
+  (`ArchesMotion`), and `kit/` (glass, octagram badge, controls, floating bars, inputs, choices,
   icons, `CelestialSheet` + `SheetAction`, `Toast`).
 - Strings: `composeResources/values/strings*.xml`, read as `Res.string.xxx`
   (`dev.sadakat.qiraat.shared.resources`). Fonts (Amiri Quran, Fraunces, Manrope) in

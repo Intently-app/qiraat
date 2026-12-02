@@ -20,7 +20,7 @@ Few features, each one made for listening:
 
 - **Onboarding** (new installs) — listening, reading, look and motion, then offline and the watch;
   every step can be skipped and changed later.
-- **Three tabs** — **Home**: the lamp, a continue card (surah, ayah, progress through the surah,
+- **Three tabs** — **Home**: the voice arches, a continue card (surah, ayah, progress through the surah,
   one-tap play), the surahs heard lately and a glance at your progress. **Quran**: one search field
   for surah names, numbers and verse references: type `2:255` (in Western, Arabic-Indic or Bengali
   digits) to jump straight to the ayah. Browse by surah, by juz, or what is on the phone. Matching
@@ -41,8 +41,8 @@ Few features, each one made for listening:
   **Shareef Baezeed Mahmood** with Sudais. Each voice plays with its own recording's reciter (and
   that reciter's word pointer); the watch follows the phone's choice.
 - **Mini player and full player** — the mini player floats over the tabs and shows what plays and
-  how far through the surah; tap it for the full-screen player, centred on the ayah, with the lamp
-  as a soft glow behind it: the ayah large with the word pointer (and, word by word, the
+  how far through the surah; tap it for the full-screen player, centred on the ayah, with the voice
+  arches as a soft glow behind it: the ayah large with the word pointer (and, word by word, the
   meaning of the word being recited) and its translation, one
   bar for the whole surah (time gone and left; drag anywhere, it names the ayah under the thumb),
   the transport, and the recitation mode, repeat, speed and sleep timer:
@@ -69,8 +69,8 @@ Few features, each one made for listening:
 - **Wear OS tile** — continue listening, or see the ayah and pause, one swipe from the watch face.
 
 The phone has one look, **Celestial**: a night sky of indigo and deep green (or the same sky at
-dawn) with drifting star dust, and a lantern of strings of light that brightens with each recited
-word, with the rub el hizb (octagram) around surah numbers. It is drawn by the design system in
+dawn) with drifting star dust, and the voice arches: a voice glowing at the foot of three pointed
+arches of light, with arches rippling out from it on each recited word, with the rub el hizb (octagram) around surah numbers. It is drawn by the design system in
 `:shared`, the same on Android and iOS. The watch keeps the "mushaf" palette (warm paper, ink, deep
 green and gold) from `:core:designsystem`.
 
@@ -131,10 +131,11 @@ The bundled text assets (`core/data/src/main/assets/quran/`) are generated from 
 
 ## Logo
 
-The mark is a qiraat: its glass is the rub el hizb (the octagram around surah and ayah numbers),
-with a flame at its heart, hung from a chain, in the mushaf gold on deep green.
-`scripts/build_logo.py` draws it from one geometry into the launcher icon (whose one-colour
-foreground is also the themed icon), the status-bar icon, `docs/store/logo.svg`, and the Play
+The mark is the voice and its ripples: a point at the base, the reciter's voice, and three pointed
+(mihrab) arches spreading out from it, each thinner than the last, in the mushaf gold on deep green;
+the app's hero draws the same arches in light. `scripts/build_logo.py` draws it from one geometry
+into the launcher icon (whose one-colour foreground is also the themed icon), the status-bar icon,
+the watch tile's preview, `docs/store/logo.svg`, and the Play
 Store's `docs/store/icon-512.png` and `feature-graphic-1024x500.png` (rendered with headless Chrome,
 the wordmark in the bundled Amiri Quran). Edit the script, not the generated drawables:
 
@@ -220,7 +221,7 @@ python3 -m unittest scripts/test_build_quran_text.py scripts/test_build_audio_ti
 | `:core:domain` | Kotlin Multiplatform (JVM, iOS) | Models (`QuranMeta` with juz boundaries, `Surah`, `Ayah`, `Track`, `BanglaVoice`, `RecitationMode`, `ReadingPrefs`, `AyahRefParser`, `ArabicWords`, `ListeningProgress`), pure logic (`QuranAudioUrls`, `SharedTranslations`, `QueuePlan`, `DownloadAggregation`, `WordTimings`, `SurahTimeline`, `RepeatPolicy`, `SleepTimer`, `ListenTracker`, `WordPointer`) and the ports (`QuranText`, `QuranSettings`, `SurahDownloads`, `QuranPlayer`, `AudioTimings`, `WordMeanings`, `ListeningHistory`, `WatchConnection`) |
 | `:core:data` | Android library | Adapters for the ports: `AssetQuranText`, `DataStoreQuranSettings`, `MediaSurahDownloads`, `ExoQuranPlayer` (+ `ListeningRecorder`), `AssetAudioTimings`, `RoomListeningHistory` (Room `QuranDatabase`, schema in `core/data/schemas/`), plus `QuranCache`, `QuranDownloadService`, `QuranMediaItems` and the phone↔watch message types |
 | `:core:designsystem` | Android library (Compose UI only) | The watch's design tokens: tonal palettes, semantic colors, spacing/radius/elevation/size/motion scales, Latin and Arabic type, the Amiri Quran font, `OctagramShape` |
-| `:shared` | Kotlin Multiplatform library (Compose Multiplatform: Android, iOS, JVM for tests) | The phone UI, written once for Android and iOS ([docs/REDESIGN_PLAN.md](docs/REDESIGN_PLAN.md)): the Celestial design system (tokens, sky shader, lamp, glass kit), every screen and its ViewModel (onboarding, Home, Quran, You, Progress, reader, player, About), navigation (`QiraatApp`), the ports it needs (`QiraatGraph`), strings and fonts in `composeResources`; ViewModel tests and desktop screenshot tests |
+| `:shared` | Kotlin Multiplatform library (Compose Multiplatform: Android, iOS, JVM for tests) | The phone UI, written once for Android and iOS ([docs/REDESIGN_PLAN.md](docs/REDESIGN_PLAN.md)): the Celestial design system (tokens, sky shader, voice arches, glass kit), every screen and its ViewModel (onboarding, Home, Quran, You, Progress, reader, player, About), navigation (`QiraatApp`), the ports it needs (`QiraatGraph`), strings and fonts in `composeResources`; ViewModel tests and desktop screenshot tests |
 | `:core:testing` | pure Kotlin/JVM | Test fakes (`FakeQuranText`, `FakeSurahDownloads`, `FakeQuranSettings`, `FakeQuranPlayer`, `FakeAudioTimings`, `FakeListeningHistory`), sample data (`TestQuran`), `MainDispatcherRule` |
 | `:app` | Android application | The phone's Android shell: `MainActivity` hosts `:shared`'s `QiraatApp`; Hilt DI (`AndroidQiraatGraph`); `QuranPlaybackService`; the watch link and listening sync |
 | `:wear` | Android application (Wear OS) | Watch UI (Compose for Wear OS, Material 3): hub, surah/juz lists, surah, now playing, options; the tile; Hilt DI; playback + message services; Wi-Fi binding for downloads |

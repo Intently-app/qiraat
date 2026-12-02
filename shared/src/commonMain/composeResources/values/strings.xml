@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Onboarding: welcome. The ayah is An-Nur 24:35's opening, as bundled (Uthmani, Saheeh International). -->
-    <string name="onboarding_welcome_ayah">ٱللَّهُ نُورُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ ۚ مَثَلُ نُورِهِۦ كَمِشْكَوٰةٍۢ فِيهَا مِصْبَاحٌ</string>
-    <string name="onboarding_welcome_meaning">“Allah is the Light of the heavens and the earth. The example of His light is like a niche within which is a lamp…”</string>
-    <string name="onboarding_welcome_reference">An-Nur 24:35</string>
+    <!-- Onboarding: welcome. The ayah is Al-'Alaq 96:1, the first revealed (iqra': recite, the root of qira'at), as bundled (Uthmani, Saheeh International). -->
+    <string name="onboarding_welcome_ayah">ٱقْرَأْ بِٱسْمِ رَبِّكَ ٱلَّذِى خَلَقَ</string>
+    <string name="onboarding_welcome_meaning">“Recite in the name of your Lord who created…”</string>
+    <string name="onboarding_welcome_reference">Al-'Alaq 96:1</string>
     <string name="onboarding_welcome_title">Qira'at</string>
     <string name="onboarding_welcome_subtitle">Listen to the Quran ayah by ayah, in Arabic and in its meaning.</string>
     <string name="onboarding_begin">Begin</string>
@@ -66,7 +66,7 @@
     <string name="onboarding_theme_dawn">Dawn</string>
     <string name="onboarding_theme_night">Night</string>
     <string name="onboarding_reduce_motion">Reduce motion</string>
-    <string name="onboarding_reduce_motion_detail">A still sky and lamp: no drifting, turning or twinkling</string>
+    <string name="onboarding_reduce_motion_detail">A still sky and arches: no drifting, rippling or twinkling</string>
 
     <!-- Offline and watch -->
     <string name="onboarding_offline_title">Listen anywhere</string>

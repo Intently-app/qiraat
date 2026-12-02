@@ -17,7 +17,7 @@ import kotlin.random.Random
 
 /**
  * The sky behind every screen. [scroll] (px, read while drawing) moves the star planes against
- * each other; [glowCenter] (fractions of the size) is where the lamp's warmth gathers.
+ * each other; [glowCenter] (fractions of the size) is where the arches' warmth gathers.
  *
  * Drawn by [SKY_SHADER] where the platform runs shaders, otherwise (Android before 13) by
  * [drawSkyFallback]: the same gradient, glow and stars, without the nebula.

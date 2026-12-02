@@ -46,7 +46,7 @@ Manifest (merged into both apps): `core/data/src/main/AndroidManifest.xml`.
 | `app/MiniPlayerMapping.kt` | player state → mini player |
 | `designsystem/` | `CelestialColors`, `CelestialType`, `QuranType`, `CelestialScale`, `CelestialTheme` |
 | `designsystem/effects/` | `CelestialSky`, `SkyShader`, `RuntimeShader` (expect; actuals in `androidMain`, `skikoMain`) |
-| `designsystem/lamp/` | `QiraatLamp` (+ `LampMotion`), `StringLantern`, `LampGeometry` |
+| `designsystem/arches/` | `VoiceArches` (+ `ArchesMotion`, `ArchesColors`), `ArchGeometry` |
 | `designsystem/kit/` | `Glass`, `Octagram`, `Controls`, `FloatingBars`, `Inputs`, `Choices`, `CelestialIcons`, `Sheet` (`CelestialSheet`, `SheetAction`), `Toast` |
 | `presentation/onboarding/` | `OnboardingScreen` (+`OnboardingRoute`), `OnboardingViewModel` |
 | `presentation/main/MainTabs.kt` | the tabs + floating `MiniPlayerBar` |

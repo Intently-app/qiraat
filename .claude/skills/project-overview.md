@@ -50,8 +50,8 @@ Qira'at/
 - Phone→watch message: `QuranDownloadMessage`, `WearPaths`
 
 ### `:shared` (package `dev.sadakat.qiraat.shared`)
-- `designsystem/` — Celestial: tokens + `CelestialTheme`, the sky shader (`effects/`), the lamp
-  (`lamp/`), the kit (`kit/`: glass, controls, floating bars, inputs, choices, icons, sheet, toast)
+- `designsystem/` — Celestial: tokens + `CelestialTheme`, the sky shader (`effects/`), the voice
+  arches (`arches/`), the kit (`kit/`: glass, controls, floating bars, inputs, choices, icons, sheet, toast)
 - `presentation/` — onboarding, home (Home + Quran tabs), you, progress, main (tabs + mini player),
   reader, player, about, components; each screen with its ViewModel
 - `app/` — `QiraatApp` (root + `NavHost`), routes, `QiraatGraph` (the ports) + `QiraatPlatform`,

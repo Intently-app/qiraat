@@ -15,7 +15,7 @@ private const val PHONE_WIDTH_DP = 412
 private const val PHONE_HEIGHT_DP = 892
 private const val PHONE_DENSITY = 2f
 
-/** The moment of the sky's motion goldens are drawn at: stars mid-twinkle, the lamp turned a little. */
+/** The moment of the sky's motion goldens are drawn at: stars mid-twinkle, the arches mid-ripple. */
 internal const val GOLDEN_SECONDS = 3.2f
 
 /**

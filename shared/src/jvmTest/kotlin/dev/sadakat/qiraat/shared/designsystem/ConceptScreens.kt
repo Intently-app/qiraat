@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.sadakat.qiraat.shared.designsystem.arches.ArchesMotion
+import dev.sadakat.qiraat.shared.designsystem.arches.VoiceArches
 import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialIcons
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
@@ -31,8 +33,6 @@ import dev.sadakat.qiraat.shared.designsystem.kit.PlayerBarLabels
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.designsystem.kit.SearchField
 import dev.sadakat.qiraat.shared.designsystem.kit.TabItem
-import dev.sadakat.qiraat.shared.designsystem.lamp.LampMotion
-import dev.sadakat.qiraat.shared.designsystem.lamp.QiraatLamp
 
 // Concept screens for reviewing the look (Phase 2): the kit composed the way Phase 4's screens will
 // be, with sample text. The real screens replace these.
@@ -50,9 +50,9 @@ internal fun HomeConcept() {
     val clock = Celestial.clock
     Box(Modifier.fillMaxSize()) {
         CelestialSky(Modifier.fillMaxSize(), glowCenter = Offset(0.5f, 0.22f))
-        QiraatLamp(
-            motion = { LampMotion(time = clock.seconds(), energy = 0.4f) },
-            colors = Celestial.colors.lamp,
+        VoiceArches(
+            motion = { ArchesMotion(time = clock.seconds(), energy = 0.4f) },
+            colors = Celestial.colors.arches,
             modifier = Modifier
                 .padding(top = 60.dp)
                 .fillMaxWidth()

@@ -12,7 +12,7 @@ import javax.inject.Inject
 
 /**
  * Keeps Quran playback alive in the background. Media3's default notification provider posts the
- * media notification for every session added to this service, with the lamp as its small icon.
+ * media notification for every session added to this service, with the app's mark as its small icon.
  *
  * The MediaSession and its player are app-scoped singletons (see MediaModule), so they are not
  * released here.

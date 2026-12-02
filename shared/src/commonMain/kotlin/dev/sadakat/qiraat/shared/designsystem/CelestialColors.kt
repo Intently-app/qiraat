@@ -2,10 +2,10 @@ package dev.sadakat.qiraat.shared.designsystem
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import dev.sadakat.qiraat.shared.designsystem.lamp.LampColors
+import dev.sadakat.qiraat.shared.designsystem.arches.ArchesColors
 
 /**
- * The sky behind everything: a gradient from [top] to [bottom], [nebula] clouds, the lamp's [glow]
+ * The sky behind everything: a gradient from [top] to [bottom], [nebula] clouds, the arches' [glow]
  * low in the frame, and [star] dust. Alphas are part of the tokens: they set how strongly each
  * layer shows.
  */
@@ -23,7 +23,7 @@ data class SkyColors(val top: Color, val bottom: Color, val nebula: Color, val g
 data class CelestialColors(
     val isNight: Boolean,
     val sky: SkyColors,
-    val lamp: LampColors,
+    val arches: ArchesColors,
     val ink: Color,
     val inkMuted: Color,
     val inkFaint: Color,
@@ -60,9 +60,9 @@ object CelestialPalette {
             glow = Color(0x40E8B860),
             star = Color(0xFFFFF4DC),
         ),
-        lamp = LampColors(
-            string = GoldBright,
-            stringFar = Color(0xFFB98E4A),
+        arches = ArchesColors(
+            line = GoldBright,
+            ripple = Color(0xFFB98E4A),
             core = Color(0xFFFFF8E7),
             glow = Color(0xFFF0B85A),
             spark = Color(0xFFFFE2A8),
@@ -93,9 +93,9 @@ object CelestialPalette {
             glow = Color(0x80F3C27A),
             star = Color(0x99B8862F),
         ),
-        lamp = LampColors(
-            string = Color(0xFFC48A2C),
-            stringFar = Color(0xFFDDB97E),
+        arches = ArchesColors(
+            line = Color(0xFFC48A2C),
+            ripple = Color(0xFFDDB97E),
             core = Color(0xFFFFD27A),
             glow = Color(0xFFF2B65C),
             spark = Color(0xFFE39A2E),
