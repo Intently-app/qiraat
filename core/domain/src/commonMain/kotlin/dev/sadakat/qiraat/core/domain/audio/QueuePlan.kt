@@ -66,6 +66,15 @@ object QueuePlan {
         return prefix + verses
     }
 
+    /**
+     * The queue for ayahs [from]..[to] of [surah]: [plan]'s entries for those ayahs only, without
+     * the basmala (a passage is heard on its own, not as the surah's opening).
+     */
+    fun passage(surah: Int, from: Int, to: Int, mode: RecitationMode, voice: BanglaVoice): List<QueueEntry> {
+        require(from in 1..to && to <= QuranMeta.ayahCount(surah)) { "Bad passage $surah:$from-$to" }
+        return plan(surah, mode, voice).filter { it.id.ayah in from..to }
+    }
+
     /** Index of the first item of [ayah] (0 = basmala); 0 if the queue has no such ayah. */
     fun indexOfAyah(queue: List<QueueItemId>, ayah: Int): Int =
         queue.indexOfFirst { it.ayah == ayah }.takeIf { it >= 0 } ?: 0

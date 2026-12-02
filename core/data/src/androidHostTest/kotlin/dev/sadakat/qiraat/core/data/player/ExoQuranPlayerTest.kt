@@ -306,6 +306,52 @@ class ExoQuranPlayerTest {
     }
 
     @Test
+    fun `playPassage queues only the passage's ayahs, without the basmala`() {
+        player.playPassage(2, fromAyah = 255, toAyah = 257, mode = RecitationMode.ARABIC_ENGLISH)
+
+        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
+        assertEquals(6, exoPlayer.mediaItemCount)
+        assertEquals("2:255:ar", exoPlayer.getMediaItemAt(0).mediaId)
+        assertEquals("2:257:en", exoPlayer.getMediaItemAt(5).mediaId)
+        assertEquals(255, nowPlaying().ayah)
+    }
+
+    @Test
+    fun `a passage plays once and stops, ended`() {
+        player.playPassage(1, fromAyah = 6, toAyah = 7, mode = RecitationMode.ARABIC_ONLY)
+
+        runMainLooperUntil { player.nowPlaying.value?.ended == true }
+        assertEquals(7, nowPlaying().ayah)
+        assertFalse(nowPlaying().isPlaying)
+    }
+
+    @Test
+    fun `a passage is not saved as the last position unless asked`() {
+        settings.lastPosition.value = LastPosition(AyahRef(18, 10), RecitationMode.ARABIC_ONLY)
+
+        player.playPassage(2, fromAyah = 255, toAyah = 257, mode = RecitationMode.ARABIC_ONLY)
+        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
+        player.nextAyah()
+        runMainLooperUntil { player.nowPlaying.value?.ayah == 256 }
+
+        assertEquals(LastPosition(AyahRef(18, 10), RecitationMode.ARABIC_ONLY), settings.lastPosition.value)
+
+        player.playPassage(36, fromAyah = 1, toAyah = 5, mode = RecitationMode.ARABIC_ONLY, remember = true)
+        runMainLooperUntil { settings.lastPosition.value?.ref == AyahRef(36, 1) }
+    }
+
+    @Test
+    fun `playing from a word outside a queued passage queues the surah`() {
+        player.playPassage(2, fromAyah = 255, toAyah = 257, mode = RecitationMode.ARABIC_ONLY)
+        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
+
+        player.playFromWord(2, ayah = 10, word = 0, mode = RecitationMode.ARABIC_ONLY)
+
+        runMainLooperUntil { exoPlayer.currentMediaItem?.mediaId == "2:10:ar" }
+        assertEquals(287, exoPlayer.mediaItemCount)
+    }
+
+    @Test
     fun `the session player is one instance whose next and previous move by ayah`() {
         assertSame(player.sessionPlayer, player.sessionPlayer)
         player.play(2, fromAyah = 255, mode = RecitationMode.ARABIC_ENGLISH)

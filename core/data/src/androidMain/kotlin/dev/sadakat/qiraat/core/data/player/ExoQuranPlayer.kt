@@ -127,6 +127,9 @@ class ExoQuranPlayer(
     /** Last position already persisted for the current queue, to save once per ayah, not per item. */
     private var savedPosition: AyahRef? = null
 
+    /** Whether the queue's position is saved as it moves: false for a passage played on the side. */
+    private var rememberPosition = true
+
     private var session: Player? = null
 
     /** The queued surah laid end to end; null while nothing is queued or the file lengths are unknown. */
@@ -226,6 +229,10 @@ class ExoQuranPlayer(
     override fun play(surah: Int, fromAyah: Int, mode: RecitationMode, playWhenReady: Boolean) =
         queue(surah, fromAyah, mode, playWhenReady = playWhenReady)
 
+    /** Queues ayahs [fromAyah]..[toAyah] of [surah] alone and plays them once (see [QuranPlayer.playPassage]). */
+    override fun playPassage(surah: Int, fromAyah: Int, toAyah: Int, mode: RecitationMode, remember: Boolean) =
+        queue(surah, fromAyah, mode, passageEnd = toAyah, remember = remember)
+
     /** After an error, prepares the queue again and plays from where it stopped; a no-op otherwise. */
     override fun retry() {
         if (_error.value == null || exoPlayer.mediaItemCount == 0) return
@@ -244,8 +251,7 @@ class ExoQuranPlayer(
             val voice = settings.banglaVoice.first()
             // The word's time in the recitation the queue plays: the voice picks the reciter.
             val wordStartMs = wordStartMs(surah, ayah, word, mode.tracks(voice).first()) ?: 0L
-            val queued = _nowPlaying.value
-            if (queued?.surah == surah && queued.mode == mode && queued.voice == voice) {
+            if (holds(surah, ayah, mode, voice)) {
                 moveRepeat(ayah)
                 exoPlayer.seekTo(QueuePlan.indexOfAyah(queueIds(), ayah), wordStartMs)
                 exoPlayer.play()
@@ -263,8 +269,7 @@ class ExoQuranPlayer(
      * together, so the reset a new surah means for a repeat can't lose this one.
      */
     override fun repeatAyah(surah: Int, ayah: Int, mode: RecitationMode, times: Int?) {
-        val queued = _nowPlaying.value
-        if (queued?.surah == surah && queued.mode == mode) {
+        if (holds(surah, ayah, mode)) {
             seekToAyah(ayah)
             setRepeat(RepeatSetting.Range(ayah, ayah, times))
         } else {
@@ -286,6 +291,8 @@ class ExoQuranPlayer(
         positionMs: Long = 0L,
         repeat: RepeatSetting = RepeatSetting.Off,
         playWhenReady: Boolean = true,
+        passageEnd: Int? = null,
+        remember: Boolean = true,
     ) {
         _error.value = null
         // The repeat that belongs to the new queue. A repeat belongs to its surah: moving within
@@ -299,11 +306,15 @@ class ExoQuranPlayer(
             this@ExoQuranPlayer.mode = mode
             voice = settings.banglaVoice.first()
             savedPosition = null
+            rememberPosition = remember
             this@ExoQuranPlayer.repeat = target
             repeatProgress = targetProgress
             applySpeed(settings.playbackSpeed.first())
+            // A passage is the surah's items for its ayahs, no basmala: the queue ends where it does.
+            val ayahs = passageEnd?.let { fromAyah..it }
             val items = QuranMediaItems.build(quranText.surah(surah), mode, voice)
-            timeline = timelineOf(surah, mode, voice)
+                .filter { item -> ayahs == null || QueueItemId.parse(item.mediaId)?.ayah in ayahs }
+            timeline = timelineOf(surah, mode, voice, ayahs)
             exoPlayer.setMediaItems(items, QueuePlan.indexOfAyah(ids(items), fromAyah), positionMs)
             exoPlayer.prepare()
             exoPlayer.playWhenReady = playWhenReady
@@ -377,6 +388,7 @@ class ExoQuranPlayer(
             mode = last.mode
             voice = settings.banglaVoice.first()
             savedPosition = AyahRef(last.ref.surah, max(last.ref.ayah, 1))
+            rememberPosition = true
             applySpeed(settings.playbackSpeed.first())
             val items = QuranMediaItems.build(quranText.surah(last.ref.surah), last.mode, voice)
             timeline = timelineOf(last.ref.surah, last.mode, voice)
@@ -519,6 +531,16 @@ class ExoQuranPlayer(
         repeatProgress = progress
     }
 
+    /**
+     * Whether the queue holds [ayah] of [surah] in [mode] (and read by [voice], when given), so moving
+     * there is a seek; a passage holds only some of its surah's ayahs.
+     */
+    private fun holds(surah: Int, ayah: Int, mode: RecitationMode, voice: BanglaVoice? = null): Boolean {
+        val queued = _nowPlaying.value ?: return false
+        val sameQueue = queued.surah == surah && queued.mode == mode && (voice == null || queued.voice == voice)
+        return sameQueue && queueIds().any { it.ayah == ayah }
+    }
+
     private fun seekToAyah(ayah: Int) {
         exoPlayer.seekTo(QueuePlan.indexOfAyah(queueIds(), ayah), 0)
     }
@@ -532,9 +554,22 @@ class ExoQuranPlayer(
 
     private fun currentId(): QueueItemId? = exoPlayer.currentMediaItem?.mediaId?.let(QueueItemId::parse)
 
-    /** [surah]'s queue in [mode] read by [voice] laid end to end, or null if any of its files' lengths is unknown. */
-    private suspend fun timelineOf(surah: Int, mode: RecitationMode, voice: BanglaVoice): SurahTimeline? {
-        val durations = QueuePlan.plan(surah, mode, voice).map { entry ->
+    /**
+     * [surah]'s queue in [mode] read by [voice] (only [ayahs], for a passage) laid end to end, or
+     * null if any of its files' lengths is unknown.
+     */
+    private suspend fun timelineOf(
+        surah: Int,
+        mode: RecitationMode,
+        voice: BanglaVoice,
+        ayahs: IntRange? = null,
+    ): SurahTimeline? {
+        val plan = if (ayahs == null) {
+            QueuePlan.plan(surah, mode, voice)
+        } else {
+            QueuePlan.passage(surah, ayahs.first, ayahs.last, mode, voice)
+        }
+        val durations = plan.map { entry ->
             timings.durationMs(entry.file.id) ?: return null
         }
         return SurahTimeline(durations)
@@ -581,12 +616,17 @@ class ExoQuranPlayer(
             speed = speed,
             repeat = repeat,
             voice = voice,
+            ended = exoPlayer.playbackState == Player.STATE_ENDED,
         )
         savePosition(id)
     }
 
-    /** Persists the position whenever the ayah changes — moving to an item of the same ayah does not. */
+    /**
+     * Persists the position whenever the ayah changes — moving to an item of the same ayah does not —
+     * unless the queue is a passage played on the side.
+     */
     private fun savePosition(id: QueueItemId) {
+        if (!rememberPosition) return
         val ref = AyahRef(id.surah, max(id.ayah, 1))
         if (ref == savedPosition) return
         savedPosition = ref

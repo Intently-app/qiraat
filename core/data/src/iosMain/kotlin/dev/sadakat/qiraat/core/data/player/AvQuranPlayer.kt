@@ -177,6 +177,12 @@ class AvQuranPlayer(
     /** Last position already persisted for the current queue, to save once per ayah, not per item. */
     private var savedPosition: AyahRef? = null
 
+    /** Whether the queue's position is saved as it moves: false for a passage played on the side. */
+    private var rememberPosition = true
+
+    /** The queue played to its end and stopped there; cleared by anything that plays or moves. */
+    private var ended = false
+
     /** The queued surah laid end to end; null while nothing is queued or the file lengths are unknown. */
     private var timeline: SurahTimeline? = null
 
@@ -272,6 +278,10 @@ class AvQuranPlayer(
     override fun play(surah: Int, fromAyah: Int, mode: RecitationMode, playWhenReady: Boolean) =
         queue(surah, fromAyah, mode, playWhenReady = playWhenReady)
 
+    /** Queues ayahs [fromAyah]..[toAyah] of [surah] alone and plays them once (see [QuranPlayer.playPassage]). */
+    override fun playPassage(surah: Int, fromAyah: Int, toAyah: Int, mode: RecitationMode, remember: Boolean) =
+        queue(surah, fromAyah, mode, passageEnd = toAyah, remember = remember)
+
     /** After an error, re-creates the failed item where it stopped and plays; a no-op otherwise. */
     override fun retry() {
         if (_error.value == null || queue.isEmpty()) return
@@ -289,8 +299,7 @@ class AvQuranPlayer(
             val voice = settings.banglaVoice.first()
             // The word's time in the recitation the queue plays: the voice picks the reciter.
             val wordStartMs = wordStartMs(surah, ayah, word, mode.tracks(voice).first()) ?: 0L
-            val queued = _nowPlaying.value
-            if (queued?.surah == surah && queued.mode == mode && queued.voice == voice) {
+            if (holds(surah, ayah, mode, voice)) {
                 moveRepeat(ayah)
                 playIndex(QueuePlan.indexOfAyah(ids(), ayah), wordStartMs, playWhenReady = true)
             } else {
@@ -304,8 +313,7 @@ class AvQuranPlayer(
      * together, so the reset a new surah means for a repeat can't lose this one.
      */
     override fun repeatAyah(surah: Int, ayah: Int, mode: RecitationMode, times: Int?) {
-        val queued = _nowPlaying.value
-        if (queued?.surah == surah && queued.mode == mode) {
+        if (holds(surah, ayah, mode)) {
             seekToAyah(ayah)
             setRepeat(RepeatSetting.Range(ayah, ayah, times))
         } else {
@@ -350,6 +358,7 @@ class AvQuranPlayer(
         player.replaceCurrentItemWithPlayerItem(null)
         queue = emptyList()
         index = -1
+        ended = false
         timeline = null
         publishedPlaying = false
         // What was heard still counts: flush the listening stretch before the queue goes.
@@ -377,6 +386,7 @@ class AvQuranPlayer(
             mode = last.mode
             voice = settings.banglaVoice.first()
             savedPosition = AyahRef(last.ref.surah, max(last.ref.ayah, 1))
+            rememberPosition = true
             applySpeed(settings.playbackSpeed.first())
             val items = QueuePlan.plan(last.ref.surah, last.mode, voice)
             timeline = timelineOf(items)
@@ -425,6 +435,8 @@ class AvQuranPlayer(
         positionMs: Long = 0L,
         repeat: RepeatSetting = RepeatSetting.Off,
         playWhenReady: Boolean = true,
+        passageEnd: Int? = null,
+        remember: Boolean = true,
     ) {
         _error.value = null
         // The repeat that belongs to the new queue: a repeat belongs to its surah, so moving within
@@ -438,10 +450,16 @@ class AvQuranPlayer(
             this@AvQuranPlayer.mode = mode
             voice = settings.banglaVoice.first()
             savedPosition = null
+            rememberPosition = remember
             this@AvQuranPlayer.repeat = target
             repeatProgress = targetProgress
             applySpeed(settings.playbackSpeed.first())
-            val items = QueuePlan.plan(surah, mode, voice)
+            // A passage is the surah's items for its ayahs, no basmala: the queue ends where it does.
+            val items = if (passageEnd == null) {
+                QueuePlan.plan(surah, mode, voice)
+            } else {
+                QueuePlan.passage(surah, fromAyah, passageEnd, mode, voice)
+            }
             timeline = timelineOf(items)
             queue = items
             playIndex(QueuePlan.indexOfAyah(ids(), fromAyah), positionMs, playWhenReady = playWhenReady)
@@ -476,6 +494,7 @@ class AvQuranPlayer(
                     crossingBoundary = true
                     playIndex(nextIndex, 0, playWhenReady = true)
                 } else {
+                    ended = true
                     publish()
                 }
 
@@ -501,6 +520,7 @@ class AvQuranPlayer(
      */
     private fun playIndex(index: Int, positionMs: Long, playWhenReady: Boolean) {
         val entry = queue.getOrNull(index) ?: return
+        ended = false
         // A failed item is not "the same item": it cannot be re-armed, only replaced (see [retry]).
         val sameItem = index == this.index && observedItem === player.currentItem() &&
             observedItem?.status != AVPlayerItemStatusFailed
@@ -570,6 +590,16 @@ class AvQuranPlayer(
         val itemDurationMs = player.currentItem()?.duration?.let(::secondsOf) ?: 0.0
         if (itemDurationMs > 0 && lastKnownPositionMs >= itemDurationMs) return 0L
         return lastKnownPositionMs
+    }
+
+    /**
+     * Whether the queue holds [ayah] of [surah] in [mode] (and read by [voice], when given), so moving
+     * there is a seek; a passage holds only some of its surah's ayahs.
+     */
+    private fun holds(surah: Int, ayah: Int, mode: RecitationMode, voice: BanglaVoice? = null): Boolean {
+        val queued = _nowPlaying.value ?: return false
+        val sameQueue = queued.surah == surah && queued.mode == mode && (voice == null || queued.voice == voice)
+        return sameQueue && queue.any { it.id.ayah == ayah }
     }
 
     private fun seekToAyah(ayah: Int) {
@@ -644,6 +674,7 @@ class AvQuranPlayer(
             speed = speed,
             repeat = repeat,
             voice = voice,
+            ended = ended,
         )
         recorder.currentSurah = id.surah
         if (isPlaying != publishedPlaying) {
@@ -656,6 +687,7 @@ class AvQuranPlayer(
 
     /** Persists the position whenever the ayah changes — moving to an item of the same ayah does not. */
     private fun savePosition(id: QueueItemId) {
+        if (!rememberPosition) return
         val ref = AyahRef(id.surah, max(id.ayah, 1))
         if (ref == savedPosition) return
         savedPosition = ref

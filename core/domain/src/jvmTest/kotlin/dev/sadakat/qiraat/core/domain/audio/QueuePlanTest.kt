@@ -174,4 +174,27 @@ class QueuePlanTest {
         assertEquals(4, QueuePlan.previousAyahIndex(alBaqaraEnglish, currentIndex = 4, positionMs = 3001))
         assertEquals(572, QueuePlan.previousAyahIndex(alBaqaraEnglish, currentIndex = 573, positionMs = 3001))
     }
+
+    @Test
+    fun `a passage holds only its ayahs, without the basmala`() {
+        val queue = QueuePlan.passage(2, 255, 257, RecitationMode.ARABIC_ENGLISH, BanglaVoice.DEFAULT)
+
+        assertEquals(6, queue.size) // 3 ayahs x 2 tracks
+        assertEquals(QueueItemId(2, 255, Track.ARABIC), queue.first().id)
+        assertEquals(QueueItemId(2, 255, Track.ENGLISH), queue[1].id)
+        assertEquals(QueueItemId(2, 257, Track.ENGLISH), queue.last().id)
+    }
+
+    @Test
+    fun `a passage's next ayah stops at its end`() {
+        val ids = QueuePlan.passage(36, 1, 5, RecitationMode.ARABIC_ONLY, BanglaVoice.DEFAULT).map { it.id }
+
+        assertEquals(0, QueuePlan.indexOfAyah(ids, 1))
+        assertNull(QueuePlan.nextAyahIndex(ids, ids.lastIndex))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `a passage must lie inside its surah`() {
+        QueuePlan.passage(1, 6, 8, RecitationMode.ARABIC_ONLY, BanglaVoice.DEFAULT)
+    }
 }

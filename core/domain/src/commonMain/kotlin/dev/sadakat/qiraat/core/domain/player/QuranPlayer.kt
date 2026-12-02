@@ -19,6 +19,8 @@ data class NowPlaying(
     val repeat: RepeatSetting = RepeatSetting.Off,
     /** Who reads the Bangla of the queued surah; matters only in [RecitationMode.ARABIC_BANGLA]. */
     val voice: BanglaVoice = BanglaVoice.DEFAULT,
+    /** The queue played to its end and stopped there (the surah, or the passage of [QuranPlayer.playPassage]). */
+    val ended: Boolean = false,
 ) {
     /** Ayahs in the playing surah. */
     val ayahCount: Int get() = QuranMeta.ayahCount(surah)
@@ -74,6 +76,14 @@ interface QuranPlayer {
      * [dev.sadakat.qiraat.core.domain.repository.QuranSettings.banglaVoice] stored at the time.
      */
     fun play(surah: Int, fromAyah: Int = 1, mode: RecitationMode, playWhenReady: Boolean = true)
+
+    /**
+     * Replaces the queue with ayahs [fromAyah]..[toAyah] of [surah] in [mode] (no basmala) and plays
+     * them once: at the end the player stops, paused, with [NowPlaying.ended] set. Repeat, next and
+     * previous work within the passage. Unless [remember], the passage is not saved as the last
+     * position, so what continues ([restoreLast], Home's continue card) stays the user's own surah.
+     */
+    fun playPassage(surah: Int, fromAyah: Int, toAyah: Int, mode: RecitationMode, remember: Boolean = false)
 
     /** After an [error], prepares the queue again and plays from where it stopped; a no-op otherwise. */
     fun retry()

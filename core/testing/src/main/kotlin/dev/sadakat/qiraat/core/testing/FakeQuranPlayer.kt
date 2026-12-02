@@ -28,6 +28,14 @@ class FakeQuranPlayer : QuranPlayer {
 
     data class RepeatAyahCall(val surah: Int, val ayah: Int, val mode: RecitationMode, val times: Int?)
 
+    data class PlayPassageCall(
+        val surah: Int,
+        val fromAyah: Int,
+        val toAyah: Int,
+        val mode: RecitationMode,
+        val remember: Boolean,
+    )
+
     override val nowPlaying = MutableStateFlow<NowPlaying?>(null)
     override val error = MutableStateFlow<PlaybackError?>(null)
     override val sleepTimer = MutableStateFlow<SleepTimerStatus>(SleepTimerStatus.Off)
@@ -37,6 +45,9 @@ class FakeQuranPlayer : QuranPlayer {
     val playCalls = mutableListOf<PlayCall>()
     val playFromWordCalls = mutableListOf<PlayFromWordCall>()
     val repeatAyahCalls = mutableListOf<RepeatAyahCall>()
+    val playPassageCalls = mutableListOf<PlayPassageCall>()
+    var stopCalls = 0
+        private set
     val seekCalls = mutableListOf<Long>()
     var restoreCalls = 0
         private set
@@ -65,6 +76,18 @@ class FakeQuranPlayer : QuranPlayer {
             )
     }
 
+    /** Plays the passage's first ayah, like [play] there; [finishPassage] plays it to its end. */
+    override fun playPassage(surah: Int, fromAyah: Int, toAyah: Int, mode: RecitationMode, remember: Boolean) {
+        playPassageCalls += PlayPassageCall(surah, fromAyah, toAyah, mode, remember)
+        nowPlaying.value =
+            NowPlaying(surah, fromAyah, Track.ARABIC, mode, isPlaying = true, isBuffering = false, speed = speed)
+    }
+
+    /** What the real player does at a passage's (or surah's) end: stops there, paused and ended. */
+    fun finishPassage(lastAyah: Int) {
+        nowPlaying.value = nowPlaying.value?.copy(ayah = lastAyah, isPlaying = false, ended = true)
+    }
+
     /** Plays from that word's ayah, like [play] there. */
     override fun playFromWord(surah: Int, ayah: Int, word: Int, mode: RecitationMode) {
         playFromWordCalls += PlayFromWordCall(surah, ayah, word, mode)
@@ -84,7 +107,7 @@ class FakeQuranPlayer : QuranPlayer {
     }
 
     override fun togglePlayPause() {
-        nowPlaying.value = nowPlaying.value?.let { it.copy(isPlaying = !it.isPlaying) }
+        nowPlaying.value = nowPlaying.value?.let { it.copy(isPlaying = !it.isPlaying, ended = false) }
     }
 
     override fun nextAyah() {
@@ -102,6 +125,7 @@ class FakeQuranPlayer : QuranPlayer {
     }
 
     override fun stop() {
+        stopCalls++
         nowPlaying.value = null
         setSleepTimer(null)
     }
