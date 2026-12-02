@@ -24,8 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
@@ -33,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -44,12 +43,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -330,6 +333,10 @@ private fun Header(passage: ReelPassage, text: PassageText?, loop: Boolean, onTo
 /**
  * The passage's ayahs, lyrics-style: the one being recited in full voice with the word pointer and
  * its translation, the others quieter. Before playback starts every ayah reads at full voice.
+ *
+ * The column follows the reciting ayah by scrolling itself to where that ayah sits, never with
+ * bring-into-view: that would ask the pager too, and a tall ayah would push the feed off its page.
+ * It takes no drags: every vertical swipe moves the feed.
  */
 @Composable
 private fun Lyrics(
@@ -340,45 +347,52 @@ private fun Lyrics(
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
+    val tops = remember(text) { mutableStateMapOf<Int, Int>() }
+    val reduceMotion = Celestial.reduceMotion
+    val lead = with(LocalDensity.current) { Celestial.spacing.xl.roundToPx() }
+    LaunchedEffect(recitingAyah, tops[recitingAyah]) {
+        val top = recitingAyah?.let { tops[it] } ?: return@LaunchedEffect
+        val target = (top - lead).coerceIn(0, scroll.maxValue)
+        if (reduceMotion) scroll.scrollTo(target) else scroll.animateScrollTo(target)
+    }
     Column(
         modifier
             .fillMaxSize()
-            .verticalScroll(scroll)
+            // Follows the recitation by itself; a swipe always belongs to the feed, never to the text.
+            .verticalScroll(scroll, enabled = false)
             .padding(horizontal = Celestial.spacing.gutter, vertical = Celestial.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Celestial.spacing.xl, Alignment.CenterVertically),
     ) {
+        val long = text.ayahs.sumOf { it.arabic.length } > LONG_PASSAGE_CHARS
         text.ayahs.forEach { ayah ->
-            val lit = recitingAyah == null || recitingAyah == ayah.number
             AyahLines(
                 ayah = ayah,
                 meanings = text.meanings[ayah.number].orEmpty().takeIf { state.wordByWord },
                 translation = state.translation?.let(ayah::translation),
                 pointer = if (recitingAyah == ayah.number) pointer else WordPointer.Off,
-                lit = lit,
-                inFocus = recitingAyah == ayah.number,
+                lit = recitingAyah == null || recitingAyah == ayah.number,
+                style = if (long) Celestial.quran.title else Celestial.quran.display,
+                modifier = Modifier.onPlaced { tops[ayah.number] = it.positionInParent().y.toInt() },
             )
         }
     }
 }
 
 @Composable
-@Suppress("LongParameterList") // One ayah's lines and how lit they are.
+@Suppress("LongParameterList") // One ayah's lines, how lit they are, and its style.
 private fun AyahLines(
     ayah: Ayah,
     meanings: List<String>?,
     translation: String?,
     pointer: WordPointer,
     lit: Boolean,
-    inFocus: Boolean,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
 ) {
     val colors = Celestial.colors
-    val requester = remember { BringIntoViewRequester() }
-    val reduceMotion = Celestial.reduceMotion
-    LaunchedEffect(inFocus) { if (inFocus && !reduceMotion) requester.bringIntoView() }
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .bringIntoViewRequester(requester)
             .graphicsLayer { alpha = if (lit) 1f else DIM_ALPHA }
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -389,7 +403,7 @@ private fun AyahLines(
             RecitedArabicText(
                 text = ayah.arabic,
                 pointer = pointer,
-                style = Celestial.quran.display,
+                style = style,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = ayah.arabic },
             )
@@ -579,3 +593,6 @@ private val RAIL_WIDTH = 72.dp
 private val PLAY_STATE_SIZE = 72.dp
 private const val ARCHES_ALPHA = 0.22f
 private const val DIM_ALPHA = 0.42f
+
+/** Past this much Arabic a passage reads in the smaller Quran style, so an ayah fits a small phone. */
+private const val LONG_PASSAGE_CHARS = 220

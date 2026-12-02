@@ -83,6 +83,31 @@ class ReelsScreenshotTest {
     }
 
     @Test
+    fun aLongPassageStillFitsTheShareCard() =
+        phoneSnapshot("reels_share_card_long", night = false, reduceMotion = true) {
+            // Eight long ayahs: about two minutes of recitation, the most a passage holds.
+            val long = List(8) { i ->
+                Ayah(
+                    2,
+                    255 + i,
+                    262 + i,
+                    "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌۭ وَلَا نَوْمٌۭ ۚ " +
+                        "لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ",
+                    "Allah - there is no deity except Him, the Ever-Living, " +
+                        "the Sustainer of [all] existence. Neither drowsiness overtakes Him nor sleep. " +
+                        "To Him belongs whatever is in the heavens and the earth.",
+                    "",
+                )
+            }
+            ShareCard(
+                ReelPassage(2, 255, 262),
+                PassageText(ikhlas.copy(nameEnglish = "Al-Baqara"), long),
+                Track.ENGLISH,
+                Modifier.fillMaxSize(),
+            )
+        }
+
+    @Test
     fun saved() = phoneSnapshot("saved_night", night = true, reduceMotion = true) {
         Box(Modifier.fillMaxSize()) {
             SavedScreen(
