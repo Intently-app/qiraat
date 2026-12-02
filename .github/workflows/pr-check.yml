@@ -1,0 +1,28 @@
+name: PR check
+
+# Every change is tracked: the PR description names its issue in Intently-app/tracker
+# (Closes / Fixes / Part of / Refs Intently-app/tracker#n). Housekeeping without an issue
+# (dependency bumps, typo fixes) carries the label `chore` instead. Required by the ruleset on main.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: The PR names its tracker issue
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          case ",$LABELS," in *,chore,*) echo "Labelled chore; no tracker issue needed."; exit 0 ;; esac
+          if printf '%s\n' "$BODY" | grep -qiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?|part of|refs?)[[:space:]]+Intently-app/tracker#[0-9]+'; then
+            echo "Tracker issue named."; exit 0
+          fi
+          echo "::error::Name the tracker issue in the PR description, e.g. 'Closes Intently-app/tracker#123' (or 'Part of …' if it should stay open). File one first if there is none. For housekeeping without an issue, add the label 'chore'."
+          exit 1
