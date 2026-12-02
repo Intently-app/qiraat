@@ -20,12 +20,21 @@ Few features, each one made for listening:
 
 - **Onboarding** (new installs) — listening, reading, look and motion, then offline and the watch;
   every step can be skipped and changed later.
-- **Three tabs** — **Home**: the voice arches, a continue card (surah, ayah, progress through the surah,
+- **Four tabs** — **Home**: the voice arches, a continue card (surah, ayah, progress through the surah,
   one-tap play), the surahs heard lately and a glance at your progress. **Quran**: one search field
   for surah names, numbers and verse references: type `2:255` (in Western, Arabic-Indic or Bengali
   digits) to jump straight to the ayah. Browse by surah, by juz, or what is on the phone. Matching
-  tolerates spelling variation (Ikhlas/Ikhlaas, Yasin/Yaseen, undiacriticed Arabic). **You**:
-  progress, settings and About.
+  tolerates spelling variation (Ikhlas/Ikhlaas, Yasin/Yaseen, undiacriticed Arabic). **Reels**: see
+  below. **You**: progress, saved passages, settings and About.
+- **Reels** — the Quran a passage at a time, swiped vertically: short, complete passages (1 to 5
+  ayahs that never start or stop mid-sentence nor cross a ruku), shuffled without repeats and
+  favouring what you haven't heard, each recited as it comes to rest, in your recitation mode and
+  voice, with the word pointer. When a passage ends the feed moves on after a short rest (or loops
+  it); every ten passages it offers a pause. Each passage can be **saved** (listed under You),
+  **read in context** in the reader, **shared as a picture** (a 1080 × 1920 card with the Arabic,
+  translation and reference) or **listened to as a whole surah**. Reels plays on the side: your
+  place in a surah, the continue card and the mini player are left as they were. Calm on purpose:
+  no counts, no likes, no music.
 - **Reader** — Uthmani Arabic with Saheeh International (English) and Muhiuddin Khan (Bangla) text;
   tap an ayah to play from there. While the surah plays the reader turns to **lyrics mode**: the
   reciting ayah is lit on a line in the upper third and the others fade back, with a
@@ -129,6 +138,17 @@ The bundled text assets (`core/data/src/main/assets/quran/`) are generated from 
 - `en.sahih` — English (Saheeh International)
 - `bn.bengali` — Bangla (Muhiuddin Khan)
 
+## Reels' passages
+
+`scripts/build_reel_passages.py` cuts the Quran into Reels' passages and writes
+`core/domain/.../reels/ReelPassagesData.kt`: never across a ruku (the ruku list of
+[Tanzil's Quran metadata](https://tanzil.net/docs/Quran_Metadata), Creative Commons Attribution
+3.0), and ending only where the Saheeh International text ends a sentence, aiming for a minute of
+Alafasy's Arabic (from `audio/durations.json`). 2,441 passages hold 6,145 of the 6,236 ayahs; the
+few longer than two minutes (2:282 among them) are left out. Passages with a du'a or speaking of
+mercy, forgiveness, patience or gratitude weigh 1.4 in the shuffle, those of a minute or more 0.7.
+Review them with `python3 scripts/build_reel_passages.py --report`.
+
 ## Logo
 
 The mark is the voice and its ripples: a point at the base, the reciter's voice, and three pointed
@@ -211,17 +231,17 @@ scripts/install-git-hooks.sh
 The Python script `scripts/build_quran_text.py` has its own unittest suite:
 
 ```bash
-python3 -m unittest scripts/test_build_quran_text.py scripts/test_build_audio_timing.py scripts/test_build_logo.py -v
+python3 -m unittest scripts/test_build_quran_text.py scripts/test_build_audio_timing.py scripts/test_build_logo.py scripts/test_build_reel_passages.py -v
 ```
 
 ## Module map
 
 | Module | Kind | What's in it |
 | --- | --- | --- |
-| `:core:domain` | Kotlin Multiplatform (JVM, iOS) | Models (`QuranMeta` with juz boundaries, `Surah`, `Ayah`, `Track`, `BanglaVoice`, `RecitationMode`, `ReadingPrefs`, `AyahRefParser`, `ArabicWords`, `ListeningProgress`), pure logic (`QuranAudioUrls`, `SharedTranslations`, `QueuePlan`, `DownloadAggregation`, `WordTimings`, `SurahTimeline`, `RepeatPolicy`, `SleepTimer`, `ListenTracker`, `WordPointer`) and the ports (`QuranText`, `QuranSettings`, `SurahDownloads`, `QuranPlayer`, `AudioTimings`, `WordMeanings`, `ListeningHistory`, `WatchConnection`) |
-| `:core:data` | Android library | Adapters for the ports: `AssetQuranText`, `DataStoreQuranSettings`, `MediaSurahDownloads`, `ExoQuranPlayer` (+ `ListeningRecorder`), `AssetAudioTimings`, `RoomListeningHistory` (Room `QuranDatabase`, schema in `core/data/schemas/`), plus `QuranCache`, `QuranDownloadService`, `QuranMediaItems` and the phone↔watch message types |
+| `:core:domain` | Kotlin Multiplatform (JVM, iOS) | Models (`QuranMeta` with juz boundaries, `Surah`, `Ayah`, `Track`, `BanglaVoice`, `RecitationMode`, `ReadingPrefs`, `AyahRefParser`, `ArabicWords`, `ListeningProgress`), pure logic (`QuranAudioUrls`, `SharedTranslations`, `QueuePlan`, `DownloadAggregation`, `WordTimings`, `SurahTimeline`, `RepeatPolicy`, `SleepTimer`, `ListenTracker`, `WordPointer`, Reels' `ReelPassages` and `ReelShuffle`) and the ports (`QuranText`, `QuranSettings`, `SurahDownloads`, `QuranPlayer`, `AudioTimings`, `WordMeanings`, `ListeningHistory`, `SavedPassages`, `WatchConnection`) |
+| `:core:data` | Android library | Adapters for the ports: `AssetQuranText`, `DataStoreQuranSettings`, `MediaSurahDownloads`, `ExoQuranPlayer` (+ `ListeningRecorder`), `AssetAudioTimings`, `RoomListeningHistory` and `RoomSavedPassages` (Room `QuranDatabase`, schemas in `core/data/schemas/`), plus `QuranCache`, `QuranDownloadService`, `QuranMediaItems` and the phone↔watch message types |
 | `:core:designsystem` | Android library (Compose UI only) | The watch's design tokens: tonal palettes, semantic colors, spacing/radius/elevation/size/motion scales, Latin and Arabic type, the Amiri Quran font, `OctagramShape` |
-| `:shared` | Kotlin Multiplatform library (Compose Multiplatform: Android, iOS, JVM for tests) | The phone UI, written once for Android and iOS ([docs/REDESIGN_PLAN.md](docs/REDESIGN_PLAN.md)): the Celestial design system (tokens, sky shader, voice arches, glass kit), every screen and its ViewModel (onboarding, Home, Quran, You, Progress, reader, player, About), navigation (`QiraatApp`), the ports it needs (`QiraatGraph`), strings and fonts in `composeResources`; ViewModel tests and desktop screenshot tests |
+| `:shared` | Kotlin Multiplatform library (Compose Multiplatform: Android, iOS, JVM for tests) | The phone UI, written once for Android and iOS ([docs/REDESIGN_PLAN.md](docs/REDESIGN_PLAN.md)): the Celestial design system (tokens, sky shader, voice arches, glass kit), every screen and its ViewModel (onboarding, Home, Quran, Reels, You, Progress, Saved, reader, player, About), navigation (`QiraatApp`), the ports it needs (`QiraatGraph`), strings and fonts in `composeResources`; ViewModel tests and desktop screenshot tests |
 | `:core:testing` | pure Kotlin/JVM | Test fakes (`FakeQuranText`, `FakeSurahDownloads`, `FakeQuranSettings`, `FakeQuranPlayer`, `FakeAudioTimings`, `FakeListeningHistory`), sample data (`TestQuran`), `MainDispatcherRule` |
 | `:app` | Android application | The phone's Android shell: `MainActivity` hosts `:shared`'s `QiraatApp`; Hilt DI (`AndroidQiraatGraph`); `QuranPlaybackService`; the watch link and listening sync |
 | `:wear` | Android application (Wear OS) | Watch UI (Compose for Wear OS, Material 3): hub, surah/juz lists, surah, now playing, options; the tile; Hilt DI; playback + message services; Wi-Fi binding for downloads |
@@ -248,6 +268,8 @@ Dependencies point inward: `:app` and `:wear` → `:core:data` → `:core:domain
 | `scripts/test_build_quran_text.py` | Unit tests for the text builder's pure functions |
 | `scripts/test_build_audio_timing.py` | Unit tests for the timing builder's pure functions |
 | `scripts/test_build_word_meanings.py` | Unit tests for the meaning builder's pure functions |
+| `scripts/build_reel_passages.py` | Cut the Quran into Reels' passages (ruku boundaries, sentence ends, lengths) and write `ReelPassagesData.kt`; `--report` prints them |
+| `scripts/test_build_reel_passages.py` | Unit tests for the passage builder's pure functions |
 | `scripts/build_logo.py` | Draw the logo into the launcher, Wear and notification icons and the Play Store graphics |
 | `scripts/test_build_logo.py` | Unit tests for the logo's geometry (inside the safe circle) and drawables |
 | `scripts/install-git-hooks.sh` | Point git at `scripts/git-hooks/` (spotless + detekt before each commit) |

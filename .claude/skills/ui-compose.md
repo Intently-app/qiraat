@@ -40,6 +40,10 @@ Material 3 (`:wear`). One pattern everywhere: **unidirectional data flow**.
 - `presentation/reader/` — `ReaderScreen` (lyrics mode while its surah plays: the reciting ayah lit
   on a line in the upper third, others faded; `FollowAlong`), `ReaderSheets` (ayah actions, the
   "Aa" quick settings, send to watch, remove download), `SurahReaderViewModel`, `AyahShareText`.
+- `presentation/reels/` — `ReelsScreen` + `ReelsViewModel` (the Reels tab: a vertical pager of
+  short complete passages, played once settled with `QuranPlayer.playPassage`, a pause every ten,
+  save / context / share as picture / whole surah), `ShareCard` + `CaptureOffScreen` (PNG via
+  `toPng()`, expect/actual), `SavedScreen` + `SavedViewModel` (opened from You).
 - `presentation/player/` — `PlayerScreen` (full-screen, centred on the ayah, the voice arches as a soft
   glow behind it), `PlayerSheets` (recitation, repeat, speed, sleep), `TimeBar`, `PlayerViewModel`
   (`init` restores the last position, paused).

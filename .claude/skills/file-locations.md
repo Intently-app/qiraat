@@ -54,6 +54,7 @@ Manifest (merged into both apps): `core/data/src/main/AndroidManifest.xml`.
 | `presentation/you/` | `YouTab`, `SettingsViewModel` |
 | `presentation/progress/` | `ProgressScreen`, `ProgressViewModel` |
 | `presentation/reader/` | `ReaderScreen`, `ReaderSheets`, `SurahReaderViewModel`, `FollowAlong`, `AyahShareText` |
+| `presentation/reels/` | `ReelsScreen`, `ReelsViewModel`, `ShareCard`, `SavedScreen`, `SavedViewModel` |
 | `presentation/player/` | `PlayerScreen`, `PlayerSheets`, `PlayerViewModel`, `TimeBar`, `PlayerLabels` |
 | `presentation/components/` | `RecitedArabic` (word pointer, word by word), `SurahRow`, `Common` |
 | `presentation/about/` | `AboutScreen` |
