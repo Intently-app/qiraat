@@ -23,7 +23,8 @@ import numpy as np
 from scipy.fft import dct
 from scipy.signal import fftconvolve, stft
 
-ROOT = "/Users/faddy/MyLab/AndroidAllProjects/QIt/quran_audio"
+# quran_audio/ next to scripts/; set QURAN_AUDIO to use another folder.
+ROOT = os.environ.get("QURAN_AUDIO") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quran_audio")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Each voice: its surah files (Arabic + Bangla), the verse-by-verse recording of the same Arabic, and

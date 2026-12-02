@@ -3,7 +3,8 @@
 translation, to review a split by eye.  usage: review_bangla_split.py toha|baezeed SURAH"""
 import json, os, sys
 
-ROOT = "/Users/faddy/MyLab/AndroidAllProjects/QIt/quran_audio/bangla"
+# quran_audio/bangla next to scripts/; set QURAN_AUDIO to use another folder.
+ROOT = os.path.join(os.environ.get("QURAN_AUDIO") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quran_audio"), "bangla")
 voice, surah = sys.argv[1], int(sys.argv[2])
 work = f"{ROOT}/.work-{voice}"
 refs = json.load(open(f"{ROOT}/.ref/refs.json", encoding="utf-8"))

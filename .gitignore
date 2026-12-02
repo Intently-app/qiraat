@@ -111,3 +111,6 @@ keystore.properties
 # Xcode
 iosApp/Qiraat.xcodeproj/xcuserdata/
 iosApp/DerivedData/
+
+# Xcode per-user state
+xcuserdata/
