@@ -5,6 +5,8 @@ import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
+import dev.sadakat.qiraat.core.domain.reels.ReelQueue
+import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import kotlinx.coroutines.flow.Flow
 
 data class LastPosition(val ref: AyahRef, val mode: RecitationMode)
@@ -45,4 +47,15 @@ interface QuranSettings {
     val onboardingDone: Flow<Boolean>
 
     suspend fun setOnboardingDone(done: Boolean)
+
+    /** Where the user is in Reels (the shuffled round and the position in it); null before the first reel. */
+    val reelQueue: Flow<ReelQueue?>
+
+    suspend fun saveReelQueue(queue: ReelQueue)
+
+    /** Reels' own settings; defaults until the user changes one. */
+    val reelsPrefs: Flow<ReelsPrefs>
+
+    /** Applies [transform] to the stored Reels settings atomically. */
+    suspend fun updateReelsPrefs(transform: (ReelsPrefs) -> ReelsPrefs)
 }

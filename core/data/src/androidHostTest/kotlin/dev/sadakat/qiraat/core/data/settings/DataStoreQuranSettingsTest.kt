@@ -12,6 +12,8 @@ import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.UiStyle
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
+import dev.sadakat.qiraat.core.domain.reels.ReelQueue
+import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import dev.sadakat.qiraat.core.domain.repository.LastPosition
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -84,6 +86,29 @@ class DataStoreQuranSettingsTest {
     @Test
     fun `readingPrefs default to the comfortable middle`() = runTest {
         assertEquals(ReadingPrefs(), settings.readingPrefs.first())
+    }
+
+    @Test
+    fun `reels start with no queue and default prefs`() = runTest {
+        assertNull(settings.reelQueue.first())
+        assertEquals(ReelsPrefs(), settings.reelsPrefs.first())
+    }
+
+    @Test
+    fun `saveReelQueue round trips the round and position`() = runTest {
+        val queue = ReelQueue(order = listOf(4, 2, 0, 1, 3), position = 2, round = 3)
+
+        settings.saveReelQueue(queue)
+
+        assertEquals(queue, settings.reelQueue.first())
+    }
+
+    @Test
+    fun `updateReelsPrefs round trips loop and the hint`() = runTest {
+        settings.updateReelsPrefs { it.copy(loop = true) }
+        settings.updateReelsPrefs { it.copy(hintSeen = true) }
+
+        assertEquals(ReelsPrefs(loop = true, hintSeen = true), settings.reelsPrefs.first())
     }
 
     @Test

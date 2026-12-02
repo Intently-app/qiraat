@@ -15,6 +15,8 @@ import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.UiStyle
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
+import dev.sadakat.qiraat.core.domain.reels.ReelQueue
+import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import dev.sadakat.qiraat.core.domain.repository.LastPosition
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import kotlinx.coroutines.flow.Flow
@@ -97,6 +99,32 @@ class DataStoreQuranSettings(private val dataStore: DataStore<Preferences>) : Qu
         dataStore.edit { it[ONBOARDING_DONE] = done }
     }
 
+    override val reelQueue: Flow<ReelQueue?> =
+        dataStore.data.map { preferences -> preferences[REEL_QUEUE]?.let(ReelQueue::decode) }
+
+    override suspend fun saveReelQueue(queue: ReelQueue) {
+        dataStore.edit { it[REEL_QUEUE] = queue.encode() }
+    }
+
+    override val reelsPrefs: Flow<ReelsPrefs> =
+        dataStore.data.map { it.reelsPrefs() }
+
+    override suspend fun updateReelsPrefs(transform: (ReelsPrefs) -> ReelsPrefs) {
+        dataStore.edit { preferences ->
+            val prefs = transform(preferences.reelsPrefs())
+            preferences[REELS_LOOP] = prefs.loop
+            preferences[REELS_HINT_SEEN] = prefs.hintSeen
+        }
+    }
+
+    private fun Preferences.reelsPrefs(): ReelsPrefs {
+        val defaults = ReelsPrefs()
+        return ReelsPrefs(
+            loop = this[REELS_LOOP] ?: defaults.loop,
+            hintSeen = this[REELS_HINT_SEEN] ?: defaults.hintSeen,
+        )
+    }
+
     private fun Preferences.readingPrefs(): ReadingPrefs {
         val defaults = ReadingPrefs()
         return ReadingPrefs(
@@ -127,6 +155,9 @@ class DataStoreQuranSettings(private val dataStore: DataStore<Preferences>) : Qu
         val BANGLA_VOICE = stringPreferencesKey("bangla_voice")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val REEL_QUEUE = stringPreferencesKey("reel_queue")
+        val REELS_LOOP = booleanPreferencesKey("reels_loop")
+        val REELS_HINT_SEEN = booleanPreferencesKey("reels_hint_seen")
         val DEFAULT_MODE = RecitationMode.ARABIC_BANGLA
     }
 }

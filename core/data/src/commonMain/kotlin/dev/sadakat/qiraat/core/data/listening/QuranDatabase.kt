@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.core.data.listening
 
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.ConstructedBy
 import androidx.room.Dao
@@ -135,20 +136,29 @@ internal abstract class ListeningDao {
 }
 
 /**
- * Qira'at's database: the listening history. Version 1; the schema is exported to `core/data/schemas/`,
- * so a later version must add a migration (and a test against the exported schema) instead of
- * dropping what was heard. Each platform builds it (`QuranDatabaseFactories`): Android through
+ * Qira'at's database: the listening history, and the passages saved from Reels. Version 2 (version
+ * 1 had no saved passages; Room adds the table, [AutoMigration]). The schemas are exported to
+ * `core/data/schemas/`, so a later version must add a migration (and a test against the exported
+ * schema) instead of dropping what was heard. Each platform builds it (`QuranDatabaseFactories`): Android through
  * `Room.databaseBuilder`, iOS with the bundled SQLite driver under Application Support.
  */
 @Database(
-    entities = [AyahListenEntity::class, SurahListeningEntity::class, ListeningResetEntity::class],
-    version = 1,
+    entities = [
+        AyahListenEntity::class,
+        SurahListeningEntity::class,
+        ListeningResetEntity::class,
+        SavedPassageEntity::class,
+    ],
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ConstructedBy(QuranDatabaseConstructor::class)
 internal abstract class QuranDatabase : RoomDatabase() {
 
     abstract fun listeningDao(): ListeningDao
+
+    abstract fun savedPassagesDao(): SavedPassagesDao
 }
 
 // Room generates the actual per platform (the "_Impl" class each KSP run produces).

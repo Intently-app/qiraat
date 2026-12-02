@@ -4,6 +4,8 @@ import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
+import dev.sadakat.qiraat.core.domain.reels.ReelQueue
+import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import dev.sadakat.qiraat.core.domain.repository.LastPosition
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +27,8 @@ class FakeQuranSettings(
     override val playbackSpeed = MutableStateFlow(playbackSpeed)
     override val banglaVoice = MutableStateFlow(banglaVoice)
     override val onboardingDone = MutableStateFlow(onboardingDone)
+    override val reelQueue = MutableStateFlow<ReelQueue?>(null)
+    override val reelsPrefs = MutableStateFlow(ReelsPrefs())
 
     override suspend fun setMode(mode: RecitationMode) {
         this.mode.value = mode
@@ -48,5 +52,13 @@ class FakeQuranSettings(
 
     override suspend fun setOnboardingDone(done: Boolean) {
         onboardingDone.value = done
+    }
+
+    override suspend fun saveReelQueue(queue: ReelQueue) {
+        reelQueue.value = queue
+    }
+
+    override suspend fun updateReelsPrefs(transform: (ReelsPrefs) -> ReelsPrefs) {
+        reelsPrefs.update(transform)
     }
 }
