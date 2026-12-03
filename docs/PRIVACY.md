@@ -1,6 +1,6 @@
 # Qira'at privacy policy
 
-_Last updated: 30 September 2026_
+_Last updated: 3 December 2026_
 
 Qira'at is a Quran player for Android phones and Wear OS watches. This policy covers both apps.
 
@@ -49,4 +49,4 @@ Changes to this policy will be published at this address with a new date.
 
 ## Contact
 
-qandeel@liveintently.app (policy also published at https://qandeel.liveintently.app/privacy)
+qiraat@liveintently.app (policy also published at https://qiraat.liveintently.app/privacy; terms at https://qiraat.liveintently.app/terms)
