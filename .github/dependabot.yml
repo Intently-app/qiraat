@@ -1,0 +1,23 @@
+# Weekly, grouped updates. Labelled `chore` (no tracker issue needed) and `auto:merge`: a Gradle bump
+# that passes every check merges itself. Action bumps change .github/, so the owner merges those.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels: [chore, "auto:merge"]
+    groups:
+      gradle-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [chore]
+    groups:
+      actions:
+        patterns: ["*"]

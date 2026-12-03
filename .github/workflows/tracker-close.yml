@@ -1,0 +1,62 @@
+name: Tracker
+
+# When a PR merges, however it was merged (auto-merge or by hand), close the tracker issues it names.
+#   Closes / Fixes / Resolves Intently-app/tracker#n  -> the issue is closed with a pointer to the merge
+#   Part of / Refs Intently-app/tracker#n             -> the issue gets a comment, and stays open
+# GitHub only closes linked issues in the same repo, so this is what connects qiraat to the tracker.
+#
+# pull_request_target so the Intently bot secret is available for Dependabot PRs too. The PR's code is
+# never checked out; its body is only read as text from an environment variable.
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  close:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get the Intently bot token
+        id: app
+        if: vars.INTENTLY_BOT_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.INTENTLY_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.INTENTLY_BOT_KEY }}
+          owner: Intently-app
+          repositories: tracker
+
+      - name: Close or comment on the tracker issues
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BODY: ${{ github.event.pull_request.body }}
+          URL: ${{ github.event.pull_request.html_url }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          MERGED_BY: ${{ github.event.pull_request.merged_by.login }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Intently bot is not set up (INTENTLY_BOT_CLIENT_ID / INTENTLY_BOT_KEY); tracker issues were not closed."
+            exit 0
+          fi
+          T=Intently-app/tracker
+          numbers() { printf '%s\n' "$BODY" | grep -oiE "\\b($1)[[:space:]]+$T#[0-9]+" | grep -oE '[0-9]+$' | sort -un; }
+          CLOSE=$(numbers 'close[sd]?|fix(e[sd])?|resolve[sd]?')
+          REFS=$(numbers 'part of|refs?')
+          SHORT=${SHA:0:7}
+
+          for N in $CLOSE; do
+            if [ "$(gh issue view "$N" -R "$T" --json state --jq .state)" = "OPEN" ]; then
+              gh issue close "$N" -R "$T" --comment "Closed by the merge of $URL (commit \`$SHORT\` on main of $GITHUB_REPOSITORY, merged by @$MERGED_BY). The required checks passed before the merge."
+              echo "Closed $T#$N"
+            fi
+          done
+          for N in $REFS; do
+            echo "$CLOSE" | grep -qx "$N" && continue
+            gh issue comment "$N" -R "$T" --body "Progress: $URL merged (commit \`$SHORT\` on main of $GITHUB_REPOSITORY). This issue stays open."
+            echo "Commented on $T#$N"
+          done
+          [ -n "$CLOSE$REFS" ] || echo "The PR names no tracker issue."

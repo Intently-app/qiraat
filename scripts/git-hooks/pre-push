@@ -1,0 +1,10 @@
+#!/bin/bash
+# Refuses a push to main: every change reaches main through a pull request (AGENTS.md).
+# The ruleset on GitHub refuses it too; this only says so earlier. Installed by scripts/install-git-hooks.sh.
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "pre-push: main only takes pull requests. Push a branch and open a PR (see AGENTS.md)." >&2
+    exit 1
+  fi
+done
+exit 0
