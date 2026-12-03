@@ -37,7 +37,7 @@ konsist = "0.17.3"
 roborazzi = "1.75.0"
 
 # Glass style: backdrop blur
-haze = "1.7.3"
+haze = "2.1.0"
 
 # Compose Multiplatform: the shared phone UI (Android, iOS, and the JVM for screenshot tests)
 composeMultiplatform = "1.12.1"
