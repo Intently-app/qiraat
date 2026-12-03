@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.sadakat.qandeel.core.designsystem"
+    namespace = "dev.sadakat.qiraat.core.designsystem"
     compileSdk = 37
 
     defaultConfig {

@@ -16,13 +16,13 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Qandeel"
+rootProject.name = "Qiraat"
 include(":app")
 include(":wear")
 include(":core:domain")
 include(":core:designsystem")
-include(":core:ui")
 include(":core:data")
 include(":core:testing")
+include(":shared")
 include(":architecture-test")
 include(":baselineprofile")

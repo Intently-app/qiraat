@@ -10,7 +10,8 @@
 #     Abdul Basit mujawwad 128k -> quran_audio/arabic/abdul-basit-mujawwad-128k/
 #     Sudais 192k               -> quran_audio/arabic/sudais-192k/
 set -u
-ROOT="/Users/faddy/MyLab/AndroidAllProjects/QIt/quran_audio"
+# quran_audio/ next to scripts/; set QURAN_AUDIO to use another folder.
+ROOT="${QURAN_AUDIO:-$(cd "$(dirname "$0")/.." && pwd)/quran_audio}"
 FAIL="$ROOT/failed_voices.txt"; : > "$FAIL"
 
 # $1 = archive.org item, $2 = output dir, $3 = optional comma list of surahs to take (default: all)

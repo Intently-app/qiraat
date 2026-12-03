@@ -10,8 +10,11 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.test) apply false
+    alias(libs.plugins.android.kotlin.multiplatform.library) apply false
+    alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.baselineprofile) apply false
     alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.spotless) apply false
@@ -22,18 +25,21 @@ plugins {
 
 /**
  * The Play upload key both apps sign their release builds with: keystore.properties at the root
- * (gitignored, see keystore.properties.example), else the QIT_UPLOAD_* environment variables (CI).
+ * (gitignored, see keystore.properties.example), else the QIRAAT_UPLOAD_* environment variables (CI;
+ * the QIT_UPLOAD_* names from before the rename still work).
  * With neither, release builds come out unsigned.
  */
 val uploadSigning: Map<String, String>? = run {
     val file = rootProject.file("keystore.properties")
     val props = Properties().apply { if (file.exists()) file.inputStream().use(::load) }
     val keys = mapOf(
-        "storeFile" to "QIT_UPLOAD_STORE_FILE",
-        "storePassword" to "QIT_UPLOAD_STORE_PASSWORD",
-        "keyAlias" to "QIT_UPLOAD_KEY_ALIAS",
-        "keyPassword" to "QIT_UPLOAD_KEY_PASSWORD",
-    ).mapValues { (name, env) -> props.getProperty(name) ?: System.getenv(env) }
+        "storeFile" to "STORE_FILE",
+        "storePassword" to "STORE_PASSWORD",
+        "keyAlias" to "KEY_ALIAS",
+        "keyPassword" to "KEY_PASSWORD",
+    ).mapValues { (name, env) ->
+        props.getProperty(name) ?: System.getenv("QIRAAT_UPLOAD_$env") ?: System.getenv("QIT_UPLOAD_$env")
+    }
     keys.takeIf { it.values.none { value -> value.isNullOrBlank() } }?.mapValues { it.value!! }
 }
 extra["uploadSigning"] = uploadSigning
@@ -59,11 +65,19 @@ subprojects {
         buildUponDefaultConfig = true
         config.setFrom(rootProject.file("config/detekt/detekt.yml"))
         parallel = true
+        // The Android/JVM modules' source sets, then the multiplatform ones.
         source.setFrom(
             "src/main/java",
             "src/main/kotlin",
             "src/test/java",
             "src/test/kotlin",
+            "src/commonMain/kotlin",
+            "src/commonTest/kotlin",
+            "src/androidMain/kotlin",
+            "src/androidHostTest/kotlin",
+            "src/jvmMain/kotlin",
+            "src/jvmTest/kotlin",
+            "src/iosMain/kotlin",
         )
     }
 
@@ -121,10 +135,12 @@ data class CoverageFloor(val lines: Int, val branches: Int)
 
 val coverageFloors = mapOf(
     ":core:domain" to CoverageFloor(lines = 96, branches = 92),
+    ":shared" to CoverageFloor(lines = 90, branches = 45),
     ":core:data" to CoverageFloor(lines = 91, branches = 76),
     ":core:designsystem" to CoverageFloor(lines = 94, branches = 45),
-    ":core:ui" to CoverageFloor(lines = 80, branches = 45),
-    ":app" to CoverageFloor(lines = 85, branches = 60),
+    // The phone app is a shell now; what its tests can't reach is the Wear Data Layer's success
+    // path (a reachable watch, a real data item), which needs a paired watch.
+    ":app" to CoverageFloor(lines = 75, branches = 35),
     ":wear" to CoverageFloor(lines = 80, branches = 50),
 )
 
@@ -141,6 +157,7 @@ fun KoverReportFiltersConfig.excludeGeneratedAndGlue() {
             "*_HiltModules*",
             "*_ComponentTreeDeps*",
             "*_GeneratedInjector",
+            "*_HiltComponents*",
             "*.di.*",
             "*.BuildConfig",
             "*.R",
@@ -150,7 +167,8 @@ fun KoverReportFiltersConfig.excludeGeneratedAndGlue() {
             "*_Impl",
             "*_Impl$*",
         )
-        packages("hilt_aggregated_deps", "dagger")
+        // Compose Multiplatform's generated resource accessors (Res).
+        packages("hilt_aggregated_deps", "dagger", "dev.sadakat.qiraat.shared.resources")
         annotatedBy("androidx.compose.ui.tooling.preview.Preview")
         // Android entry points (activities, services, the application) are thin system glue,
         // exercised on devices rather than by unit tests. Matched by their Hilt annotation: Hilt
@@ -169,9 +187,9 @@ fun KoverReportFiltersConfig.excludeGeneratedAndGlue() {
 // below never triggers `testReleaseUnitTest`.
 dependencies {
     kover(project(":core:domain"))
+    kover(project(":shared"))
     kover(project(":core:data"))
     kover(project(":core:designsystem"))
-    kover(project(":core:ui"))
     kover(project(":app"))
     kover(project(":wear"))
 }
@@ -200,25 +218,28 @@ tasks.register("qualityGate") {
         // Formatting + static analysis everywhere.
         subprojects.map { "${it.path}:spotlessCheck" },
         subprojects.map { "${it.path}:detekt" },
-        // Android lint on the modules that contain Android code.
+        // Android lint on the Android-library modules (the KMP ones have no lint tasks; their
+        // sources are still checked by spotless and detekt).
         ":app:lintDebug",
         ":wear:lintDebug",
-        ":core:data:lintDebug",
         ":core:designsystem:lintDebug",
-        ":core:ui:lintDebug",
         // Unit tests, including screenshot verification (debug variant only for the Android modules).
-        ":core:domain:test",
-        ":core:data:testDebugUnitTest",
+        ":core:domain:jvmTest",
+        ":shared:jvmTest",
+        ":core:data:testAndroidHostTest",
         ":core:designsystem:testDebugUnitTest",
-        ":core:ui:testDebugUnitTest",
         ":app:testDebugUnitTest",
         ":wear:testDebugUnitTest",
         ":architecture-test:test",
+        // The iOS sources compile (klibs cross-compile on any host; linking the framework needs macOS).
+        ":core:domain:compileKotlinIosSimulatorArm64",
+        ":core:data:compileKotlinIosSimulatorArm64",
+        ":shared:compileKotlinIosSimulatorArm64",
         // Coverage: every module's own floors, then the aggregate.
         ":core:domain:koverVerify",
-        ":core:data:koverVerifyDebug",
+        ":shared:koverVerify",
+        ":core:data:koverVerify",
         ":core:designsystem:koverVerifyDebug",
-        ":core:ui:koverVerifyDebug",
         ":app:koverVerifyDebug",
         ":wear:koverVerifyDebug",
         ":koverVerify",

@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.sadakat.qandeel.baselineprofile"
+    namespace = "dev.sadakat.qiraat.baselineprofile"
     compileSdk = 37
 
     defaultConfig {

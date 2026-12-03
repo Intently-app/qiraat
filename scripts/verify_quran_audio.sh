@@ -1,6 +1,7 @@
 #!/bin/bash
 # Verifies the downloaded Quran audio set: counts, sizes, corrupt/empty files.
-ROOT="/Users/faddy/MyLab/AndroidAllProjects/QIt/quran_audio"
+# quran_audio/ next to scripts/; set QURAN_AUDIO to use another folder.
+ROOT="${QURAN_AUDIO:-$(cd "$(dirname "$0")/.." && pwd)/quran_audio}"
 AR="$ROOT/arabic/alafasy-128k"; EN="$ROOT/english/saheeh-intl-walk-192k"; BN="$ROOT/bangla/alafasy-bangla-translation"
 
 check() { # dir expected_count label

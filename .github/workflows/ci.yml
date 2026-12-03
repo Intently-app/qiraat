@@ -20,6 +20,8 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    # A run takes about 20 minutes; a hung one should fail long before GitHub's six-hour limit.
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,14 +42,16 @@ jobs:
 
       - name: Record screenshot goldens
         if: ${{ inputs.record }}
-        run: ./gradlew recordRoborazziDebug
+        run: ./gradlew recordRoborazziDebug :shared:recordRoborazziJvm
 
       - name: Upload recorded goldens
         if: ${{ inputs.record }}
         uses: actions/upload-artifact@v4
         with:
           name: screenshot-goldens
-          path: '**/src/test/screenshots/*.png'
+          path: |
+            **/src/test/screenshots/*.png
+            shared/src/jvmTest/screenshots/*.png
 
       - name: Upload reports on failure
         if: failure()
@@ -58,4 +62,42 @@ jobs:
           path: |
             **/build/reports/**
             **/build/outputs/roborazzi/**
+          if-no-files-found: ignore
+
+  ios:
+    runs-on: macos-15
+    # Building the framework and the app over it; a hung Gradle or xcodebuild should fail long
+    # before GitHub's limit.
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Link the Shared framework
+        run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+
+      - name: Build the app for the simulator
+        run: |
+          xcodebuild -project iosApp/Qiraat.xcodeproj \
+            -scheme Qiraat \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            build CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-reports
+          path: |
+            **/build/reports/**
           if-no-files-found: ignore

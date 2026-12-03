@@ -1,19 +1,19 @@
-# Qandeel privacy policy
+# Qira'at privacy policy
 
 _Last updated: 30 September 2026_
 
-Qandeel is a Quran player for Android phones and Wear OS watches. This policy covers both apps.
+Qira'at is a Quran player for Android phones and Wear OS watches. This policy covers both apps.
 
-## What Qandeel collects
+## What Qira'at collects
 
-Nothing. Qandeel has no account, no analytics, no advertising and no crash-reporting SDK, and it sends
+Nothing. Qira'at has no account, no analytics, no advertising and no crash-reporting SDK, and it sends
 no data about you to its developer or to anyone else.
 
 ## What stays on your device
 
 - **Settings** (text size, recitation mode, Bangla voice, theme, and so on) and **listening
   progress** (which ayahs you have heard and for how long) are stored only on your device. If you
-  use Android's backup, they are included in your own Google backup, which Qandeel cannot read.
+  use Android's backup, they are included in your own Google backup, which Qira'at cannot read.
 - **Downloaded audio** is stored in the app's private storage and is never backed up.
 - **Phone and watch:** when you use both apps, they exchange your settings, listening progress and
   download requests directly over Google Play services' Wearable Data Layer. Nothing passes through
@@ -21,7 +21,7 @@ no data about you to its developer or to anyone else.
 
 ## Network requests
 
-Qandeel streams and downloads recitation audio directly from these hosts:
+Qira'at streams and downloads recitation audio directly from these hosts:
 
 - `cdn.islamic.network` (Alafasy's Arabic and the English translation audio)
 - `everyayah.com` (Abdul Basit and As-Sudais)
@@ -41,7 +41,7 @@ timings are bundled in the app and need no network.
 
 ## Children
 
-Qandeel collects no data from anyone, children included.
+Qira'at collects no data from anyone, children included.
 
 ## Changes
 
