@@ -27,12 +27,14 @@ import dev.sadakat.qiraat.shared.presentation.components.ScreenHeader
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.about_back
 import dev.sadakat.qiraat.shared.resources.about_privacy
+import dev.sadakat.qiraat.shared.resources.about_privacy_ios
 import dev.sadakat.qiraat.shared.resources.about_section_privacy
 import dev.sadakat.qiraat.shared.resources.about_section_recitation
 import dev.sadakat.qiraat.shared.resources.about_section_software
 import dev.sadakat.qiraat.shared.resources.about_section_text
 import dev.sadakat.qiraat.shared.resources.about_section_words
 import dev.sadakat.qiraat.shared.resources.about_tagline
+import dev.sadakat.qiraat.shared.resources.about_tagline_ios
 import dev.sadakat.qiraat.shared.resources.about_title
 import dev.sadakat.qiraat.shared.resources.about_version
 import dev.sadakat.qiraat.shared.resources.credit_alafasy
@@ -49,6 +51,7 @@ import dev.sadakat.qiraat.shared.resources.credit_islamic_foundation
 import dev.sadakat.qiraat.shared.resources.credit_islamic_foundation_detail
 import dev.sadakat.qiraat.shared.resources.credit_libraries
 import dev.sadakat.qiraat.shared.resources.credit_libraries_detail
+import dev.sadakat.qiraat.shared.resources.credit_libraries_detail_ios
 import dev.sadakat.qiraat.shared.resources.credit_muhiuddin
 import dev.sadakat.qiraat.shared.resources.credit_muhiuddin_detail
 import dev.sadakat.qiraat.shared.resources.credit_quran_align
@@ -70,7 +73,8 @@ import dev.sadakat.qiraat.shared.resources.credit_walk_detail
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private class Credit(val title: StringResource, val detail: StringResource)
+/** A credit; [detailIos] replaces [detail] where Qira'at has no watch app and names no Android library. */
+private class Credit(val title: StringResource, val detail: StringResource, val detailIos: StringResource? = null)
 
 private val sections: List<Pair<StringResource, List<Credit>>> = listOf(
     Res.string.about_section_recitation to listOf(
@@ -95,7 +99,7 @@ private val sections: List<Pair<StringResource, List<Credit>>> = listOf(
     Res.string.about_section_software to listOf(
         Credit(Res.string.credit_amiri, Res.string.credit_amiri_detail),
         Credit(Res.string.credit_fraunces, Res.string.credit_fraunces_detail),
-        Credit(Res.string.credit_libraries, Res.string.credit_libraries_detail),
+        Credit(Res.string.credit_libraries, Res.string.credit_libraries_detail, Res.string.credit_libraries_detail_ios),
     ),
 )
 
@@ -104,7 +108,7 @@ private val sections: List<Pair<StringResource, List<Credit>>> = listOf(
  * (the CC BY word timings and the OFL fonts are credited here), and what it does with your data.
  */
 @Composable
-fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Modifier, hasWatchApp: Boolean = true) {
     val colors = Celestial.colors
     Box(modifier.fillMaxSize().testTag("about")) {
         CelestialSky(Modifier.fillMaxSize(), glowCenter = Offset(0.5f, 0f))
@@ -122,7 +126,7 @@ fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Mo
             )
             Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
-                stringResource(Res.string.about_tagline),
+                stringResource(if (hasWatchApp) Res.string.about_tagline else Res.string.about_tagline_ios),
                 style = Celestial.type.body.copy(color = colors.inkMuted),
             )
             sections.forEach { (title, credits) ->
@@ -138,7 +142,7 @@ fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Mo
                                 style = Celestial.type.title.copy(color = colors.ink),
                             )
                             BasicText(
-                                stringResource(credit.detail),
+                                stringResource(if (hasWatchApp) credit.detail else credit.detailIos ?: credit.detail),
                                 style = Celestial.type.caption.copy(color = colors.inkMuted),
                             )
                         }
@@ -149,7 +153,7 @@ fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Mo
             Eyebrow(stringResource(Res.string.about_section_privacy))
             Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
-                stringResource(Res.string.about_privacy),
+                stringResource(if (hasWatchApp) Res.string.about_privacy else Res.string.about_privacy_ios),
                 style = Celestial.type.body.copy(color = colors.inkMuted),
             )
             Spacer(Modifier.height(Celestial.spacing.xxl))

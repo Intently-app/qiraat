@@ -8,11 +8,15 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -66,7 +70,7 @@ class QiraatAppTest {
         override fun now(): Long = NOW
     }
 
-    private class TestPlatform : QiraatPlatform {
+    private class TestPlatform(override val hasWatchApp: Boolean = true) : QiraatPlatform {
         override val versionName = "1.0"
         val shared = mutableListOf<String>()
         val images = mutableListOf<ByteArray>()
@@ -196,6 +200,21 @@ class QiraatAppTest {
         assertEquals(1, graph.downloads.downloadRequests.size)
         assertEquals(1, graph.watch.sentSurahs.single().first)
     }
+
+    @Test
+    fun `with no watch app (iOS), the reader offers no More options and About names no other platform`() =
+        app(TestGraph(), TestPlatform(hasWatchApp = false)) {
+            openSurahOne()
+            onNodeWithTag("reader").assertExists()
+            onNodeWithContentDescription("More options").assertDoesNotExist()
+            tap(onNodeWithContentDescription("Back"))
+            tap(onNodeWithTag("tab_you"))
+            tap(onAllNodesWithText("About Qira'at").onLast().performScrollTo())
+            onNodeWithTag("about").assertExists()
+            onNode(hasText("Wear OS", substring = true)).assertDoesNotExist()
+            onNode(hasText("Android", substring = true)).assertDoesNotExist()
+            onNode(hasText("Google", substring = true)).assertDoesNotExist()
+        }
 
     @Test
     fun `a downloaded surah asks before it is removed`() {

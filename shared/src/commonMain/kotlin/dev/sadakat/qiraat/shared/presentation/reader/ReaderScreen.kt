@@ -222,7 +222,7 @@ private fun TopBar(state: SurahReaderUiState, listState: LazyListState, actions:
                 stringResource(Res.string.reader_quick_settings),
                 actions.onOpenQuickSettings,
             )
-            GlyphButton(CelestialIcons.More, stringResource(Res.string.cd_more_options), actions.onOpenMore)
+            actions.onOpenMore?.let { GlyphButton(CelestialIcons.More, stringResource(Res.string.cd_more_options), it) }
         }
     }
 }

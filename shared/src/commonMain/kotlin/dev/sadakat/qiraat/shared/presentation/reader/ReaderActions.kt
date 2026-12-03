@@ -15,7 +15,8 @@ data class ReaderActions(
     val onModeChange: (RecitationMode) -> Unit = {},
     val onDownload: () -> Unit = {},
     val onRemoveDownload: () -> Unit = {},
-    val onOpenMore: () -> Unit = {},
+    /** Opens the reader's other actions; null where there are none (no watch app), which hides the button. */
+    val onOpenMore: (() -> Unit)? = {},
     val onConsumeMessage: () -> Unit = {},
     val onOpenQuickSettings: () -> Unit = {},
     val onRetry: () -> Unit = {},

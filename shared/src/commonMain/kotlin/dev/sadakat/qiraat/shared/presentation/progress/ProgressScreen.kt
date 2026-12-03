@@ -61,6 +61,7 @@ import dev.sadakat.qiraat.shared.resources.progress_reset
 import dev.sadakat.qiraat.shared.resources.progress_reset_cancel
 import dev.sadakat.qiraat.shared.resources.progress_reset_confirm
 import dev.sadakat.qiraat.shared.resources.progress_reset_text
+import dev.sadakat.qiraat.shared.resources.progress_reset_text_no_watch
 import dev.sadakat.qiraat.shared.resources.progress_reset_title
 import dev.sadakat.qiraat.shared.resources.progress_title
 import dev.sadakat.qiraat.shared.resources.progress_whole_quran_rounds
@@ -74,7 +75,12 @@ import kotlin.math.roundToInt
  * recent first (or most heard, or in order), each with its full rounds and how far into the next.
  */
 @Composable
-fun ProgressScreen(state: ProgressUiState, actions: ProgressActions, modifier: Modifier = Modifier) {
+fun ProgressScreen(
+    state: ProgressUiState,
+    actions: ProgressActions,
+    modifier: Modifier = Modifier,
+    hasWatchApp: Boolean = true,
+) {
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val safe = WindowInsets.safeDrawing.asPaddingValues()
@@ -140,6 +146,7 @@ fun ProgressScreen(state: ProgressUiState, actions: ProgressActions, modifier: M
     }
     if (confirmReset) {
         ResetDialog(
+            hasWatchApp = hasWatchApp,
             onConfirm = {
                 confirmReset = false
                 actions.onReset()
@@ -231,7 +238,7 @@ private fun ProgressRow(row: ProgressRowUi, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ResetDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ResetDialog(hasWatchApp: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         GlassSurface(strong = true) {
             Column(Modifier.padding(Celestial.spacing.xl)) {
@@ -241,7 +248,9 @@ private fun ResetDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
                 )
                 Spacer(Modifier.height(Celestial.spacing.sm))
                 BasicText(
-                    stringResource(Res.string.progress_reset_text),
+                    stringResource(
+                        if (hasWatchApp) Res.string.progress_reset_text else Res.string.progress_reset_text_no_watch,
+                    ),
                     style = Celestial.type.body.copy(color = Celestial.colors.inkMuted),
                 )
                 Spacer(Modifier.height(Celestial.spacing.lg))
