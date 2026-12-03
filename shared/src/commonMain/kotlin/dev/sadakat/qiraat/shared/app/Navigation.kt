@@ -202,7 +202,7 @@ internal fun ReaderDestination(
                 onModeChange = viewModel::setMode,
                 onDownload = viewModel::download,
                 onRemoveDownload = { removing = true },
-                onOpenMore = { more = true },
+                onOpenMore = if (platform.hasWatchApp) ({ more = true }) else null,
                 onOpenQuickSettings = { quickSettings = true },
                 onRetry = viewModel::retry,
             ),
@@ -308,12 +308,13 @@ internal fun PlayerDestination(playerViewModel: PlayerViewModel, navigation: Nav
 }
 
 @Composable
-internal fun ProgressDestination(graph: QiraatGraph, navigation: Navigation) {
+internal fun ProgressDestination(graph: QiraatGraph, platform: QiraatPlatform, navigation: Navigation) {
     val viewModel = graph.progressViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ProgressScreen(
         state,
         ProgressActions(navigation.back, viewModel::setOrder, viewModel::reset, navigation.openReader),
+        hasWatchApp = platform.hasWatchApp,
     )
 }
 

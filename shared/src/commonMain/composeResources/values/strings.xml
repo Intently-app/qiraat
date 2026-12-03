@@ -167,6 +167,7 @@
     <string name="progress_reset">Reset progress</string>
     <string name="progress_reset_title">Reset your listening progress?</string>
     <string name="progress_reset_text">This forgets every ayah you’ve heard, on this phone and on your watch.</string>
+    <string name="progress_reset_text_no_watch">This forgets every ayah you’ve heard on this phone.</string>
     <string name="progress_reset_confirm">Reset</string>
     <string name="progress_reset_cancel">Cancel</string>
     <string name="progress_empty_title">Nothing heard yet</string>

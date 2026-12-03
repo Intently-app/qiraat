@@ -96,6 +96,9 @@ class IosQiraatPlatform : QiraatPlatform {
     override val versionName: String =
         NSBundle.mainBundle.infoDictionary?.get("CFBundleShortVersionString") as? String ?: "0"
 
+    /** Qira'at's watch app is Wear OS only, so an iPhone has none to send to. */
+    override val hasWatchApp: Boolean = false
+
     override fun shareText(text: String) {
         val root = rootView()
         val sheet = UIActivityViewController(activityItems = listOf(text), applicationActivities = null)

@@ -45,4 +45,10 @@ interface QiraatPlatform {
 
     /** Asks to show notifications (playback controls, download progress), where that needs asking. */
     fun askForNotifications() {}
+
+    /**
+     * Whether Qira'at has a watch app here (Wear OS, on Android). Where it hasn't (iOS), the UI offers no
+     * "send to watch" and names no other platform, as App Review requires (guideline 2.3.10).
+     */
+    val hasWatchApp: Boolean get() = true
 }

@@ -5,6 +5,7 @@
     <string name="about_open">About &amp; credits</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_tagline">A Quran player for phone and Wear OS: recitation ayah by ayah, Arabic first, then the translation.</string>
+    <string name="about_tagline_ios">A Quran player: recitation ayah by ayah, Arabic first, then the translation.</string>
 
     <string name="about_section_recitation">Recitation</string>
     <string name="credit_alafasy">Mishary Rashid Alafasy</string>
@@ -43,9 +44,11 @@
     <string name="credit_amiri_detail">© The Amiri Project Authors (Khaled Hosny), SIL Open Font License 1.1</string>
     <string name="credit_libraries">Open-source libraries</string>
     <string name="credit_libraries_detail">Jetpack Compose, Compose Multiplatform, AndroidX, Media3, Room, Hilt, Wear OS and kotlinx, under the Apache License 2.0</string>
+    <string name="credit_libraries_detail_ios">Compose Multiplatform, Room and kotlinx, under the Apache License 2.0</string>
 
     <string name="about_section_privacy">Privacy</string>
     <string name="about_privacy">Qira'at collects no personal data: no account, no analytics, no ads. Your settings and listening progress stay on your device and in your own Android backup; the phone and your watch share them over Google Play services. Audio streams and downloads come straight from the hosts above, which see your IP address as any website does.</string>
+    <string name="about_privacy_ios">Qira'at collects no personal data: no account, no analytics, no ads. Your settings and listening progress stay on your device. Audio streams and downloads come straight from the hosts above, which see your IP address as any website does.</string>
     <string name="credit_fraunces">Fraunces and Manrope</string>
     <string name="credit_fraunces_detail">© The Fraunces Project Authors and © The Manrope Project Authors, SIL Open Font License 1.1</string>
     <string name="about_back">Back</string>

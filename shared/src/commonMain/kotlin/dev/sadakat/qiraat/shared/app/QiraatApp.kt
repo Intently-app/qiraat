@@ -88,8 +88,10 @@ private fun AppNavigation(graph: QiraatGraph, platform: QiraatPlatform, modifier
                 popEnterTransition = { slideInVertically { it } },
                 popExitTransition = { slideOutVertically { it } },
             ) { PlayerDestination(playerViewModel, navigation) }
-            composable<ProgressRoute> { ProgressDestination(graph, navigation) }
-            composable<AboutRoute> { AboutScreen(platform.versionName, onBack = navigation.back) }
+            composable<ProgressRoute> { ProgressDestination(graph, platform, navigation) }
+            composable<AboutRoute> {
+                AboutScreen(platform.versionName, onBack = navigation.back, hasWatchApp = platform.hasWatchApp)
+            }
             composable<SavedRoute> { SavedDestination(graph, navigation) }
         }
         PlaybackErrors(playerViewModel)
