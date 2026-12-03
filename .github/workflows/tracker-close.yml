@@ -5,10 +5,11 @@ name: Tracker
 #   Part of / Refs Intently-app/tracker#n             -> the issue gets a comment, and stays open
 # GitHub only closes linked issues in the same repo, so this is what connects qiraat to the tracker.
 #
-# pull_request_target so the Intently bot secret is available for Dependabot PRs too. The PR's code is
-# never checked out; its body is only read as text from an environment variable.
+# Plain pull_request (GitHub restricts pull_request_target on public repos). The bot key comes from the
+# repo's Actions secrets, or Dependabot's secrets for Dependabot PRs. The PR's code is never checked out;
+# its body is only read as text from an environment variable.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
