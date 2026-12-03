@@ -273,3 +273,10 @@ Dependencies point inward: `:app` and `:wear` → `:core:data` → `:core:domain
 | `scripts/build_logo.py` | Draw the logo into the launcher, Wear and notification icons and the Play Store graphics |
 | `scripts/test_build_logo.py` | Unit tests for the logo's geometry (inside the safe circle) and drawables |
 | `scripts/install-git-hooks.sh` | Point git at `scripts/git-hooks/` (spotless + detekt before each commit) |
+
+## Contributing
+
+Tasks and bugs live in the tracker, [Intently-app/tracker](https://github.com/Intently-app/tracker/issues)
+(label `project:qiraat`, [board](https://github.com/users/Fa-d/projects/7)). Every change reaches `main` through
+a pull request that names its tracker issue. With the label `auto:merge`, it merges itself once `quality`, `ios`
+and `pr-check` pass. See [CONTRIBUTING.md](CONTRIBUTING.md); AI agents follow [AGENTS.md](AGENTS.md).
