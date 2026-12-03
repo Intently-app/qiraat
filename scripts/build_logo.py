@@ -13,6 +13,7 @@ One geometry, in the adaptive icon's 108-unit grid, feeds every output:
   docs/store/logo.svg                                        master vector
   docs/store/icon-512.png                                    Play icon (full bleed; Play rounds it)
   docs/store/feature-graphic-1024x500.png                    Play feature graphic
+  iosApp/Qiraat/Assets.xcassets/AppIcon.appiconset/          iOS app icon, 1024 opaque (iOS rounds it)
 
 Everything the launcher shows stays inside the adaptive icon's 66-unit safe circle, so circle,
 squircle and the watch's round mask never clip it. The PNGs are screenshots of generated HTML taken
@@ -344,12 +345,25 @@ def font_face():
     return f"@font-face{{font-family:Amiri;src:url('{FONT.as_uri()}')}}"
 
 
-def icon_html():
-    # Play icons are full bleed; Play applies the rounded mask. The mark takes about two thirds.
+def icon_html(size=512):
+    # Play and iOS icons are full bleed; the store and the system apply the rounded mask. The mark
+    # takes about two thirds.
     return (
         "<html><body style='margin:0'>"
-        + logo_svg(size=512, crop=12)
+        + logo_svg(size=size, crop=12)
         + "</body></html>"
+    )
+
+
+IOS_ICON_DIR = "iosApp/Qiraat/Assets.xcassets/AppIcon.appiconset"
+
+
+def ios_icon_contents_json():
+    """One 1024 image for every size (Xcode 14+ single-size app icon)."""
+    return (
+        '{\n  "images" : [\n    {\n      "filename" : "icon-1024.png",\n      "idiom" : "universal",\n'
+        '      "platform" : "ios",\n      "size" : "1024x1024"\n    }\n  ],\n'
+        '  "info" : {\n    "author" : "xcode",\n    "version" : 1\n  }\n}\n'
     )
 
 
@@ -446,6 +460,19 @@ def main():
 
     screenshot(args.chrome, icon_html(), str(REPO / "docs/store/icon-512.png"), 512, 512)
     print("wrote docs/store/icon-512.png")
+    # The App Store refuses icons with an alpha channel: render on the opaque green, then drop alpha.
+    ios_icon = REPO / IOS_ICON_DIR / "icon-1024.png"
+    ios_icon.parent.mkdir(parents=True, exist_ok=True)
+    screenshot(args.chrome, icon_html(size=1024), str(ios_icon), 1024, 1024)
+    subprocess.run(["sips", "-s", "format", "jpeg", str(ios_icon), "--out", str(ios_icon) + ".jpg"],
+                   check=True, capture_output=True)
+    subprocess.run(["sips", "-s", "format", "png", str(ios_icon) + ".jpg", "--out", str(ios_icon)],
+                   check=True, capture_output=True)
+    os.unlink(str(ios_icon) + ".jpg")
+    print("wrote", ios_icon.relative_to(REPO))
+    write(f"{IOS_ICON_DIR}/Contents.json", ios_icon_contents_json())
+    write("iosApp/Qiraat/Assets.xcassets/Contents.json",
+          '{\n  "info" : {\n    "author" : "xcode",\n    "version" : 1\n  }\n}\n')
     screenshot(args.chrome, feature_html(), str(REPO / "docs/store/feature-graphic-1024x500.png"), 1024, 500)
     print("wrote docs/store/feature-graphic-1024x500.png")
     if args.preview:
