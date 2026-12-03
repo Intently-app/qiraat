@@ -155,7 +155,7 @@ fun ToggleRow(
 @Composable
 private fun Switch(checked: Boolean, modifier: Modifier = Modifier) {
     val colors = Celestial.colors
-    val track by animateColorAsState(if (checked) colors.accent else colors.inkFaint.copy(alpha = 0.35f))
+    val track by animateColorAsState(if (checked) colors.accent else colors.track)
     val knob by animateDpAsState(if (checked) 22.dp else 2.dp)
     Box(
         modifier

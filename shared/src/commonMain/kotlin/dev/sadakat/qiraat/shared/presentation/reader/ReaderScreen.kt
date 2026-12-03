@@ -375,7 +375,7 @@ private fun AyahItem(
     val colors = Celestial.colors
     val surahPlaying = state.playingAyah != null
     val reciting = ayah.number == state.playingAyah
-    val alpha by animateFloatAsState(if (!surahPlaying || reciting) 1f else FADED_ALPHA, motionSpec())
+    val alpha by animateFloatAsState(if (!surahPlaying || reciting) 1f else colors.fadedAlpha, motionSpec())
     val scale by animateFloatAsState(if (surahPlaying && !reciting) FADED_SCALE else 1f, motionSpec())
     val glow by animateFloatAsState(if (reciting) 1f else 0f, motionSpec())
     val number = stringResource(Res.string.ayah_cd_number, ayah.number)
@@ -390,7 +390,7 @@ private fun AyahItem(
             }
             .padding(horizontal = Celestial.spacing.md, vertical = Celestial.spacing.xs)
             .clip(RoundedCornerShape(Celestial.shapes.card))
-            .background(colors.accentSoft.copy(alpha = colors.accentSoft.alpha * glow))
+            .background(colors.focus.copy(alpha = colors.focus.alpha * glow))
             .combinedClickable(onClick = onPlay, onLongClick = { actions.onShowAyahActions(ayah.number) })
             .semantics {
                 contentDescription = number
@@ -461,7 +461,6 @@ private fun ayahTranslation(ayah: Ayah, state: SurahReaderUiState): String? {
         ?: ayah.english.takeIf { state.mode == RecitationMode.ARABIC_ONLY }
 }
 
-private const val FADED_ALPHA = 0.36f
 private const val FADED_SCALE = 0.97f
 
 /** The way back to the reciting ayah, shown while it is off screen and the list isn't following it. */

@@ -132,6 +132,20 @@ class ReaderAndPlayerScreenshotTest {
         )
     }
 
+    @Test
+    fun lyricsDawn() = phoneSnapshot("reader_lyrics_dawn", night = false, reduceMotion = true) {
+        ReaderScreen(reading.copy(playingAyah = 2), WordPointer.Reciting(4), ReaderActions(), bottomPadding = BAR)
+    }
+
+    @Test
+    fun wordByWordDawn() = phoneSnapshot("reader_word_by_word_dawn", night = false, reduceMotion = true) {
+        ReaderScreen(
+            reading.copy(playingAyah = 2, wordMeanings = mapOf(2 to meanings2)),
+            WordPointer.Reciting(2),
+            ReaderActions(),
+        )
+    }
+
     private val playing = PlayerUiState(
         nowPlaying = NowPlaying(
             18,

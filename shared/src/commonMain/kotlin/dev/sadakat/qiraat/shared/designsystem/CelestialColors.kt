@@ -7,17 +7,28 @@ import dev.sadakat.qiraat.shared.designsystem.arches.ArchesColors
 /**
  * The sky behind everything: a gradient from [top] to [bottom], [nebula] clouds, the arches' [glow]
  * low in the frame, and [star] dust. Alphas are part of the tokens: they set how strongly each
- * layer shows.
+ * layer shows. [additive] lights the layers onto the sky (night: they glow); otherwise they are mixed
+ * into it (dawn), because adding light to a pale sky only pushes it toward white.
  */
 @Immutable
-data class SkyColors(val top: Color, val bottom: Color, val nebula: Color, val glow: Color, val star: Color)
+data class SkyColors(
+    val top: Color,
+    val bottom: Color,
+    val nebula: Color,
+    val glow: Color,
+    val star: Color,
+    val additive: Boolean,
+)
 
 /**
  * Celestial's colours. Night (dark) is indigo to deep green lit by mushaf gold; dawn (light) is the
- * same sky at first light: pale gold over warm paper, with gold dust for stars.
+ * same sky at first light: warm parchment, with bright paper cards that lift off it on a soft shadow.
  *
- * Content sits on [glass] cards edged with [glassEdge]; [ink] and [inkMuted] are text on them and
- * on the sky; [accent] is gold, for what is active, and [onAccent] is text on it.
+ * Content sits on [glass] cards edged with [glassEdge] and lifted by [cardShadow]; [ink] and
+ * [inkMuted] are text on them and on the sky; [accent] is gold, for what is active, and [onAccent]
+ * is text on it. [track] is the unfilled part of sliders and rings, and dividers. [arabicUpcoming] is
+ * the Arabic not yet recited. [focus] is behind the ayah being recited, and [fadedAlpha] is how far
+ * the other ayahs fade while it plays.
  */
 @Immutable
 data class CelestialColors(
@@ -40,6 +51,11 @@ data class CelestialColors(
     val chrome: Color,
     val scrim: Color,
     val arabic: Color,
+    val arabicUpcoming: Color,
+    val track: Color,
+    val cardShadow: Color,
+    val focus: Color,
+    val fadedAlpha: Float,
 )
 
 /** The colour sets. */
@@ -47,9 +63,11 @@ object CelestialPalette {
 
     private val Gold = Color(0xFFE3BC6A)
     private val GoldBright = Color(0xFFF2D08A)
-    private val GoldDeep = Color(0xFF8C5E12)
     private val Paper = Color(0xFFF4ECDD)
     private val Ink = Color(0xFF1D1A16)
+    private val NightArabic = Color(0xFFF7EEDB)
+    private val NightInkFaint = Color(0xFF8A8577)
+    private val DawnArabic = Color(0xFF1B1712)
 
     val night = CelestialColors(
         isNight = true,
@@ -59,6 +77,7 @@ object CelestialPalette {
             nebula = Color(0x405B6BE0),
             glow = Color(0x40E8B860),
             star = Color(0xFFFFF4DC),
+            additive = true,
         ),
         arches = ArchesColors(
             line = GoldBright,
@@ -70,7 +89,7 @@ object CelestialPalette {
         ),
         ink = Paper,
         inkMuted = Color(0xFFBDB6A8),
-        inkFaint = Color(0xFF8A8577),
+        inkFaint = NightInkFaint,
         accent = Gold,
         accentBright = GoldBright,
         accentSoft = Color(0x33E3BC6A),
@@ -81,39 +100,50 @@ object CelestialPalette {
         glassHighlight = Color(0x4DF2D08A),
         chrome = Color(0xF0121A33),
         scrim = Color(0xB3050816),
-        arabic = Color(0xFFF7EEDB),
+        arabic = NightArabic,
+        arabicUpcoming = NightArabic.copy(alpha = 0.42f),
+        track = NightInkFaint.copy(alpha = 0.3f),
+        cardShadow = Color.Transparent,
+        focus = Color(0x33E3BC6A),
+        fadedAlpha = 0.36f,
     )
 
     val dawn = CelestialColors(
         isNight = false,
         sky = SkyColors(
-            top = Color(0xFFF6E2BD),
-            bottom = Color(0xFFF6F0E6),
-            nebula = Color(0x40E9B98A),
-            glow = Color(0x80F3C27A),
-            star = Color(0x99B8862F),
+            top = Color(0xFFEADCC2),
+            bottom = Color(0xFFF1E8D8),
+            nebula = Color(0x33C9A46E),
+            glow = Color(0x40E6B867),
+            star = Color(0x80A8762A),
+            additive = false,
         ),
         arches = ArchesColors(
-            line = Color(0xFFC48A2C),
-            ripple = Color(0xFFDDB97E),
+            line = Color(0xFFA87422),
+            ripple = Color(0xFFCFAE78),
             core = Color(0xFFFFD27A),
             glow = Color(0xFFF2B65C),
-            spark = Color(0xFFE39A2E),
+            spark = Color(0xFFD08A22),
             additive = false,
         ),
         ink = Ink,
-        inkMuted = Color(0xFF5B5347),
-        inkFaint = Color(0xFF8A8172),
-        accent = GoldDeep,
-        accentBright = Color(0xFFB8862F),
-        accentSoft = Color(0x268C5E12),
+        inkMuted = Color(0xFF4A4236),
+        inkFaint = Color(0xFF655C4D),
+        accent = Color(0xFF7A500C),
+        accentBright = Color(0xFFA87422),
+        accentSoft = Color(0x297A500C),
         onAccent = Color(0xFFFFF8EC),
-        glass = Color(0x8CFFFFFF),
-        glassStrong = Color(0xCCFFFFFF),
-        glassEdge = Color(0x40B8862F),
-        glassHighlight = Color(0x99FFFFFF),
-        chrome = Color(0xF5FFFAF1),
-        scrim = Color(0x80F6F0E6),
-        arabic = Color(0xFF1B1712),
+        glass = Color(0xFFFFFBF3),
+        glassStrong = Color(0xFFFFFBF3),
+        glassEdge = Color(0xFFD9C49C),
+        glassHighlight = Color(0xFFFFFFFF),
+        chrome = Color(0xFAFFFBF3),
+        scrim = Color(0x80F1E8D8),
+        arabic = DawnArabic,
+        arabicUpcoming = DawnArabic.copy(alpha = 0.6f),
+        track = Color(0xFFD8CBB2),
+        cardShadow = Color(0x33704A10),
+        focus = Color(0xCCFFFBF3),
+        fadedAlpha = 0.55f,
     )
 }

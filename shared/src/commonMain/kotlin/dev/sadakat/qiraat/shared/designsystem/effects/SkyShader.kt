@@ -5,6 +5,9 @@ package dev.sadakat.qiraat.shared.designsystem.effects
  * low in the frame, and three planes of twinkling star dust that move against each other as the
  * page scrolls (the far plane barely, the near one most), which is what reads as depth.
  *
+ * `additive` is 1 to light the layers onto the sky (a dark sky glows) and 0 to mix them into it (a
+ * pale sky keeps its tone instead of washing out to white).
+ *
  * Written in the subset of SkSL that AGSL (Android 13+) and Skia (iOS, desktop) both accept: float
  * literals everywhere, constant loop bounds, no arrays.
  */
@@ -19,6 +22,13 @@ uniform float4 nebula;
 uniform float4 glow;
 uniform float4 star;
 uniform float2 glowCenter;
+uniform float additive;
+
+float3 layer(float3 base, float4 c, float k) {
+    float3 added = base + c.rgb * c.a * k;
+    float3 mixed = mix(base, c.rgb, clamp(c.a * k, 0.0, 1.0));
+    return mix(mixed, added, additive);
+}
 
 float hash(float2 p) {
     p = fract(p * float2(123.34, 456.21));
@@ -71,17 +81,17 @@ half4 main(float2 fragCoord) {
     float2 drift = float2(time * 0.006, -scroll * 0.00008);
     float cloud = fbm(uv * 2.2 + drift);
     float wisps = smoothstep(0.45, 0.85, cloud) * (0.55 + 0.45 * fbm(uv * 5.0 - drift * 2.0));
-    color += nebula.rgb * nebula.a * wisps;
+    color = layer(color, nebula, wisps);
 
     float2 toGlow = (fragCoord - glowCenter) / resolution.y;
     float warm = exp(-dot(toGlow, toGlow) * 16.0);
-    color += glow.rgb * glow.a * warm;
+    color = layer(color, glow, warm);
 
     float s = 0.0;
     s += stars(uv + float2(0.0, scroll * 0.00004), 34.0, 1.0) * 0.55;
     s += stars(uv + float2(0.0, scroll * 0.00012), 22.0, 2.0) * 0.8;
     s += stars(uv + float2(0.0, scroll * 0.00030), 13.0, 3.0);
-    color += star.rgb * star.a * s * starAmount;
+    color = layer(color, star, s * starAmount);
 
     return half4(half3(color), 1.0);
 }

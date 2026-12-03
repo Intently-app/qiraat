@@ -92,7 +92,7 @@ fun ProgressLine(fraction: Float, modifier: Modifier = Modifier) {
     Box(
         modifier.drawBehind {
             val radius = CornerRadius(size.height / 2f)
-            drawRoundRect(colors.inkFaint.copy(alpha = 0.25f), cornerRadius = radius)
+            drawRoundRect(colors.track, cornerRadius = radius)
             drawRoundRect(
                 Brush.horizontalGradient(listOf(colors.accent, colors.accentBright)),
                 size = size.copy(width = size.width * fraction.coerceIn(0f, 1f)),

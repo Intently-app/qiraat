@@ -101,7 +101,7 @@ fun TimeBar(
                     val track = 4.dp.toPx()
                     val y = size.height / 2f - track / 2f
                     val radius = CornerRadius(track / 2f)
-                    drawRoundRect(colors.inkFaint.copy(alpha = 0.3f), Offset(0f, y), Size(size.width, track), radius)
+                    drawRoundRect(colors.track, Offset(0f, y), Size(size.width, track), radius)
                     val filled = size.width * fraction.coerceIn(0f, 1f)
                     drawRoundRect(
                         Brush.horizontalGradient(listOf(colors.accent, colors.accentBright)),

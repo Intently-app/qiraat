@@ -49,12 +49,10 @@ private fun pointerInk(): PointerInk {
     return PointerInk(
         recited = colors.arabic,
         current = colors.onAccent,
-        upcoming = colors.arabic.copy(alpha = UPCOMING_ALPHA),
+        upcoming = colors.arabicUpcoming,
         pill = colors.accent,
     )
 }
-
-private const val UPCOMING_ALPHA = 0.42f
 
 /**
  * An ayah's Arabic with the word pointer: words already recited in full ink, the word being recited
@@ -226,7 +224,7 @@ fun WordByWordText(
                                     ink.current
                                 } else {
                                     meaningInk.copy(
-                                        alpha = if (dimmed) UPCOMING_ALPHA else 1f,
+                                        alpha = if (dimmed) ink.upcoming.alpha else 1f,
                                     )
                                 },
                                 textAlign = TextAlign.Center,

@@ -304,7 +304,7 @@ private fun ProgressGlance(progress: ProgressUiState, onClick: () -> Unit, modif
                         val arc = Size(size.width - stroke, size.height - stroke)
                         val topLeft = Offset(stroke / 2, stroke / 2)
                         drawArc(
-                            colors.inkFaint.copy(alpha = 0.25f),
+                            colors.track,
                             0f,
                             360f,
                             false,

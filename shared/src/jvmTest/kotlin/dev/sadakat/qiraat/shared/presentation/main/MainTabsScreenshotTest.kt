@@ -129,6 +129,12 @@ class MainTabsScreenshotTest {
     fun you() = tabs("you_night", MainTab.YOU)
 
     @Test
+    fun quranDawn() = tabs("quran_dawn", MainTab.QURAN, night = false)
+
+    @Test
+    fun youDawn() = tabs("you_dawn", MainTab.YOU, night = false)
+
+    @Test
     fun aFreshHomeOffersAlFatiha() = phoneSnapshot("tabs_home_fresh", night = true) {
         MainTabs(MainTab.HOME, onSelect = {}, player = null, playerActions = playerActions) { _, padding ->
             HomeTab(

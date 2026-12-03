@@ -393,7 +393,7 @@ private fun AyahLines(
     Column(
         modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = if (lit) 1f else DIM_ALPHA }
+            .graphicsLayer { alpha = if (lit) 1f else colors.arabicUpcoming.alpha }
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -592,7 +592,6 @@ internal fun ReelPassage.ayahRange(): String = if (from == to) "$from" else "$fr
 private val RAIL_WIDTH = 72.dp
 private val PLAY_STATE_SIZE = 72.dp
 private const val ARCHES_ALPHA = 0.22f
-private const val DIM_ALPHA = 0.42f
 
 /** Past this much Arabic a passage reads in the smaller Quran style, so an ayah fits a small phone. */
 private const val LONG_PASSAGE_CHARS = 220
