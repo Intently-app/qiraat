@@ -18,7 +18,8 @@ hand in Play Console and App Store Connect.
 
 1. In a PR, bump the version in `gradle.properties`, then merge it:
    - `qiraat.versionCode`: +1 for every upload. Play gets `versionCode × 10` (phone) and `versionCode × 10 + 1`
-     (watch); iOS gets `versionCode` as its build number.
+     (watch); iOS gets `versionCode` as its build number. `1` (Play 10 and 11) was uploaded by hand, so the
+     first CI release is `2` or higher.
    - `qiraat.versionName`: the version people see, e.g. `1.0.1`. It is iOS's `CFBundleShortVersionString` too.
 2. Once CI on `main` is green, tag that commit and push the tag:
    ```bash
@@ -42,12 +43,17 @@ the release workflow can read them. Restrict the environment's deployment tags t
 | `QIRAAT_UPLOAD_STORE_PASSWORD` | keystore password |
 | `QIRAAT_UPLOAD_KEY_ALIAS` | key alias (e.g. `upload`) |
 | `QIRAAT_UPLOAD_KEY_PASSWORD` | key password |
-| `PLAY_SERVICE_ACCOUNT_JSON` | the JSON key of a Google Cloud service account invited in Play Console (Users and permissions) with *Release apps to testing tracks* on Qira'at. Add *Release to production* only if you want CI to promote later. |
+| `PLAY_SERVICE_ACCOUNT_JSON` | a JSON key of `qiraat-release@think-fast-62678.iam.gserviceaccount.com` (Google Cloud project *Think Fast* → IAM → Service accounts → Keys → Add key → JSON). |
 
-Play needs the first bundle uploaded by hand in Play Console before the API accepts uploads. While the app
-has never been published, Play only accepts draft releases: set the repository variable
-`PLAY_RELEASE_STATUS` to `draft` until the first release is live, then delete it. The watch bundle needs the
-Wear OS form factor added under Release → Advanced settings → Form factors.
+`qiraat-release` exists only for this workflow: it has no Google Cloud roles, and in Play Console (developer
+account *Intentment*, Users and permissions) it can only *release to testing tracks* of Qira'at
+(`dev.sadakat.qandeel`), so a leaked key cannot touch the other apps or production. It is separate from
+Respite's `respite-release` on purpose. Rotate it by adding a new key, updating the secret, then deleting the
+old key.
+
+The app already has releases on Play's testing tracks (phone 10 and watch 11 on internal and closed testing,
+with the Wear OS form factor), so CI uploads are accepted as *completed* releases. `PLAY_RELEASE_STATUS`
+(repository variable) can be set to `draft` to make CI only stage releases for review in Play Console.
 
 ### iOS
 
