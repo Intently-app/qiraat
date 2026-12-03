@@ -1,46 +1,50 @@
 # Architecture
 
-Qandeel is a Quran player for phone and Wear OS, built as clean architecture with ports and adapters.
-The domain is a pure Kotlin island; everything Android (ExoPlayer, DataStore, assets, the Wearable
-data layer) lives in adapters behind interfaces. Both apps (`:app`, `:wear`) are thin presentation
-layers over the same core.
+Qira'at is a Quran player for phone and Wear OS, built as clean architecture with ports and adapters.
+The domain is a pure Kotlin island; everything platform (ExoPlayer, DataStore, assets, the Wearable
+data layer; AVPlayer, URLSession and the iOS paths on the other side) lives in adapters behind
+interfaces. The phone's UI is written once, for Android and iOS, in `:shared` (Compose
+Multiplatform); `:app` is the Android shell that hosts it, and `iosApp/` is the iOS shell — a small
+Xcode project whose run-script phase links the `Shared` framework and copies the same `quran/`
+assets into the bundle. The watch
+(`:wear`) has its own UI. Both sit on the same core.
 
 ## Modules
 
 ```mermaid
 flowchart TD
-    app[":app — phone UI (Compose, Material 3)"]
+    app[":app — Android shell: MainActivity, playback service, Hilt graph, watch link"]
+    shared[":shared — the phone UI: Celestial design system, screens, ViewModels (Compose Multiplatform: Android, iOS, JVM for tests)"]
     wear[":wear — watch UI + tile (Compose for Wear OS, Material 3)"]
-    ds[":core:designsystem — design tokens and looks (Compose UI only)"]
-    ui[":core:ui — phone UI kit: Material mapping, glass, containers"]
-    data[":core:data — adapters (Android library)"]
-    domain[":core:domain — models, pure logic, ports (pure Kotlin/JVM)"]
+    ds[":core:designsystem — the watch's design tokens (Compose UI only)"]
+    data[":core:data — adapters (Kotlin Multiplatform: common, Android, iOS)"]
+    domain[":core:domain — models, pure logic, ports (Kotlin Multiplatform: JVM, iOS)"]
     testing[":core:testing — fakes + sample data (test only)"]
     arch[":architecture-test — Konsist rules (test only)"]
 
+    app --> shared
     app --> data
     app --> domain
-    app --> ui
-    ui --> ds
+    shared --> domain
     wear --> data
     wear --> domain
     wear --> ds
     data --> domain
     testing --> domain
     arch -.->|scans sources of| app
-    arch -.->|scans sources of| ui
+    arch -.->|scans sources of| shared
     arch -.->|scans sources of| wear
     arch -.->|scans sources of| data
     arch -.->|scans sources of| domain
 ```
 
 Dependency rule: **inward only**. `:core:domain` imports nothing from Android or the outer layers
-(enforced by `DomainIsolationTest`); presentation code (`..presentation..`) imports domain ports
-only, never `dev.sadakat.qandeel.core.data` (enforced by `PresentationIsolationTest`). Both tests are
-Konsist rules in `:architecture-test`. `:core:designsystem` depends on nothing of ours and on no
-Material library (`DesignSystemArchitectureTest`), so both apps can share it. The phone's screens
-build their containers from `:core:ui` only (`KitUsageTest`), which is what makes a look a set of
-tokens rather than code in every screen.
+(enforced by `DomainIsolationTest`); presentation code (`..presentation..`, in `:shared` and
+`:wear`) imports domain ports only, never `dev.sadakat.qiraat.core.data` or Media3 (enforced by
+`PresentationIsolationTest`). Both tests are Konsist rules in `:architecture-test`. `:shared`
+depends on `:core:domain` alone, so it compiles for iOS; `:app` hands it the Android adapters
+through `QiraatGraph` (see [The phone UI](#the-phone-ui-shared)). `:core:designsystem` depends on
+nothing of ours and on no Material library (`DesignSystemArchitectureTest`).
 
 ## The domain (`:core:domain`)
 
@@ -60,8 +64,9 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
 - `RecitationMode` — what plays for each ayah, in order: `ARABIC_ONLY`, `ARABIC_ENGLISH` or
   `ARABIC_BANGLA`.
 - `ReadingPrefs` — the reading settings: `ArabicTextSize` (a scale factor), show translation,
-  follow along, `WordByWord` (the language of each word's meaning, or off), `ThemeMode`, wallpaper
-  colors.
+  follow along, `WordByWord` (the language of each word's meaning, or off), `ThemeMode` and reduce
+  motion. The old style (`UiStyle`) and wallpaper-color (`dynamicColor`) fields are still stored,
+  but no UI reads them.
 - `AyahRefParser` — reads a typed reference ("2:255", "2.255", "২:২৫৫", "٢:٢٥٥") into an `AyahRef`
   when that ayah exists; search uses it to jump.
 - `ArabicWords` — an ayah's words as the word pointer moves over them: whitespace tokens, where a
@@ -106,14 +111,27 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
 | Port | Package | What it gives |
 | --- | --- | --- |
 | `QuranText` | `repository/` | All surahs and every surah's ayahs (offline, from assets) |
-| `QuranSettings` | `repository/` | `Flow<RecitationMode>`, `Flow<LastPosition?>`, `Flow<ReadingPrefs>` and `Flow<PlaybackSpeed>`, persisted |
+| `QuranSettings` | `repository/` | `Flow<RecitationMode>`, `Flow<BanglaVoice>`, `Flow<LastPosition?>`, `Flow<ReadingPrefs>`, `Flow<PlaybackSpeed>` and `Flow<Boolean>` onboarding done (an update from a version without onboarding counts as done), persisted; Reels' `ReelQueue` (the shuffled round and position) and `ReelsPrefs` (loop, the swipe hint) |
 | `SurahDownloads` | `repository/` | `StateFlow<Map<Int, Map<Track, SurahDownloadState>>>` (surah number → track → state), `download(surah, tracks)`, `remove(surah, tracks)` |
-| `QuranPlayer` | `player/` | `StateFlow<NowPlaying?>` (with speed and repeat), `StateFlow<String?>` error, `StateFlow<SleepTimerStatus>`, `Flow<PlaybackProgress>` (ticks while playing) and `Flow<WordPointer>` (once per word); `play`, `togglePlayPause`, `nextAyah`, `previousAyah`, `seekTo(surahPositionMs)`, `stop`, `restoreLast`, `setRepeat`, `setSpeed`, `setSleepTimer` |
+| `QuranPlayer` | `player/` | `StateFlow<NowPlaying?>` (with speed and repeat), `StateFlow<String?>` error, `StateFlow<SleepTimerStatus>`, `Flow<PlaybackProgress>` (ticks while playing) and `Flow<WordPointer>` (once per word); `play`, `togglePlayPause`, `nextAyah`, `previousAyah`, `seekTo(surahPositionMs)`, `stop`, `restoreLast`, `setRepeat`, `setSpeed`, `setSleepTimer`; `playPassage(surah, from, to, mode, remember, loop)` plays a passage alone, once (then `NowPlaying.ended`), without moving the saved position unless asked |
 | `AudioTimings` | `repository/` | Each surah's `WordTimings` by ayah (ayah 0 = the basmala, recited from 1:1's file) and every audio file's length |
 | `WordMeanings` | `repository/` | Each surah's word meanings by ayah in English or Bangla, one per `ArabicWords` word (ayah 0 = the basmala, 1:1's) |
 | `ListeningHistory` | `repository/` | `Flow<ListeningCounts>` (heard counts per ayah, last heard and time per surah, over all devices), `recordHeard`, `addListeningTime`, `localSnapshot`/`importSnapshot` (device sync) and `reset` |
+| `SavedPassages` | `repository/` | `Flow<List<SavedPassage>>` (the passages saved from Reels, newest first), `save(passage, atMs)`, `remove(passage)` |
+| `WatchConnection` | `repository/` | `isWatchReachable`, `sendDownload(surah, tracks)` to every reachable watch (an iPhone has none) |
 
 ## The adapters (`:core:data`)
+
+The parsers, the Quran text/timings/meanings readers, the Room history and the DataStore settings
+are commonMain, over the [QuranAssets] abstraction; the Android players and the watch link live in
+androidMain, and the iOS adapters (AVPlayer, URLSession, the iOS paths) in iosMain. The table
+below names the Android adapter of each port; on iOS: `IosQuranAssets` (the same `quran/…` folder
+the Xcode build copies into the bundle), `settings/IosSettings` and `listening/IosListening`
+(the same `quran_settings` DataStore file and `quran.db`, under Application Support, with the
+bundled SQLite driver), `audio/UrlSessionSurahDownloads` (a background `NSURLSession`, one task
+per verse file under Application Support, excluded from backup) and `player/AvQuranPlayer`
+(one `AVPlayer` walking the same `QueuePlan`, with `MPRemoteCommandCenter`/Now Playing over it).
+An iPhone has no watch, so `IosQiraatGraph` wires a `WatchConnection` that is never reachable.
 
 | Port | Adapter | How |
 | --- | --- | --- |
@@ -123,7 +141,8 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
 | `QuranPlayer` | `player/ExoQuranPlayer` | The app-wide `ExoPlayer` |
 | `AudioTimings` | `audio/AssetAudioTimings` | Reads `assets/quran/timing/ar.alafasy/001..114.json` and `assets/quran/audio/durations.json` (generated by `scripts/build_audio_timing.py`), parsed by `AudioTimingParser`; keeps a few surahs' timings in memory |
 | `WordMeanings` | `text/AssetWordMeanings` | Reads `assets/quran/words/{en,bn}/001..114.json` (generated by `scripts/build_word_meanings.py` from Quran.com), parsed by `WordMeaningsParser`; keeps a few surahs' meanings in memory. The watch APK leaves these assets out |
-| `ListeningHistory` | `listening/RoomListeningHistory` | Room `QuranDatabase` (`quran.db`, version 1, schema exported to `core/data/schemas/`): `ayah_listens` and `surah_listening` rows per **source** (`local`, or `watch:<node>` for what a watch sent), summed for the counts; a reset clears every source and remembers when, so a snapshot counted before it is ignored |
+| `ListeningHistory` | `listening/RoomListeningHistory` | Room `QuranDatabase` (`quran.db`, version 2, schemas exported to `core/data/schemas/`): `ayah_listens` and `surah_listening` rows per **source** (`local`, or `watch:<node>` for what a watch sent), summed for the counts; a reset clears every source and remembers when, so a snapshot counted before it is ignored |
+| `SavedPassages` | `listening/RoomSavedPassages` | The same `quran.db` (one instance per process, shared with the history): `saved_passages` rows (surah, first and last ayah, when), added in version 2 by Room's `AutoMigration` from 1 |
 
 Supporting pieces: `audio/QuranCache` (the shared cache + download manager), `audio/QuranDownloadService`
 (foreground service for downloads, with `DownloadNotifications` and `SurahFinishes`),
@@ -247,90 +266,142 @@ single track (only the Arabic, or only the translation), and shuffle means nothi
 `MediaSession` built in `di/MediaModule.kt`; the watch's `service/QuranPlaybackService` builds the
 same kind of session over its own player instance.
 
-## Design system (`:core:designsystem`)
+## The phone UI (`:shared`)
 
-Design tokens in three layers, shared by the phone (Material 3) and the watch (Wear Material 3):
+`:shared` is Kotlin Multiplatform with Compose Multiplatform, package `dev.sadakat.qiraat.shared`.
+Its targets are `android`, `jvm` (tests only) and `iosArm64`/`iosSimulatorArm64` (the framework
+`Shared`). It uses Compose foundation and no Material library: every control comes from the
+Celestial kit (below). Code that talks to Skia directly lives once in `skikoMain` (iOS and the JVM).
 
-1. **Reference tokens** — `ref/QandeelPalettes`: six tonal palettes generated in the HCT color space
+**Wiring** (`app/`):
+
+- `QiraatGraph` — the domain ports the ViewModels are built from (`QuranText`, `QuranSettings`,
+  `SurahDownloads`, `QuranPlayer`, `ListeningHistory`, `AudioTimings`, `WordMeanings`,
+  `WatchConnection`) and the clock. On Android a Hilt `@Singleton` implements it
+  (`AndroidQiraatGraph` in `:app`); on iOS `IosQiraatGraph` does, a plain Kotlin object in
+  `:shared`'s iosMain. No DI library crosses platforms.
+- `QiraatPlatform` — what only the platform can do: the version name, the share sheet, asking to
+  show notifications. `MainActivity` implements it.
+- `ViewModels.kt` — each ViewModel built from the graph with a `viewModel { }` factory, scoped to
+  the destination that asks for it. The ViewModels are plain classes that take ports.
+- `QiraatApp` — the root. Until the settings are read nothing is drawn, so the first frame has
+  the right sky. A new install gets onboarding (`QuranSettings.onboardingDone`); after it, the
+  `CelestialTheme` the settings choose (night or dawn, reduce motion, the Arabic size) around a
+  `NavHost` (navigation-compose for Compose Multiplatform). Routes are `@Serializable`
+  (`Routes.kt`: `TabsRoute`, `ReaderRoute(surah, ayah)`, `PlayerRoute`, `ProgressRoute`,
+  `AboutRoute`), and `Navigation.kt` binds each to its ViewModels and actions. One
+  `PlayerViewModel` serves the mini player, the full player and the playback-error toast;
+  `MiniPlayerMapping` turns its state into the mini player, or nothing when nothing is queued.
+
+**Screens** (`presentation/`). Each is a stateless composable over its `UiState` and an actions
+class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
+
+- `onboarding/` — five pages over the live sky: welcome, listening (mode and Bangla voice, with a
+  sample), reading, look and motion, offline and watch. Finishing saves every choice and starts the
+  starter downloads; skip keeps the defaults. Updates from a version without onboarding skip it.
+- `main/MainTabs` — the frame: the selected tab (Home, Quran, Reels, You), and floating over it the mini
+  player (`MiniPlayerBar`, while something is queued; not over Reels, which is its own player) and the tab bar. Each tab draws its own sky
+  and gets the floating chrome's height as content padding.
+- `home/` — `HomeTab`: the voice arches over the wordmark, the continue card, the surahs heard lately and a
+  glance at the whole Quran's progress. `QuranTab`: one search for names, numbers and verse
+  references (`SurahSearch`; "2:255" offers to go straight there), then every surah, the 30 juz, or
+  the surahs on the phone. Both read `HomeViewModel`.
+- `you/` — `YouTab`: a progress card, then the settings grouped as listening (mode, Bangla voice),
+  reading (size, translation, follow along, word by word) and appearance (Theme: Auto, Light or
+  Dark; Reduce motion), then About. `SettingsViewModel` applies each change at once; a change to
+  what plays re-queues the recitation at the same ayah.
+- `reels/` — `ReelsScreen` and `ReelsViewModel`: a `VerticalPager` of short, complete passages
+  (`ReelPassages`, generated by `scripts/build_reel_passages.py`) in a shuffled round without
+  repeats (`ReelShuffle`, stored as a `ReelQueue` in the settings), a pause page every ten. A
+  passage plays only once its page has settled, through `QuranPlayer.playPassage` without being
+  remembered, so the user's place stays theirs; leaving Reels (another tab or screen, or the app in
+  the background) stops it and restores that place. When a passage ends (`NowPlaying.ended`) the
+  feed moves on after a short rest unless Loop (`ReelsPrefs`) is on. Lyrics-style text with the
+  word pointer on the reciting ayah, and an action column: save (`SavedPassages`), read in context,
+  share as a picture (`ShareCard`, drawn off screen into a 1080 × 1920 PNG and handed to
+  `QiraatPlatform.shareImage`), and listen to the whole surah. `SavedScreen` lists what was saved.
+- `progress/` (`ProgressScreen`, `ProgressViewModel`), `reels/SavedScreen` and `about/` open over the tabs.
+- `reader/` — `ReaderScreen` and `SurahReaderViewModel`. Reading, it is a column of ayahs on the
+  sky, each with its meaning; tap one to play from it, long-press for `AyahActionsSheet` (play from
+  it, repeat it, copy or share it with `AyahShareText`, and its words with their meanings). While
+  its surah plays the reader turns to **lyrics mode**: the reciting ayah glides onto a line in the
+  upper third, lit, with the gold word pointer, and the others fade back (`FollowAlong`: a drag
+  pauses following, a chip jumps back). The header's offline button downloads, retries or removes
+  the surah (removing asks first); the "Aa" sheet sets size, translation and word by word; the
+  overflow sends the surah to the watch. With word by word on, tapping a word plays from it.
+- `player/` — `PlayerScreen`, full-screen and centred on the ayah: the Arabic large with the word
+  pointer, the meaning of the word being recited, and the translation; behind them the voice arches
+  as a soft glow that ripples with each recited word. Below: `TimeBar` (the whole surah; drag or tap to
+  move, and it names the ayah under the thumb), the transport, and pills for the recitation,
+  repeat, speed and sleep that open their sheets (`PlayerSheets`). `PlayerViewModel` restores the
+  last position, paused, so the mini player is back after a restart.
+- `components/` — `RecitedArabicText` draws the word pointer (the recited word on a pill drawn
+  behind the text, other words by colour, so the text never reflows) and keeps the recited line in
+  view in long ayahs; `WordByWordText` lays an ayah out word by word, each word over its meaning,
+  right to left. Also `SurahRow`, `ScreenHeader` and `CenteredMessage`.
+
+**Resources.** Strings live in `composeResources/values/strings*.xml` and are read as `Res.string`
+(package `dev.sadakat.qiraat.shared.resources`); the fonts (Amiri Quran, Fraunces, Manrope) in
+`composeResources/font/`.
+
+`:app` is the shell around it: `MainActivity` hosts `QiraatApp` and paints the window with the
+sky's top colour before the first frame; the playback service, the Hilt graph and the watch link
+stay Android code.
+
+## The Celestial design system (`:shared`, `designsystem/`)
+
+One look, no styles to choose: a night sky (indigo to deep green, lit by mushaf gold) or the same
+sky at dawn (pale gold over warm paper).
+
+- **Tokens.** `CelestialColors` (`CelestialPalette.night` and `.dawn`: the sky's `SkyColors`, glass
+  and its edge, ink, the gold accent), `CelestialType` (Fraunces for names and titles, Manrope for
+  UI), `QuranType` (Amiri Quran with tall lines for the stacked marks; RTL text direction, so
+  align Arabic right or centre, not "end"), and `CelestialSpacing` and `CelestialShapes`
+  (`CelestialScale.kt`). `CelestialTheme(night, reduceMotion, arabicScale)` provides them, read as
+  `Celestial.colors`, `.type`, `.quran`, `.spacing`, `.shapes` and `.reduceMotion`.
+- **Motion.** `Celestial.clock` (`CelestialClock`) gives the seconds since the sky started. It is
+  read only while drawing, so motion redraws without recomposing. Reduce motion stops it; tests set
+  it to draw any moment.
+- **The sky** (`effects/`). `CelestialSky` is one fragment shader (`SkyShader`): a gradient, a slow
+  nebula, the arches' glow and three planes of star dust that move apart as the page scrolls.
+  `RuntimeShader` is expect/actual: AGSL on Android 13+, SkSL through Skia on iOS and desktop.
+  Below Android 13 `drawSkyFallback` draws the gradient, glow and stars without the nebula.
+- **The voice arches** (`arches/`). `VoiceArches` draws the logo in light on a Canvas every frame
+  from `ArchesMotion(time, energy, tilt)`: a voice glowing at the foot of three pointed arches
+  (`ArchGeometry`, the same proportions as `scripts/build_logo.py`), arches rippling out from it and
+  motes climbing them. Energy rises with each recited word and brightens the ripples.
+- **The kit** (`kit/`). `GlassSurface`; `OctagramBadge` (a surah's number in the rub el hizb, its
+  outline traced as progress); `Controls` (`Glyph`, `GlyphButton`, `PlayButton`, `Eyebrow`,
+  `ProgressLine`); `FloatingBars` (`FloatingTabBar`, `FloatingPlayerBar`); `Inputs` (`SearchField`,
+  `PillTabs`); `Choices` (`PrimaryButton`, `QuietButton`, `ChoiceCard`, `ToggleRow`, `SizeSteps`,
+  `PageDots`); `CelestialIcons` (Qira'at's own line icons); `Sheet` (`CelestialSheet`, a modal glass
+  sheet built on a dialog so it behaves the same on every platform, and its `SheetAction` rows);
+  and `Toast`.
+
+## The watch's design tokens (`:core:designsystem`)
+
+An Android library (Compose UI only) that the watch uses. Design tokens in three layers:
+
+1. **Reference tokens** — `ref/QiraatPalettes`: six tonal palettes generated in the HCT color space
    from the "mushaf" seeds (deep green, sage, illumination gold, warm paper/ink neutrals, error).
    A tone means the same perceived lightness in every palette. Only theme code reads them
    (`DesignSystemArchitectureTest`), and it's the only file allowed color literals.
-2. **Semantic tokens** — `color/QandeelColors` (Material's roles plus `arabicText`, `translationText`,
+2. **Semantic tokens** — `color/QiraatColors` (Material's roles plus `arabicText`, `translationText`,
    `playingAyahHighlight`, the word pointer's `currentWordHighlight` pill and its ink, `ornament`,
-   `progressTrack`, `divider`) for light, dark ("night
-   mushaf") and the watch (OLED black); the scales `QandeelSpacing`, `QandeelRadius`, `QandeelElevation`,
-   `QandeelSizes`, `QandeelMotion`; `QandeelUiType` (serif headings) and `QandeelArabicType` (Amiri Quran, scaled by
-   the text-size setting; RTL text direction, so align Arabic right, not "end").
-3. **Component tokens** — `component/PlayerTokens`, `ReaderTokens`, `KitTokens`, `WearTokens` for
-   sizes that aren't steps of a scale.
+   `progressTrack`, `divider`), including the watch's OLED-black set (`watchQiraatColors`); the
+   scales `QiraatSpacing`, `QiraatRadius`, `QiraatElevation`, `QiraatSizes`, `QiraatMotion`;
+   `QiraatUiType` (serif headings) and `QiraatArabicType` (Amiri Quran, scaled by the text-size
+   setting; RTL text direction, so align Arabic right, not "end").
+3. **Component tokens** — `component/WearTokens` (and the older `PlayerTokens`, `ReaderTokens`,
+   `KitTokens`) for sizes that aren't steps of a scale.
 
-**Looks.** A `skin/QandeelSkin` bundles everything that makes a look: colors, the Latin type scale,
-radii, `QandeelSurfaces` (opaque paper or frosted glass: chrome/sheet/card alphas, blur radius, a light
-hairline edge, a floating inset, the backdrop wash), motion (timed curves, or Material 3 Expressive
-springs) and the number badge (`QandeelBadge`: octagram, circle or cookie, outlined or filled).
-`QandeelSkins.of(style, tone)` gives one of four styles (Mushaf, Material, Expressive, Glass) on one of
-three page tones (light, sepia, dark); Material and Expressive use Material 3's baseline palettes,
-Sepia swaps the page and ink roles for warm paper and keeps each style's accents
-(`withSepiaPage`). The palettes are generated by `scripts/build_palettes.py`. What never changes
-with the look: spacing, sizes, and the Quran's text (its font, size and ink): styles change the
-chrome, not the page.
-
-`QandeelTheme` exposes them (`QandeelTheme.colors`, `.spacing`, `.type`, `.surfaces`, `.badge`, `.arabic`,
-…) from static composition locals that `ProvideQandeelTokens(skin)` sets. Each app maps them onto its
-own MaterialTheme: the phone's `ui/theme/QandeelAppTheme` (the skin of the chosen style and tone, through
-`:core:ui`'s `QandeelMaterialTheme`; with opt-in wallpaper colors, the accents come from the wallpaper
-scheme and the extended roles are derived from them; a sepia page keeps its paper) and the watch's
-`presentation/theme/QandeelWearTheme`; the tile mirrors the watch scheme in ARGB. `ContrastTest` checks
-every drawn-on pair against WCAG (text 4.5:1, the Quran's Arabic 7:1, UI 3:1) and
-`DesignTokenUsageTest` forbids color and dp/sp literals in app and kit code. `ContrastTest` runs
-over every skin, and `GlassContrastTest` checks text on translucent chrome composited over the
-page's extremes, so glass stays readable over whatever scrolls behind it.
-
-## The UI kit (`:core:ui`)
-
-The containers the phone's screens are built from, each drawn from the current skin's tokens, so no
-component (or screen) ever asks which style is on:
-
-- `QandeelAppShell` (the app frame, with the mini player as its bottom bar) hands screens the bottom
-  bar's space as padding, and `QandeelScaffold` runs each screen's content behind its `QandeelTopBar`
-  and the mini player: lists take the padding as content padding. A padded `BringIntoViewSpec`
-  keeps the recited line clear of the bars. A `QandeelPage.READING` page (the reader) never gets the
-  glass look's backdrop wash.
-- `QandeelSurface`, `QandeelCard`, `QandeelBottomBar` (docked, or a floating pill), `QandeelSheet`,
-  `QandeelAlertDialog`, `QandeelMenu`, `QandeelSegmentedToggle` (drops its check mark when space is short and
-  becomes a radio list when labels still don't fit), `QandeelSwitchRow`, `QandeelSearchField`,
-  `QandeelFloatingChip`.
-- **Glass** (`kit/glass/`): `Glass.kt` is the only file that talks to Haze (the backdrop-blur
-  library). Chrome is frosted over the blurred page on Android 12L+; sheets and dialogs are
-  translucent panes over the system's blur-behind. `SurfaceMode` decides how glass is drawn right
-  now: `FROSTED`, `TINTED` (more opaque, where blur is unavailable) or `OPAQUE` (battery saver,
-  high-contrast text, a raised system contrast setting), updated live.
-
-## The phone UI
-
-One home screen, no tabs: the continue card (what's queued, or where listening stopped), search
-(names, numbers, verse references with a "Go to 2:255" row), and surahs or juz. Navigation is
-type-safe (`navigation/QuranDestinations`: home, reader, progress). The mini player is pinned under
-the screens while something is queued (its line reads the surah's progress at draw time); tapping
-or swiping it up opens the full player (`NowPlayingSheet` → stateless `NowPlayingContent`): the ayah
-with the word pointer, `SurahTimeBar` over the whole surah, `TransportRow` (repeat and speed at the
-sides) and `ModeAndSleepRow`. `components/RecitedArabicText` draws the pointer (the word being
-recited on a solid pill drawn behind the text, other words by color, so the text never reflows)
-and brings the recited line into view in long ayahs, in the player and in the reader. With word by
-word on, the reader lays each ayah out with `components/WordByWordText` (each word over its
-meaning, right to left, the current word and its meaning on the pill) and the player shows the
-current word's meaning under the ayah. The reader follows the reciting ayah (`FollowAlong`: a user drag pauses following; a chip jumps
-back) and shows each ayah's heard count. The Progress screen (`progress/`) summarizes what has been
-heard and lists the heard surahs; the reading settings sheet sets size, translation, follow-along,
-word by word and the page tone, and leads on to Appearance (`appearance/`): the style, picked from
-live miniatures of the app in each style (`StylePreview` renders the real theme and kit at half
-size), the page tone and wallpaper colors. Long-pressing an ayah opens its sheet
-(`AyahActionsSheet`): the ayah word by word over its meanings, then play from it, repeat it, copy
-or share it (`AyahSharing`; screen readers get the same as custom actions). With word by word on,
-tapping a word plays from that word. Failed loads offer Retry (`components/LoadError`), and
-playback errors a Retry snackbar.
-`AppViewModel` feeds the reading and appearance settings into `QandeelAppTheme` at the root, so every
-screen reacts.
+`QiraatTheme` exposes them (`QiraatTheme.colors`, `.spacing`, `.type`, `.arabic`, …) from static
+composition locals that `ProvideQiraatTokens` sets. The watch's `presentation/theme/QiraatWearTheme`
+maps them onto Wear Material 3, and the tile mirrors that scheme in ARGB. The module still holds the
+phone's former looks (`skin/`: `QiraatSkin`, `QiraatStyle`), which only its own specimen and
+contrast tests use now. `ContrastTest` checks every drawn-on pair against WCAG (text 4.5:1, the
+Quran's Arabic 7:1, UI 3:1), and `DesignTokenUsageTest` forbids color and dp/sp literals in `:app`
+and `:wear` code outside their theme packages.
 
 ## The watch UI and tile
 
@@ -348,8 +419,9 @@ is in the foreground and may start the playback service. `TileRefresher` request
 
 ## Phone ↔ watch
 
-The reader's "send to watch" action calls `WatchConnection` (an interface in `:app` so the ViewModel
-stays testable). `WatchLink` implements it over the Wearable Data Layer: it looks up reachable
+The reader's "send to watch" action (and onboarding's offline step) calls `WatchConnection`, a
+domain port, so the shared ViewModels stay testable and iOS can say no watch is reachable. The
+phone's `watch/WatchLink` implements it over the Wearable Data Layer: it looks up reachable
 nodes by the `qandeel_watch_app` capability (declared in each app's `res/values/wear.xml`) and sends a
 `QuranDownloadMessage` (`{surah, trackCodes}`, kotlinx.serialization JSON) on the
 `/quran/download` path.
@@ -386,25 +458,32 @@ rising/falling edges so the request isn't churned); it releases the network when
   `AudioTimingParser` and `WordMeaningsParser` are plain functions/objects tested without Android.
   Robolectric tests check every ayah's bundled word timings and word meanings against its text, and
   every queued file's length.
+- **Shared UI on the JVM** — `:shared`'s tests (`src/jvmTest`) run without Android: its
+  ViewModels against the fakes, and its screens as Roborazzi screenshots on Compose Desktop, which
+  draws through Skia as iOS does (`phoneSnapshot`: a phone-sized window with the sky's clock held
+  still). Goldens live in `shared/src/jvmTest/screenshots/` (night and dawn, the reader reading and
+  in lyrics mode, the player); record them with `./gradlew :shared:recordRoborazziJvm` and verify
+  with `:shared:verifyRoborazziJvm`. `ArchesFramesRecorderTest` writes the sky and arches' frames for
+  reviewing the motion as a video (only with `ARCHES_FRAMES` set).
 - **Robolectric** for everything touching Android (sdk 36, pinned per module in
-  `src/test/resources/robolectric.properties`), including Compose UI tests
-  (`androidx.compose.ui.test.junit4.v2.createComposeRule()`) for the screens.
-- **Screenshot tests** — Roborazzi on Robolectric: every screen in light and dark, a stress variant
-  (largest Arabic, font scale 1.3), and both round watch sizes. Goldens live in
-  `<module>/src/test/screenshots/` and are verified on every test run; the helpers
-  (`dev.sadakat.qandeel.testing.snapshot`, `dev.sadakat.qandeel.wear.testing.wearSnapshot`) also run the
-  accessibility checks (touch targets, contrast, labels).
+  `src/test/resources/robolectric.properties`): `:app`'s activity, services and watch sync, the
+  adapters, and the watch's screens (Compose UI tests).
+- **Android screenshot tests** — Roborazzi on Robolectric for the watch (every screen at both round
+  sizes) and `:core:designsystem`'s specimens. Goldens live in `<module>/src/test/screenshots/` and
+  are verified on every test run; the watch's helper (`dev.sadakat.qiraat.wear.testing.wearSnapshot`)
+  also runs the accessibility checks (touch targets, contrast, labels).
 - **Media3 test utils** (`media3-test-utils-robolectric`: `TestExoPlayerBuilder`,
   `TestPlayerRunHelper`) drive `ExoQuranPlayer` against a real, clock-controlled player in
   `:core:data`'s tests.
 - **Coroutines** — `kotlinx-coroutines-test` (`runTest`) and Turbine (`flow.test { }`).
 - **Architecture tests** — `:architecture-test` holds the Konsist rules: domain purity
   (`DomainIsolationTest`), presentation isolation (`PresentationIsolationTest`), ViewModel shape
-  (one immutable `StateFlow<UiState>`, no `Context`, no public `MutableStateFlow` —
-  `ViewModelArchitectureTest`, `UiStateArchitectureTest`), `*Test` naming
-  (`TestNamingArchitectureTest`), design-token use (`DesignTokenUsageTest`), the design system's
-  purity and single font source (`DesignSystemArchitectureTest`) and one Material library per app
-  (`MaterialLibraryTest`). They read all modules' sources, so after changing another
+  (in a presentation package, `@HiltViewModel` in the Android apps, one immutable
+  `StateFlow<UiState>`, no `Context`, no public `MutableStateFlow` — `ViewModelArchitectureTest`,
+  `UiStateArchitectureTest`), `*Test` naming (`TestNamingArchitectureTest`), design-token use in
+  `:app` and `:wear` (`DesignTokenUsageTest`), the design system's purity and single font source
+  (`DesignSystemArchitectureTest`), and Wear Material 3 only on the watch, no Wear libraries on the
+  phone (`MaterialLibraryTest`). They read all modules' sources, so after changing another
   module's sources force a re-run: `./gradlew :architecture-test:test --rerun-tasks`.
 - **Coverage** — Kover: every module has line and branch floors (`coverageFloors` in the root
   build) plus an aggregate floor; see [QUALITY.md](QUALITY.md).

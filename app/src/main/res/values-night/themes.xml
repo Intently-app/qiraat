@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Qandeel" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/qandeel_window_background</item>
+    <style name="Theme.Qiraat" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/qiraat_window_background</item>
     </style>
 </resources>

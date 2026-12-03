@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Named before the app became Qira'at; unchanged so older phones and watches still find it. -->
     <string-array name="android_wear_capabilities">
         <item>qandeel_phone_app</item>
     </string-array>

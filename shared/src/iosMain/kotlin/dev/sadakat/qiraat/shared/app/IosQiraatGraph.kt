@@ -1,0 +1,127 @@
+package dev.sadakat.qiraat.shared.app
+
+import dev.sadakat.qiraat.core.data.IosQuranAssets
+import dev.sadakat.qiraat.core.data.audio.AssetAudioTimings
+import dev.sadakat.qiraat.core.data.audio.UrlSessionSurahDownloads
+import dev.sadakat.qiraat.core.data.listening.createListeningHistory
+import dev.sadakat.qiraat.core.data.listening.createSavedPassages
+import dev.sadakat.qiraat.core.data.player.AvQuranPlayer
+import dev.sadakat.qiraat.core.data.settings.createQuranSettings
+import dev.sadakat.qiraat.core.data.text.AssetQuranText
+import dev.sadakat.qiraat.core.data.text.AssetWordMeanings
+import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.player.QuranPlayer
+import dev.sadakat.qiraat.core.domain.repository.AudioTimings
+import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
+import dev.sadakat.qiraat.core.domain.repository.QuranSettings
+import dev.sadakat.qiraat.core.domain.repository.QuranText
+import dev.sadakat.qiraat.core.domain.repository.SavedPassages
+import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.core.domain.repository.WatchConnection
+import dev.sadakat.qiraat.core.domain.repository.WordMeanings
+import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import platform.Foundation.NSBundle
+import platform.Foundation.NSData
+import platform.Foundation.NSDate
+import platform.Foundation.create
+import platform.Foundation.timeIntervalSince1970
+import platform.UIKit.UIActivityViewController
+import platform.UIKit.UIApplication
+import platform.UIKit.UIImage
+import platform.UIKit.UIViewController
+import platform.UIKit.UIWindow
+import platform.UserNotifications.UNAuthorizationOptionAlert
+import platform.UserNotifications.UNAuthorizationOptionBadge
+import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNUserNotificationCenter
+
+/**
+ * [QiraatGraph] on iOS: one Kotlin object builds the graph, with no DI library crossing the
+ * platforms (as on Android, where Hilt provides it). The adapters live in :core:data's iosMain.
+ * One per process.
+ */
+class IosQiraatGraph : QiraatGraph {
+
+    private val assets = IosQuranAssets()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    override val quranText: QuranText = AssetQuranText(assets)
+    override val settings: QuranSettings = createQuranSettings()
+    override val history: ListeningHistory = createListeningHistory()
+    override val savedPassages: SavedPassages = createSavedPassages()
+    override val timings: AudioTimings = AssetAudioTimings(assets)
+    override val wordMeanings: WordMeanings = AssetWordMeanings(assets)
+
+    private val urlDownloads = UrlSessionSurahDownloads(scope)
+    override val downloads: SurahDownloads = urlDownloads
+
+    override val player: QuranPlayer = AvQuranPlayer(
+        quranText = quranText,
+        settings = settings,
+        timings = timings,
+        history = history,
+        downloads = urlDownloads,
+        scope = scope,
+    )
+
+    /** An iPhone has no watch to talk to (Wear OS is Android-only), so no watch is ever reachable. */
+    override val watch: WatchConnection = NoWatchConnection
+
+    override fun now(): Long = (NSDate().timeIntervalSince1970 * MILLIS_PER_SECOND).toLong()
+
+    private object NoWatchConnection : WatchConnection {
+        override suspend fun isWatchReachable(): Boolean = false
+
+        override suspend fun sendDownload(surah: Int, tracks: List<Track>): Result<Int> =
+            Result.failure(UnsupportedOperationException("No watch is linked on iOS"))
+    }
+
+    private companion object {
+        private const val MILLIS_PER_SECOND = 1_000L
+    }
+}
+
+/**
+ * [QiraatPlatform] on iOS: the version from the bundle, the share sheet over whatever view is
+ * showing, and the notification ask through UserNotifications.
+ */
+class IosQiraatPlatform : QiraatPlatform {
+
+    override val versionName: String =
+        NSBundle.mainBundle.infoDictionary?.get("CFBundleShortVersionString") as? String ?: "0"
+
+    override fun shareText(text: String) {
+        val root = rootView()
+        val sheet = UIActivityViewController(activityItems = listOf(text), applicationActivities = null)
+        root?.presentViewController(sheet, animated = true, completion = null)
+    }
+
+    /** The picture as a UIImage, the text beside it, in the system share sheet. */
+    @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+    override fun shareImage(png: ByteArray, text: String) {
+        val data = png.usePinned { pinned -> NSData.create(bytes = pinned.addressOf(0), length = png.size.toULong()) }
+        val image = UIImage.imageWithData(data) ?: return shareText(text)
+        val sheet = UIActivityViewController(activityItems = listOf(image, text), applicationActivities = null)
+        rootView()?.presentViewController(sheet, animated = true, completion = null)
+    }
+
+    override fun askForNotifications() {
+        UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
+            UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge,
+        ) { _, _ -> }
+    }
+
+    /** The view the share sheet comes up over: the key window's root, on a scene or (the old way) not. */
+    private fun rootView(): UIViewController? {
+        val application = UIApplication.sharedApplication
+        val window = application.keyWindow
+            ?: application.windows.firstOrNull { (it as? UIWindow)?.keyWindow == true } as? UIWindow
+        return window?.rootViewController
+    }
+}

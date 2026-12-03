@@ -106,3 +106,11 @@ __pycache__/
 
 # Release signing (see keystore.properties.example)
 keystore.properties
+.kotlin/
+
+# Xcode
+iosApp/Qiraat.xcodeproj/xcuserdata/
+iosApp/DerivedData/
+
+# Xcode per-user state
+xcuserdata/

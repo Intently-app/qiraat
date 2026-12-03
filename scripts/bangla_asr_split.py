@@ -23,7 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.expanduser("~/.cache/whisper-cpp")
 WHISPER_MODEL = f"{MODELS}/ggml-tugstugi-medium-bn.bin"  # bengaliAI/tugstugi_bengaliai-asr_whisper-medium
 ALIGN_PYTHON = f"{MODELS}/conv/bin/python"                 # Python 3.12 with torch, torchaudio, uroman
-REFS = "/Users/faddy/MyLab/AndroidAllProjects/QIt/quran_audio/bangla/.ref/refs.json"
+# quran_audio/ next to scripts/; set QURAN_AUDIO to use another folder.
+REFS = os.path.join(os.environ.get("QURAN_AUDIO") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "quran_audio"), "bangla", ".ref", "refs.json")
 PORT = 8179
 SERVER = f"http://127.0.0.1:{PORT}"
 

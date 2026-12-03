@@ -8,21 +8,41 @@ complexity:
     # Test bodies are given more room (arrange/act/assert reads better unsplit).
     excludes:
       - '**/test/**'
+      - '**/jvmTest/**'
+      - '**/commonTest/**'
       - '**/androidTest/**'
+      - '**/androidHostTest/**'
   LongParameterList:
-    # State parameters + lambdas pile up in composable signatures by design.
-    ignoreAnnotated: ['Composable']
+    # State parameters + lambdas pile up in composable signatures by design, and an injected
+    # constructor's length is the wiring it receives.
+    ignoreAnnotated: ['Composable', 'Inject']
   TooManyFunctions:
     ignorePrivate: true
+    excludes:
+      - '**/test/**'
+      - '**/jvmTest/**'
+      - '**/commonTest/**'
+      - '**/androidTest/**'
+      - '**/androidHostTest/**'
   StringLiteralDuplication:
     excludes:
       - '**/test/**'
+      - '**/jvmTest/**'
+      - '**/commonTest/**'
       - '**/androidTest/**'
+      - '**/androidHostTest/**'
 
 naming:
   FunctionNaming:
     # `fun HomeScreen(...)` is idiomatic Compose, not a rule violation.
     ignoreAnnotated: ['Composable']
+    excludes:
+      # Test names are sentences (`a surah downloads …`).
+      - '**/test/**'
+      - '**/jvmTest/**'
+      - '**/commonTest/**'
+      - '**/androidTest/**'
+      - '**/androidHostTest/**'
 
 style:
   MagicNumber:
@@ -31,9 +51,13 @@ style:
     ignoreAnnotated: ['Composable', 'Preview']
     excludes:
       - '**/test/**'
+      - '**/jvmTest/**'
+      - '**/commonTest/**'
       - '**/androidTest/**'
+      - '**/androidHostTest/**'
       # Design tokens are the named numbers everything else refers to.
       - '**/core/designsystem/src/main/**'
+      - '**/shared/src/commonMain/kotlin/dev/sadakat/qiraat/shared/designsystem/**'
   ForbiddenComment:
     # Leftover TODO:/FIXME:/STOPSHIP: comments must not ship.
     active: true
