@@ -32,8 +32,9 @@ hand in Play Console and App Store Connect.
 
 ## One-time setup (owner)
 
-All secrets go in the repository's **`release` environment** (Settings → Environments → `release`), so only
-the release workflow can read them. Restrict the environment's deployment tags to `v*`.
+All secrets go in the repository's **`release` environment** (Settings → Environments → `release`, which only
+`v*` tags can deploy to), so only the release workflow can read them. Load them all from files on your Mac
+with `scripts/set-release-secrets.sh` (no value is typed or printed); run it again to rotate a key.
 
 ### Android
 
@@ -64,7 +65,9 @@ with the Wear OS form factor), so CI uploads are accepted as *completed* release
 | `ASC_KEY_P8_BASE64` | `base64 -i AuthKey_<ASC_KEY_ID>.p8` |
 
 The key needs the **Admin** role: Xcode's automatic signing uses it to create the distribution certificate
-and profile on the runner. The app record (bundle ID `dev.sadakat.qandeel.ios`, team `WS74Z7T525`) must exist
+and profile on the runner. The team's Admin key *Pawse releases* (`VT7D328V64`, also used by Respite) is the
+default in `scripts/set-release-secrets.sh`; App Store Connect keys are team-wide, so a separate key would only
+make revoking easier. The app record (bundle ID `dev.sadakat.qandeel.ios`, team `WS74Z7T525`) must exist
 in App Store Connect before the first upload. `Info.plist` declares `ITSAppUsesNonExemptEncryption = false`
 (the app only uses HTTPS), so builds don't wait on the export-compliance question.
 
