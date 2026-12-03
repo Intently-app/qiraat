@@ -5,10 +5,11 @@ name: Auto-merge
 #   - label added, PR opened or updated  -> enable auto-merge (squash), unless the PR changes .github/
 #   - label removed, or .github/ changed -> disable it; the owner merges workflow changes by hand
 #
-# pull_request_target so Dependabot PRs get a token that can enable auto-merge. Safe here because this
-# workflow never checks out or runs the PR's code: it only reads metadata through the API.
+# Plain pull_request: GitHub restricts pull_request_target on public repos, and this needs nothing it gives.
+# Same-repo PRs get a writable token; Dependabot PRs use the bot key from Dependabot's secrets. Fork PRs are
+# skipped (the owner merges them). The PR's code is never checked out: only metadata is read via the API.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
 
 permissions:
