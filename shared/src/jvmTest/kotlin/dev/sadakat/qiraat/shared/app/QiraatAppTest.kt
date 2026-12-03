@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.shared.app
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -16,7 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -209,7 +210,9 @@ class QiraatAppTest {
             onNodeWithContentDescription("More options").assertDoesNotExist()
             tap(onNodeWithContentDescription("Back"))
             tap(onNodeWithTag("tab_you"))
-            tap(onAllNodesWithText("About Qira'at").onLast().performScrollTo())
+            // The row sits below the fold: its click action needs no scroll (which waits on the paused clock).
+            onAllNodesWithText("About Qira'at").onLast().performSemanticsAction(SemanticsActions.OnClick)
+            settle()
             onNodeWithTag("about").assertExists()
             onNode(hasText("Wear OS", substring = true)).assertDoesNotExist()
             onNode(hasText("Android", substring = true)).assertDoesNotExist()
