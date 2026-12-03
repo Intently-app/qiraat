@@ -116,7 +116,7 @@ private fun DownloadMark(state: SurahDownloadState, modifier: Modifier = Modifie
                 val stroke = 2.dp.toPx()
                 val arc = Size(size.width - stroke, size.height - stroke)
                 val topLeft = Offset(stroke / 2, stroke / 2)
-                drawArc(colors.inkFaint.copy(alpha = 0.3f), 0f, 360f, false, topLeft, arc, style = Stroke(stroke))
+                drawArc(colors.track, 0f, 360f, false, topLeft, arc, style = Stroke(stroke))
                 drawArc(
                     color,
                     -90f,

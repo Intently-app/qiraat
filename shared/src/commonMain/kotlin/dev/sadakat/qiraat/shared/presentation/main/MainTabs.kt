@@ -27,7 +27,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -104,12 +103,13 @@ fun MainTabs(
     Box(modifier.fillMaxSize()) {
         Crossfade(selected, label = "tab") { tab -> content(tab, contentPadding) }
         // Content fades into the sky under the floating chrome instead of running into it.
+        val skyBottom = Celestial.colors.sky.bottom
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(bottom + Celestial.spacing.xl)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Celestial.colors.sky.bottom))),
+                .background(Brush.verticalGradient(listOf(skyBottom.copy(alpha = 0f), skyBottom))),
         )
         Column(
             Modifier

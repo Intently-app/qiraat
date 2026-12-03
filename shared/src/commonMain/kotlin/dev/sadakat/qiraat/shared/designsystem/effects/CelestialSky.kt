@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.CelestialClock
@@ -59,6 +58,7 @@ private fun DrawScope.drawSkyShader(
     shader.uniform("glow", colors.glow)
     shader.uniform("star", colors.star)
     shader.uniform("glowCenter", glowCenter.x * size.width, glowCenter.y * size.height)
+    shader.uniform("additive", if (colors.additive) 1f else 0f)
     drawRect(shader.brush())
 }
 
@@ -74,7 +74,7 @@ internal fun DrawScope.drawSkyFallback(colors: SkyColors, seconds: Float, glowCe
     val center = Offset(glowCenter.x * size.width, glowCenter.y * size.height)
     val reach = size.minDimension * 0.9f
     drawCircle(
-        Brush.radialGradient(listOf(colors.glow, Color.Transparent), center = center, radius = reach),
+        Brush.radialGradient(listOf(colors.glow, colors.glow.copy(alpha = 0f)), center = center, radius = reach),
         radius = reach,
         center = center,
     )

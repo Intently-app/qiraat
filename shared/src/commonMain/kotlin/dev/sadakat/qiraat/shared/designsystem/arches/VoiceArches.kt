@@ -160,7 +160,7 @@ private fun DrawScope.drawVoice(foot: Offset, unit: Float, breath: Float, colors
         Brush.radialGradient(
             0f to colors.glow.copy(alpha = colors.glow.alpha * 0.3f),
             0.45f to colors.glow.copy(alpha = colors.glow.alpha * 0.08f),
-            1f to Color.Transparent,
+            1f to colors.glow.copy(alpha = 0f),
             center = center,
             radius = halo,
         ),
@@ -174,7 +174,7 @@ private fun DrawScope.drawVoice(foot: Offset, unit: Float, breath: Float, colors
             0f to colors.core,
             0.35f to colors.core.copy(alpha = 0.85f),
             0.7f to colors.glow.copy(alpha = colors.glow.alpha * 0.45f),
-            1f to Color.Transparent,
+            1f to colors.glow.copy(alpha = 0f),
             center = center,
             radius = orb,
         ),
@@ -191,7 +191,7 @@ private fun DrawScope.drawFloor(foot: Offset, unit: Float, glow: Color, energy: 
         drawCircle(
             Brush.radialGradient(
                 0f to glow.copy(alpha = glow.alpha * (0.3f + 0.25f * energy)),
-                1f to Color.Transparent,
+                1f to glow.copy(alpha = 0f),
                 center = foot,
                 radius = radius,
             ),
@@ -224,7 +224,7 @@ private fun DrawScope.drawMotes(
         drawCircle(
             Brush.radialGradient(
                 0f to colors.spark.copy(alpha = 0.6f * strength),
-                1f to Color.Transparent,
+                1f to colors.spark.copy(alpha = 0f),
                 center = p,
                 radius = glowRadius,
             ),

@@ -3,7 +3,7 @@
     <!-- What draws before Compose does: the window (the Celestial dawn sky at the top; night in
          values-night) and the launcher icon, whose colours come from QiraatPalettes: primary 30
          (green), primary 35 and 25 (its glow and edges), tertiary 80 (gold). -->
-    <color name="qiraat_window_background">#FFF6E2BD</color>
+    <color name="qiraat_window_background">#FFEADCC2</color>
     <color name="qiraat_icon_background">#FF195039</color>
     <color name="qiraat_icon_foreground">#FFEFC055</color>
     <color name="qiraat_icon_glow">#FF275C44</color>
