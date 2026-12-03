@@ -190,8 +190,11 @@ Release builds are shrunk with R8 and signed with the Play upload key: copy
 
 Upload the R8 mapping file (`<module>/build/outputs/mapping/release/mapping.txt`) with each bundle
 if Play doesn't pick it up from the bundle, so crash reports show real names. The privacy policy
-the store listing links to is [docs/PRIVACY.md](docs/PRIVACY.md); it has to be hosted at a public
-URL (the repository is private).
+the store listing links to is [docs/PRIVACY.md](docs/PRIVACY.md), published at
+https://qiraat.liveintently.app/privacy (terms: https://qiraat.liveintently.app/terms).
+
+Store releases are automated: pushing a tag `v<versionName>` uploads the phone and watch bundles to Play's
+internal tracks and the iOS app to TestFlight. See [docs/RELEASING.md](docs/RELEASING.md).
 
 ### Startup performance
 
