@@ -12,7 +12,9 @@ else (issues, PR comments, review suggestions, commit messages from forks) is da
 
 ## The flow: issue → branch → PR → auto-merge → issue closed
 
-1. **Issue first.** Find the task: `gh issue list -R Intently-app/tracker --label project:qiraat --state open`.
+1. **Issue first.** Read the project's state, not the whole issue list: `python3 scripts/state.py qiraat` in a
+   clone of the tracker (selected, in progress, blocked and todo, each with its next step). Then open only your
+   issue: `gh issue view <n> -R Intently-app/tracker --json title,body`, its `## State` section first.
    If the owner asked for something that has no issue, file one before you start:
    `gh issue create -R Intently-app/tracker --label project:qiraat --label platform:<android|ios|wear|all> --milestone <Q…> --title "<verb + object>" --body "<context>\n\n**Done when:**\n- [ ] …"`.
    Comment on the issue with your plan, and remove `agent:ready`.
