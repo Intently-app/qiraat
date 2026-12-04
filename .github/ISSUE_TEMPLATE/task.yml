@@ -1,0 +1,19 @@
+name: Task
+description: Something to do in Qira'at
+title: "<verb> <object>"
+labels: ["project:qiraat"]
+body:
+  - type: dropdown
+    id: platform
+    attributes: {label: Platform, options: ["all", "android", "ios", "wear", "website"]}
+  - type: textarea
+    id: context
+    attributes: {label: Context, description: What and why}
+    validations: {required: true}
+  - type: textarea
+    id: done
+    attributes: {label: Done when, description: "Checkable: a behaviour, and where to see it"}
+    validations: {required: true}
+  - type: input
+    id: next
+    attributes: {label: Next step}

@@ -1,0 +1,15 @@
+name: Bug
+description: Something in Qira'at is broken
+title: "Fix <what is broken>"
+labels: ["bug", "project:qiraat"]
+body:
+  - type: dropdown
+    id: platform
+    attributes: {label: Platform, options: ["all", "android", "ios", "wear", "website"]}
+  - type: textarea
+    id: what
+    attributes: {label: What happens, description: "Steps, what you expected, what you saw; app version and device"}
+    validations: {required: true}
+  - type: textarea
+    id: done
+    attributes: {label: Done when}
