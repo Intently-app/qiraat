@@ -72,7 +72,10 @@ in App Store Connect before the first upload. `Info.plist` declares `ITSAppUsesN
 (the app only uses HTTPS), so builds don't wait on the export-compliance question.
 
 Optional repository variables: `IOS_RUNNER` (JSON runner labels, e.g. `["self-hosted","macOS"]`; default
-`macos-26`) and `XCODE_VERSION` (e.g. `26.1`; default: the newest stable Xcode on the runner).
+`xcode-27`, GitHub's Xcode 27 image, which CI's `ios` job also uses) and `XCODE_VERSION` (e.g. `27.1`;
+default: the newest stable Xcode on the runner). The job fails before archiving if the iOS SDK is older than
+27: from April 2027 Apple refuses uploads built with an older SDK (ITMS-90725), and 1.0.2 (iOS 26.5 SDK) was
+the last accepted with only a warning.
 
 ### Releasing iOS from your Mac
 
