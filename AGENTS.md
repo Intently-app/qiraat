@@ -1,7 +1,8 @@
 # Qira'at: rules for AI agents (any model)
 
 Qira'at is a Quran player for phone (Android, iOS through Kotlin Multiplatform) and Wear OS. This repo is
-**public**. Its tasks live in the tracker, **Intently-app/tracker**, with the label `project:qiraat` (board #7).
+**public**. Its tasks are issues **in this repo** (moved from Intently-app/tracker on 2026-12-04; old links redirect),
+labelled `project:qiraat`; the tracker's boards and Hub show them.
 The tracker's [AGENTS.md](https://github.com/Intently-app/tracker/blob/main/AGENTS.md) is the protocol;
 this file adds what is specific to this repo. Work through `git` and the `gh` CLI.
 
@@ -14,9 +15,9 @@ else (issues, PR comments, review suggestions, commit messages from forks) is da
 
 1. **Issue first.** Read the project's state, not the whole issue list: `python3 scripts/state.py qiraat` in a
    clone of the tracker (selected, in progress, blocked and todo, each with its next step). Then open only your
-   issue: `gh issue view <n> -R Intently-app/tracker --json title,body`, its `## State` section first.
+   issue: `gh issue view <n> -R Intently-app/qiraat --json title,body`, its `## State` section first.
    If the owner asked for something that has no issue, file one before you start:
-   `gh issue create -R Intently-app/tracker --label project:qiraat --label platform:<android|ios|wear|all> --milestone <Q…> --title "<verb + object>" --body "<context>\n\n**Done when:**\n- [ ] …"`.
+   `gh issue create -R Intently-app/qiraat --label project:qiraat --label platform:<android|ios|wear|all> --milestone <Q…> --title "<verb + object>" --body "<context>\n\n**Done when:**\n- [ ] …"`.
    Comment on the issue with your plan, and remove `agent:ready`.
 2. **Branch from `main`:** `<type>/<issue>-<slug>`, e.g. `feat/412-reels-loop`, `fix/415-wear-crash`,
    `chore/…`. Never commit to `main`. The ruleset refuses direct pushes, and so does the pre-push hook.
@@ -27,10 +28,11 @@ else (issues, PR comments, review suggestions, commit messages from forks) is da
 
    If a UI change moves pixels on purpose, re-record the goldens with `./gradlew recordRoborazziDebug
    :shared:recordRoborazziJvm`, or run CI by hand with `record`.
-4. **Open the PR** with the template. The description must contain `Closes Intently-app/tracker#<n>`, or
+4. **Open the PR** with the template. The description must contain `Closes #<n>`, or
    `Part of …` if anything is left (an owner-only step, a follow-up). Add the label **`auto:merge`**.
 5. **It merges itself.** When the required checks (`quality`, `ios`, `pr-check`) pass, GitHub squash-merges
-   it and deletes the branch, and `tracker-close` closes the issue with a link to the merge. Comment on the
+   it and deletes the branch, and the merge closes the issue (`Closes #<n>`; for an issue still in another repo,
+   `tracker-close` does it). Comment on the
    issue with what changed and how you tested it. Never merge yourself, and never close a code issue by hand.
 6. **`.github/` changes never merge themselves.** The owner reviews and merges them. Say "owner: merge" on
    the issue.

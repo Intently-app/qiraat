@@ -2,11 +2,11 @@
 
 <!-- One or two sentences: what a user (or the next developer) will notice. -->
 
-## Tracker
+## Issue
 
 <!-- Required (the "PR check" fails without it). "Closes" closes the issue when this merges;
      use "Part of" if work is left. Housekeeping without an issue: add the label `chore` instead. -->
-Closes Intently-app/tracker#
+Closes #
 
 ## How it was tested
 
