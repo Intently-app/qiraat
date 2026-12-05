@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyAncestor
@@ -19,7 +20,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.Track
@@ -36,10 +36,12 @@ import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
 import dev.sadakat.qiraat.core.testing.FakeWatchConnection
 import dev.sadakat.qiraat.core.testing.FakeWordMeanings
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -87,7 +89,7 @@ class QiraatAppTest {
 
     private fun app(graph: TestGraph, platform: TestPlatform = TestPlatform(), test: ComposeUiTest.() -> Unit) =
         // A walk draws a few hundred frames of the sky on the CPU: more than runTest's default minute on CI.
-        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT, testTimeout = WALK_TIMEOUT) {
+        runLongDesktopComposeUiTest(width = WIDTH, height = HEIGHT, testTimeout = WALK_TIMEOUT) {
             // The sky's clock runs for as long as motion is on, so the UI is never idle on its own:
             // the test moves time forward itself after every step.
             mainClock.autoAdvance = false
@@ -100,6 +102,31 @@ class QiraatAppTest {
             settle()
             test()
         }
+
+    /**
+     * `runDesktopComposeUiTest`, with [testTimeout] on both of its runTests. Compose's wrapper (1.12) hands
+     * testTimeout only to its inner runTest and leaves the outer one at runTest's default minute, so a walk
+     * that took longer than that on a slow CI runner failed with "After waiting for 1m, the test body did not
+     * run to completion", however long [WALK_TIMEOUT] was (qiraat#48).
+     */
+    private fun runLongDesktopComposeUiTest(
+        width: Int,
+        height: Int,
+        testTimeout: Duration,
+        block: suspend DesktopComposeUiTest.() -> Unit,
+    ) = runTest(timeout = testTimeout) {
+        with(
+            DesktopComposeUiTest(
+                width = width,
+                height = height,
+                testTimeout = testTimeout,
+                // As the wrapper: compositions run on its unconfined dispatcher.
+                useStandardTestDispatcherForComposition = false,
+            ),
+        ) {
+            runTest { block() }
+        }
+    }
 
     private fun ComposeUiTest.settle() = mainClock.advanceTimeBy(SETTLE_MS)
 
