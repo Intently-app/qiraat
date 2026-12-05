@@ -1,0 +1,70 @@
+name: Close issues
+
+# When a PR merges, however it was merged, close the issues it names and note progress on the others:
+#   Closes / Fixes / Resolves #n or Intently-app/<repo>#n  -> closed, with a pointer to the merge
+#   Part of / Refs #n or Intently-app/<repo>#n             -> a comment; the issue stays open
+# Needed even for this repo's own issues: GitHub does not close linked issues when the merge is made with
+# Actions' GITHUB_TOKEN (auto-merge), as Intently-app/qiraat#57 showed. Runs as the org's GitHub App
+# (org secrets HUB_APP_ID, HUB_APP_PRIVATE_KEY; Intently-app/tracker#417). Negated phrases ("does not close #3")
+# are ignored. Plain pull_request; the PR's code is never checked out, its body is read as text only.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  close:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: App configured?
+        id: cfg
+        env: {ID: "${{ secrets.HUB_APP_ID }}"}
+        run: |
+          if [ -z "$ID" ]; then echo "::warning::HUB_APP_ID is not set; issues were not closed"; echo ok=false >> "$GITHUB_OUTPUT"; else echo ok=true >> "$GITHUB_OUTPUT"; fi
+      - name: App token
+        id: app
+        if: steps.cfg.outputs.ok == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.HUB_APP_ID }}
+          private-key: ${{ secrets.HUB_APP_PRIVATE_KEY }}
+          owner: Intently-app
+
+      - name: Close or comment on the issues
+        if: steps.cfg.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BODY: ${{ github.event.pull_request.body }}
+          URL: ${{ github.event.pull_request.html_url }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          MERGED_BY: ${{ github.event.pull_request.merged_by.login }}
+        run: |
+          set -euo pipefail
+          # Negated phrases are not closes: "does not close #3", "won't fix Intently-app/tracker#9".
+          TEXT=$(printf '%s\n' "$BODY" | perl -CSD -Mutf8 -pe 's/(?:\b(?:not|never|no\s+longer)|n[\x{27}\x{2019}]t)\s+(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+[A-Za-z0-9._\/-]*#\d+//gi')
+          # refs KEYWORDS -> one "owner/repo N" per line; a bare #N means this repo.
+          refs() {
+            printf '%s\n' "$TEXT" | grep -oiE "\\b($1)[[:space:]]+(Intently-app/[A-Za-z0-9._-]+)?#[0-9]+" |
+              sed -E 's/^[^ ]+( of)?[[:space:]]+//I; s/^#/'"${GITHUB_REPOSITORY//\//\\/}"'#/' | tr '#' ' ' | sort -u || true
+          }
+          CLOSE=$(refs 'close[sd]?|fix(e[sd])?|resolve[sd]?')
+          NOTE=$(refs 'part of|refs?')
+          SHORT=${SHA:0:7}
+          while read -r R N; do
+            [ -n "$R" ] || continue
+            if [ "$(gh issue view "$N" -R "$R" --json state --jq .state 2>/dev/null)" = OPEN ]; then
+              gh issue close "$N" -R "$R" --comment "Closed by the merge of $URL (commit \`$SHORT\` on main of $GITHUB_REPOSITORY, merged by @$MERGED_BY). The required checks passed before the merge." >/dev/null
+              echo "closed $R#$N"
+            fi
+          done <<< "$CLOSE"
+          while read -r R N; do
+            [ -n "$R" ] || continue
+            printf '%s\n' "$CLOSE" | grep -qx "$R $N" && continue
+            gh issue comment "$N" -R "$R" --body "Progress: $URL merged (commit \`$SHORT\` on main of $GITHUB_REPOSITORY). This issue stays open." >/dev/null
+            echo "commented on $R#$N"
+          done <<< "$NOTE"
+          [ -n "$CLOSE$NOTE" ] || echo "The PR names no issue."
