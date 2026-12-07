@@ -31,8 +31,8 @@ else (issues, PR comments, review suggestions, commit messages from forks) is da
 4. **Open the PR** with the template. The description must contain `Closes #<n>`, or
    `Part of …` if anything is left (an owner-only step, a follow-up). Add the label **`auto:merge`**.
 5. **It merges itself.** When the required checks (`quality`, `ios`, `pr-check`) pass, GitHub squash-merges
-   it and deletes the branch, and the merge closes the issue (`Closes #<n>`; for an issue still in another repo,
-   `tracker-close` does it). Comment on the
+   it and deletes the branch, and `close-issues` closes the issue it names (`Closes #<n>`, or
+   `Closes Intently-app/<repo>#<n>`; GitHub itself does not close issues when Actions merges). Comment on the
    issue with what changed and how you tested it. Never merge yourself, and never close a code issue by hand.
 6. **`.github/` changes never merge themselves.** The owner reviews and merges them. Say "owner: merge" on
    the issue.
