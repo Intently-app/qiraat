@@ -1,5 +1,10 @@
 # Qira'at
 
+**[Get it on Google Play](https://play.google.com/store/apps/details?id=dev.sadakat.qandeel)**: live
+in production since 2026-12-20. One listing installs the phone app and, on a paired Wear OS watch,
+the watch app. The iPhone app is in App Store review. Site:
+[qiraat.liveintently.app](https://qiraat.liveintently.app/).
+
 _Qira'at_ (قراءات) means "recitations", from the same root as _iqra'_, the first word revealed
 (Al-'Alaq 96:1). The app was published as Qandeel; its applicationId `dev.sadakat.qandeel` stays,
 so existing installs keep updating. On Google Play the app is listed as **Qira'at** (Books & Reference), with the short description _"Listen to the Quran
