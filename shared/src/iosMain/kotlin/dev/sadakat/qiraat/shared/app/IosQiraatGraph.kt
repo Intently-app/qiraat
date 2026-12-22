@@ -34,6 +34,7 @@ import platform.Foundation.timeIntervalSince1970
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
+import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UserNotifications.UNAuthorizationOptionAlert
@@ -118,6 +119,11 @@ class IosQiraatPlatform : QiraatPlatform {
         UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
             UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge,
         ) { _, _ -> }
+    }
+
+    /** Gives every window [style], so the status bar suits the theme rather than the phone's setting. */
+    fun applyInterfaceStyle(style: UIUserInterfaceStyle) {
+        UIApplication.sharedApplication.windows.forEach { (it as? UIWindow)?.overrideUserInterfaceStyle = style }
     }
 
     /** The view the share sheet comes up over: the key window's root, on a scene or (the old way) not. */
