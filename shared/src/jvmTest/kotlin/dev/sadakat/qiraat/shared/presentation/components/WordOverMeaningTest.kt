@@ -40,7 +40,7 @@ class WordOverMeaningTest {
                 val style = Celestial.type.caption.copy(color = Celestial.colors.accent)
                 BasicText(meaning, style = style.copy(textAlign = TextAlign.Center, textDirection = TextDirection.Ltr))
             }
-            val inTheRow = drawn(meaning) { Words("بَأْسًۭا", meaning) { Celestial.quran.label } }
+            val inTheRow = drawn(meaning) { Words("لَا", meaning) { Celestial.quran.label } }
 
             assertTrue("nothing drawn for $meaning", expected.any { it != Color.Black })
             assertEquals("size of $meaning", expected.size, inTheRow.size)

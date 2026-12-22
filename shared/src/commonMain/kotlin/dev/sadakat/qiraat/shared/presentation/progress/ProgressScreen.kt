@@ -231,7 +231,7 @@ private fun ProgressRow(row: ProgressRowUi, onClick: () -> Unit) {
             Spacer(Modifier.height(Celestial.spacing.xs))
             BasicText(
                 stringResource(Res.string.progress_ayahs_heard, row.ayahsHeard, row.ayahCount),
-                style = Celestial.type.caption.copy(color = colors.inkFaint),
+                style = Celestial.type.caption.copy(color = colors.inkMuted),
             )
         }
     }
