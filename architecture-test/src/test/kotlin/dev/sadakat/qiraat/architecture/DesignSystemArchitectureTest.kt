@@ -53,10 +53,7 @@ class DesignSystemArchitectureTest {
     @Test
     fun `faint ink stays in the places known to be away from the glow`() {
         val known = mapOf(
-            "Sheet.kt" to 1,
-            "Choices.kt" to 2,
-            "Octagram.kt" to 1,
-            "ReelsScreen.kt" to 1,
+            "Choices.kt" to 1,
             "SurahRow.kt" to 1,
             "ShareCard.kt" to 1,
             "PlayerSheets.kt" to 1,
