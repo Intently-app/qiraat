@@ -1,12 +1,15 @@
 package dev.sadakat.qiraat.shared.app
 
+import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.SleepTimerStatus
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -28,7 +31,7 @@ internal class RatingPrompt(
         // The timer is off again by the time it has stopped the player, so that it was on is remembered.
         var fallingAsleep = false
         launch { player.sleepTimer.collect { if (it != SleepTimerStatus.Off) fallingAsleep = true } }
-        player.nowPlaying.collectLatest { playing ->
+        player.nowPlaying.map { it?.moment() }.distinctUntilChanged().collectLatest { playing ->
             val finished = heard && playing != null && playing.ended && !playing.isPassage && !fallingAsleep
             heard = when {
                 playing == null || playing.ended -> {
@@ -48,6 +51,14 @@ internal class RatingPrompt(
             }
         }
     }
+
+    /**
+     * What of [NowPlaying] matters here. An iPhone reports the end twice, first as if it still played:
+     * told apart, the second would cancel the question the first one began.
+     */
+    private data class Moment(val surah: Int, val isPlaying: Boolean, val ended: Boolean, val isPassage: Boolean)
+
+    private fun NowPlaying.moment() = Moment(surah, isPlaying && !ended, ended, isPassage)
 
     companion object {
         const val REST_MS = 2_000L

@@ -62,6 +62,17 @@ class RatingPromptTest {
     }
 
     @Test
+    fun `an end told in two steps, as an iPhone does, asks once`() = runTest {
+        open {
+            play()
+            player.nowPlaying.value = player.nowPlaying.value?.copy(ayah = 4, ended = true, isPlaying = true)
+            runCurrent()
+            finish()
+        }
+        assertEquals(1, asked)
+    }
+
+    @Test
     fun `not before the third day`() = runTest {
         open(RatingMemory(daysUsed = 1, lastDayAtMs = 0)) {
             play()

@@ -110,7 +110,10 @@ class MainActivity :
     override fun askForRating() {
         val reviews = ReviewManagerFactory.create(this)
         reviews.requestReviewFlow().addOnSuccessListener(this) { review ->
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) reviews.launchReviewFlow(this, review)
+            // Play answers over the network: by now the app may be away, or something recited again.
+            val inFront = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            val quiet = graph.player.nowPlaying.value?.isPlaying != true
+            if (inFront && quiet) reviews.launchReviewFlow(this, review)
         }
     }
 
