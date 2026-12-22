@@ -21,11 +21,19 @@ line = " ".join(args)
 with open(room + "/calls", "a") as calls:
     calls.write(line.replace("\\n", " ") + "\\n")
 pr = json.load(open(room + "/pr.json"))
+# "_offline" holds how often a call that contains the text still fails, and how.
+for text, (times, error) in pr.get("_offline", {}).items():
+    if text in line and times:
+        pr["_offline"][text][0] -= 1
+        json.dump(pr, open(room + "/pr.json", "w"))
+        sys.exit(error)
 if args[:2] == ["api", "user"]:
     print(pr["_login"])
 elif "/files" in line:
     print(json.dumps(pr["_files"][:1]) + json.dumps(pr["_files"][1:]))
 elif args[:2] == ["pr", "merge"]:
+    if pr.get("_never_merges"):
+        sys.exit(0)
     other = pr.get("_merged_elsewhere")
     pr.update(state="MERGED", headRefOid=other or pr["headRefOid"], mergeCommit={"oid": "c0ffee" + "0" * 34})
     json.dump(pr, open(room + "/pr.json", "w"))
@@ -33,7 +41,7 @@ elif args[:2] == ["pr", "merge"]:
 elif args[:2] == ["pr", "view"]:
     print(json.dumps(pr))
 elif args[:2] == ["issue", "view"]:
-    print("OPEN")
+    print(pr.get("_issue", "OPEN"))
 '''
 
 # Stands in for checks.sh. The file `during` is what happens on GitHub while the checks run.
@@ -120,7 +128,9 @@ class GateTest(unittest.TestCase):
     def gate(self, *options):
         (self.room / "pr.json").write_text(json.dumps(self.pr))
         (self.room / "calls").unlink(missing_ok=True)
-        env = {**os.environ, "ROOM": str(self.room), "PATH": f"{self.room / 'bin'}:{os.environ['PATH']}"}
+        temporary = self.room / "tmp"
+        temporary.mkdir(exist_ok=True)
+        env = {**os.environ, "ROOM": str(self.room), "TMPDIR": str(temporary), "LOCAL_CI_WAITS": "0 0", "PATH": f"{self.room / 'bin'}:{os.environ['PATH']}"}
         script = self.repo / "scripts" / "local-ci" / "gate.sh"
         done = subprocess.run(["bash", str(script), "7", *options], env=env, capture_output=True, text=True)
         self.output = done.stdout + done.stderr
@@ -265,6 +275,46 @@ class GateTest(unittest.TestCase):
         self.assertEqual(2, self.gate())
         self.assertIn("isn't merged at", self.output)
         self.assertEqual([], self.asked("issue close"))
+
+    def test_a_merge_that_github_doesnt_make(self):
+        self.pr["_never_merges"] = True
+        self.assertEqual(2, self.gate())
+        self.assertIn("isn't merged at", self.output)
+        self.assertEqual([], self.asked("issue close"))
+        self.assertEqual(["pending", "success", "error"], self.states())
+
+    def test_stopped_during_the_checks(self):
+        (self.room / "during").write_text(f"kill -TERM $(cat {self.repo}/.git/local-ci.lock/pid)")
+        self.assertEqual(130, self.gate())
+        self.assertEqual([], self.asked("pr merge") + self.asked("issue close"))
+        self.assertEqual(["pending", "error"], self.states())
+
+    def test_an_issue_that_is_already_closed(self):
+        self.pr["_issue"] = "CLOSED"
+        self.assertEqual(0, self.gate())
+        self.assertEqual([], self.asked("issue close"))
+
+    def test_a_moment_without_a_connection(self):
+        self.pr["_offline"] = {
+            "state=success": [2, "net/http: TLS handshake timeout"],
+            "pr comment": [1, "error connecting to api.github.com"],
+            "pr merge": [1, "HTTP 502: Bad Gateway"],
+        }
+        self.assertEqual(0, self.gate())
+        self.assertIn("trying again", self.output)
+        self.assertEqual(2, len(self.asked("issue close")))
+
+    def test_a_connection_that_stays_away(self):
+        self.pr["_offline"] = {"state=success": [9, "dial tcp: lookup api.github.com: no such host"]}
+        self.assertNotEqual(0, self.gate())
+        self.assertEqual([], self.asked("pr merge") + self.asked("issue close"))
+        self.assertEqual(["pending", "success", "success", "success", "error"], self.states())
+
+    def test_a_refusal_is_not_tried_again(self):
+        self.pr["_offline"] = {"pr comment": [1, "GraphQL: Resource not accessible"]}
+        self.assertNotEqual(0, self.gate())
+        self.assertEqual(1, len(self.asked("pr comment")))
+        self.assertEqual([], self.asked("pr merge"))
 
     def test_a_pull_request_cant_bring_its_own_checks(self):
         self.push_head("broken.txt")
