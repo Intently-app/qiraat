@@ -7,8 +7,17 @@ unchanged, covered and architecturally sound:
 ./gradlew qualityGate
 ```
 
-Run it locally before pushing; CI (`.github/workflows/ci.yml`) runs the same command plus
-`assembleDebug` on every push and pull request.
+Run it locally before pushing. A pull request is checked and merged on the owner's Mac, so it never waits
+for GitHub's machines:
+
+```
+scripts/local-ci/checks.sh          # qualityGate, the Android builds, the iOS framework and app
+scripts/local-ci/gate.sh <pr>       # checks.sh on the PR merged with main, then the merge
+```
+
+`gate.sh` lists its rules at the top, and `--dry-run` changes nothing on GitHub. GitHub's own CI
+(`.github/workflows/ci.yml`) still runs the same commands as a second opinion. No merge waits for it, but a
+release does: `release.yml` asks for its `quality` and `ios` on the commit it releases.
 
 ## What each gate checks
 
@@ -80,9 +89,10 @@ in `<module>/src/test/screenshots/`, verified on every test run (`roborazzi.test
   `:wear:recordRoborazziDebug --tests '*WearScreensScreenshotTest*'`). A failed comparison leaves
   compare images under `<module>/build/outputs/roborazzi/`.
 
-Small anti-aliasing differences between machines are tolerated (1 %). If CI's Linux rendering
-drifts further, run the CI workflow by hand with **record** checked and commit the goldens from its
-artifact.
+Small anti-aliasing differences are tolerated (1 %; 0.1 % for the phone's goldens). Record the phone's goldens
+on a Mac: it draws letters slightly bolder than Linux, so Linux compares them with 8 % (`captureGolden`) and
+misses even a missing button. The Mac's run is the one that counts. Don't commit phone goldens
+from the CI workflow's **record** run, which draws them on Linux.
 
 ## Pre-commit hook
 

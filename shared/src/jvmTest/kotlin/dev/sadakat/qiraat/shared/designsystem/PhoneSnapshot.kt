@@ -4,10 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
 import io.github.takahirom.roborazzi.captureRoboImage
 
 /** A phone-sized window: 412 × 892 dp at 2× (Pixel-class width). */
@@ -40,5 +42,21 @@ internal fun phoneSnapshot(
             CelestialTheme(night = night, reduceMotion = reduceMotion, clock = { seconds }, content = content)
         }
     }
-    onRoot().captureRoboImage("src/jvmTest/screenshots/$name.png")
+    onRoot().captureGolden(name)
 }
+
+/**
+ * Compares this with the golden `name.png`, or records it. Goldens are recorded on a Mac, which draws
+ * letters as an iPhone does and slightly bolder than Linux: up to 6 % of a page of Arabic differs there
+ * (issue 91). So the Mac is the judge, at 0.1 %: a missing button is about 5 %, a letter off its place 0.2 %.
+ * Linux only catches a screen that is broken as a whole.
+ */
+@OptIn(ExperimentalRoborazziApi::class)
+internal fun SemanticsNodeInteraction.captureGolden(name: String) = captureRoboImage(
+    filePath = "src/jvmTest/screenshots/$name.png",
+    roborazziOptions = RoborazziOptions(
+        compareOptions = RoborazziOptions.CompareOptions(changeThreshold = if (onMac) 0.001f else 0.08f),
+    ),
+)
+
+private val onMac = System.getProperty("os.name").startsWith("Mac")

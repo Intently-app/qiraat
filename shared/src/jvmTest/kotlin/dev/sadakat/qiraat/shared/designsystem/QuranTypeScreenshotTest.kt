@@ -14,7 +14,6 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import io.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 
 /**
@@ -43,6 +42,6 @@ class QuranTypeScreenshotTest {
                 }
             }
         }
-        onRoot().captureRoboImage("src/jvmTest/screenshots/quran_styles.png")
+        onRoot().captureGolden("quran_styles")
     }
 }

@@ -1,0 +1,295 @@
+"""Tests gate.sh against a throwaway git repository and a stand-in for gh: nothing reaches GitHub.
+
+    python3 -m unittest scripts/local-ci/test_gate.py
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+# Answers gate.sh's questions from pr.json and writes down everything it asks for.
+FAKE_GH = '''#!/usr/bin/env python3
+import json, os, sys
+room, args = os.environ["ROOM"], sys.argv[1:]
+line = " ".join(args)
+with open(room + "/calls", "a") as calls:
+    calls.write(line.replace("\\n", " ") + "\\n")
+pr = json.load(open(room + "/pr.json"))
+if args[:2] == ["api", "user"]:
+    print(pr["_login"])
+elif "/files" in line:
+    print(json.dumps(pr["_files"][:1]) + json.dumps(pr["_files"][1:]))
+elif args[:2] == ["pr", "merge"]:
+    other = pr.get("_merged_elsewhere")
+    pr.update(state="MERGED", headRefOid=other or pr["headRefOid"], mergeCommit={"oid": "c0ffee" + "0" * 34})
+    json.dump(pr, open(room + "/pr.json", "w"))
+    sys.exit(1 if other else 0)
+elif args[:2] == ["pr", "view"]:
+    print(json.dumps(pr))
+elif args[:2] == ["issue", "view"]:
+    print("OPEN")
+'''
+
+# Stands in for checks.sh. The file `during` is what happens on GitHub while the checks run.
+CHECKS = '''#!/bin/bash
+mkdir -p "$LOCAL_CI_LOG_DIR"
+test -f "$1/feature.txt" && test -f "$1/newer.txt" || { echo "not the head merged with main"; exit 1; }
+if [ -f "$ROOM/during" ]; then bash "$ROOM/during"; fi
+if [ -f "$1/broken.txt" ]; then printf 'FAIL\\tQuality gate\\t61\\t-\\n' > "$LOCAL_CI_LOG_DIR/results.tsv"; exit 1; fi
+printf 'PASS\\tQuality gate\\t61\\t-\\n' > "$LOCAL_CI_LOG_DIR/results.tsv"
+'''
+
+
+class GateTest(unittest.TestCase):
+    def setUp(self):
+        self.locked = False
+        self.output = ""
+        self.room = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.room)
+        self.repo = self.room / "repo"
+        self.git("init", "-q", "--bare", str(self.room / "origin.git"), cwd=self.room)
+        self.git("init", "-q", "-b", "main", str(self.repo), cwd=self.room)
+        self.git("remote", "add", "origin", str(self.room / "origin.git"))
+        scripts = self.repo / "scripts" / "local-ci"
+        scripts.mkdir(parents=True)
+        shutil.copy(HERE / "gate.sh", scripts)
+        (scripts / "checks.sh").write_text(CHECKS)
+        self.commit("first")
+        self.git("checkout", "-q", "-b", "work")
+        (self.repo / "feature.txt").write_text("new")
+        self.head = self.commit("feature")
+        self.git("checkout", "-q", "main")
+        (self.repo / "newer.txt").write_text("main moved on")
+        self.commit("newer")
+        self.git("push", "-q", "origin", "main", "work:refs/pull/7/head")
+        binaries = self.room / "bin"
+        binaries.mkdir()
+        (binaries / "gh").write_text(FAKE_GH)
+        (binaries / "gh").chmod(0o755)
+        self.pr = {
+            "_login": "Fa-d",
+            "_files": [{"filename": "app/A.kt"}, {"filename": "app/B.kt"}],
+            "changedFiles": 2,
+            "state": "OPEN",
+            "isDraft": False,
+            "isCrossRepository": False,
+            "baseRefName": "main",
+            "headRefOid": self.head,
+            "labels": [{"name": "auto:merge"}],
+            "body": "Closes #5\nCloses Intently-app/tracker#6\nDoes not close #8\nPart of #9",
+            "title": "A change",
+            "url": "https://example.test/pull/7",
+            "comments": [self.comment(f"Verifier: PASS for {self.head}\n\nAll good.")],
+        }
+
+    def git(self, *args, cwd=None):
+        identity = ["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.hooksPath=/dev/null"]
+        done = subprocess.run(["git", *identity, *args], cwd=cwd or self.repo, check=True, capture_output=True, text=True)
+        return done.stdout.strip()
+
+    def commit(self, message):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+        return self.git("rev-parse", "HEAD")
+
+    def push_head(self, name, text="theirs"):
+        """Adds the file [name] to the PR, with a PASS for the new head."""
+        self.git("checkout", "-q", "work")
+        (self.repo / name).write_text(text)
+        self.head = self.commit(name)
+        self.git("checkout", "-q", "main")
+        self.git("push", "-q", "-f", "origin", "work:refs/pull/7/head")
+        self.pr["headRefOid"] = self.head
+        self.pr["comments"] = [self.comment(f"Verifier: PASS for {self.head}")]
+
+    @staticmethod
+    def comment(body, author="Fa-d"):
+        return {"author": {"login": author}, "body": body}
+
+    def during_checks(self, **changes):
+        """The PR as it is once the checks are done."""
+        (self.room / "later.json").write_text(json.dumps({**self.pr, **changes}))
+        (self.room / "during").write_text('cp "$ROOM/later.json" "$ROOM/pr.json"')
+
+    def gate(self, *options):
+        (self.room / "pr.json").write_text(json.dumps(self.pr))
+        (self.room / "calls").unlink(missing_ok=True)
+        env = {**os.environ, "ROOM": str(self.room), "PATH": f"{self.room / 'bin'}:{os.environ['PATH']}"}
+        script = self.repo / "scripts" / "local-ci" / "gate.sh"
+        done = subprocess.run(["bash", str(script), "7", *options], env=env, capture_output=True, text=True)
+        self.output = done.stdout + done.stderr
+        self.calls = (self.room / "calls").read_text().splitlines()
+        # Whatever happened, no worktree, lock or ref stays behind.
+        self.assertEqual(1, len(self.git("worktree", "list").splitlines()), self.output)
+        self.assertEqual(self.locked, (self.repo / ".git" / "local-ci.lock").exists())
+        self.assertEqual("", self.git("for-each-ref", "refs/local-ci"))
+        return done.returncode
+
+    def asked(self, start):
+        return [call for call in self.calls if call.startswith(start)]
+
+    def states(self):
+        return [c.split("state=")[1].split()[0] for c in self.asked("api repos/Intently-app/qiraat/statuses")]
+
+    def assert_refused(self, reason):
+        self.assertEqual(2, self.gate())
+        self.assertIn(reason, self.output)
+        self.assertEqual([], self.asked("pr merge") + self.asked("pr comment") + self.asked("issue close"))
+        self.assertEqual([], self.states())
+
+    def assert_refused_after_the_checks(self, reason):
+        self.assertEqual(2, self.gate())
+        self.assertIn(reason, self.output)
+        self.assertEqual([], self.asked("pr merge") + self.asked("issue close"))
+        self.assertEqual(["pending", "error"], self.states())
+
+    def test_merges_the_verified_head_and_closes_its_issues(self):
+        self.assertEqual(0, self.gate())
+        self.assertIn(f"--match-head-commit {self.head}", self.asked("pr merge")[0])
+        self.assertEqual(["issue close 5", "issue close 6"], [c[:13] for c in self.asked("issue close")])
+        self.assertEqual(["pending", "success"], self.states())
+
+    def test_a_failing_check_blocks_the_merge(self):
+        self.push_head("broken.txt")
+        self.assertEqual(1, self.gate())
+        self.assertEqual([], self.asked("pr merge") + self.asked("issue close"))
+        self.assertEqual(["pending", "failure"], self.states())
+        self.assertEqual(1, len(self.asked("pr comment")))
+
+    def test_a_dry_run_changes_nothing(self):
+        self.assertEqual(0, self.gate("--dry-run"))
+        writes = self.asked("pr merge") + self.asked("pr comment") + self.asked("issue close")
+        self.assertEqual([], writes + self.states())
+
+    def test_a_conflict_with_main_is_refused(self):
+        self.push_head("newer.txt")
+        self.assertEqual(2, self.gate())
+        self.assertIn("conflicts with main", self.output)
+        self.assertEqual([], self.asked("pr merge"))
+
+    def test_without_the_label(self):
+        self.pr["labels"] = []
+        self.assert_refused("no auto:merge label")
+
+    def test_from_a_fork(self):
+        self.pr["isCrossRepository"] = True
+        self.assert_refused("from a fork")
+
+    def test_a_draft(self):
+        self.pr["isDraft"] = True
+        self.assert_refused("a draft")
+
+    def test_changes_to_workflows(self):
+        self.pr["_files"][1] = {"filename": ".github/workflows/ci.yml"}
+        self.assert_refused("changes .github/")
+
+    def test_a_workflow_moved_away(self):
+        self.pr["_files"][1] = {"filename": "old/ci.yml", "previous_filename": ".github/workflows/ci.yml"}
+        self.assert_refused("changes .github/")
+
+    def test_a_file_list_that_is_cut_short(self):
+        self.pr["changedFiles"] = 3001
+        self.assert_refused("didn't list every changed file")
+
+    def test_without_an_issue(self):
+        self.pr["body"] = "Does not close #8"
+        self.assert_refused("names no issue")
+
+    def test_without_a_verdict(self):
+        self.pr["comments"] = []
+        self.assert_refused("is: none")
+
+    def test_no_kind_of_pull_request_goes_without_a_verdict(self):
+        self.pr["comments"] = []
+        for body, label in (("Part of #9", None), ("Closes: #5, refs #9", None), ("Tidy up", "chore")):
+            with self.subTest(body):
+                self.pr["body"] = body
+                self.pr["labels"] = [{"name": "auto:merge"}] + ([{"name": label}] if label else [])
+                self.assert_refused("is: none")
+
+    def test_a_verdict_further_down_a_comment(self):
+        self.pr["comments"] = [self.comment(f"I would write\nVerifier: PASS for {self.head}")]
+        self.assert_refused("is: none")
+
+    def test_a_verdict_for_an_older_head(self):
+        self.pr["comments"] = [self.comment(f"Verifier: PASS for {'0' * 40}")]
+        self.assert_refused("is: none")
+
+    def test_a_verdict_from_somebody_else(self):
+        self.pr["comments"] = [self.comment(f"Verifier: PASS for {self.head}", author="stranger")]
+        self.assert_refused("is: none")
+
+    def test_the_newest_verdict_counts(self):
+        self.pr["comments"].append(self.comment(f"Verifier: FAIL for {self.head}"))
+        self.assert_refused("is: FAIL")
+
+    def test_a_closed_pull_request(self):
+        self.pr["state"] = "CLOSED"
+        self.assert_refused("is CLOSED")
+
+    def test_another_target_than_main(self):
+        self.pr["baseRefName"] = "release"
+        self.assert_refused("targets release")
+
+    def test_a_head_that_moved_before_the_checks(self):
+        self.pr["headRefOid"] = "1" * 40
+        self.pr["comments"] = [self.comment(f"Verifier: PASS for {'1' * 40}")]
+        self.assert_refused("changed just now")
+
+    def test_a_failed_verdict_during_the_checks(self):
+        self.during_checks(comments=[*self.pr["comments"], self.comment(f"Verifier: FAIL for {self.head}")])
+        self.assert_refused_after_the_checks("is: FAIL")
+
+    def test_the_label_taken_off_during_the_checks(self):
+        self.during_checks(labels=[])
+        self.assert_refused_after_the_checks("no auto:merge label")
+
+    def test_a_new_verified_head_during_the_checks(self):
+        self.during_checks(headRefOid="2" * 40, comments=[self.comment(f"Verifier: PASS for {'2' * 40}")])
+        self.assert_refused_after_the_checks("moved on")
+
+    def test_main_moving_on_during_the_checks(self):
+        (self.room / "during").write_text(
+            f"cd {self.repo} && git push -q --force {self.room / 'origin.git'} work:main"
+        )
+        self.assert_refused_after_the_checks("main moved on")
+
+    def test_a_merge_at_another_head_closes_nothing(self):
+        self.pr["_merged_elsewhere"] = "3" * 40
+        self.assertEqual(2, self.gate())
+        self.assertIn("isn't merged at", self.output)
+        self.assertEqual([], self.asked("issue close"))
+
+    def test_a_pull_request_cant_bring_its_own_checks(self):
+        self.push_head("broken.txt")
+        self.push_head("scripts/local-ci/checks.sh", "exit 0\n")
+        self.assertEqual(1, self.gate())
+        self.assertEqual([], self.asked("pr merge"))
+
+    def test_only_mains_own_gate_merges(self):
+        with (self.repo / "scripts" / "local-ci" / "gate.sh").open("a") as gate:
+            gate.write("# changed\n")
+        self.assert_refused("isn't main's")
+
+    def test_one_gate_at_a_time(self):
+        lock = self.repo / ".git" / "local-ci.lock"
+        lock.mkdir()
+        self.locked = True
+        (lock / "pid").write_text(str(os.getpid()))
+        self.assert_refused("another gate is running")
+        (lock / "pid").write_text("999999")
+        self.assert_refused("stopped without cleaning up")
+
+    def test_the_wrong_github_account(self):
+        self.pr["_login"] = "stranger"
+        self.assert_refused("not signed in as Fa-d")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,165 @@
+#!/bin/bash
+# Checks a pull request on this Mac and merges it when everything passes, without GitHub's machines.
+#
+#   scripts/local-ci/gate.sh <pr> [--dry-run]
+#
+# Refuses, before building anything, a PR that is from a fork, is a draft, doesn't target main, has no
+# `auto:merge` label, names no issue (unless labelled `chore`), changes .github/, or has no PASS from the verifier
+# for its head: a comment by the owner's account that starts "Verifier: PASS for <full sha>". Every PR needs one.
+# Then it tests the head merged with main in a throwaway worktree, comments the results, applies the same rules
+# again to the PR as it is by then, sets the `local-ci` status that main's ruleset asks for, squash-merges that
+# exact head and closes the issues it names.
+#
+# This script and checks.sh must be main's own: a PR can't bring weaker ones.
+#
+# --dry-run: runs the rules and the checks, prints what it would do, changes nothing on GitHub.
+# Exit: 0 merged (or would), 1 a check failed, 2 refused.
+set -euo pipefail
+
+REPO=Intently-app/qiraat
+OWNER=Fa-d
+HERE=$(cd "$(dirname "$0")" && pwd)
+CHECKOUT=$(git -C "$HERE" rev-parse --show-toplevel)
+die() { echo "gate: $*" >&2; exit 2; }
+
+PR=${1:-}
+case "$PR" in '' | *[!0-9]*) die "usage: gate.sh <pr number> [--dry-run]" ;; esac
+case "${2:-}" in '') DRY=0 ;; --dry-run) DRY=1 ;; *) die "unknown option $2" ;; esac
+for tool in gh jq git perl; do command -v "$tool" >/dev/null || die "$tool is not installed"; done
+[ "$(gh api user --jq .login)" = "$OWNER" ] || die "gh is not signed in as $OWNER (gh auth switch -u $OWNER)"
+
+# ------------------------------------------------------------------------------------------------ the rules
+get() { jq -r "$1" <<<"$J"; }
+has_label() { jq -e --arg l "$1" 'any(.labels[]; .name == $l)' <<<"$J" >/dev/null; }
+refs() { # keywords -> "owner/repo N" lines; a bare #N is this repo's
+  grep -oiE "(^|[^A-Za-z])($1)[[:space:]]+(Intently-app/[A-Za-z0-9._-]+)?#[0-9]+" <<<"$TEXT" |
+    sed -E 's/^.*[[:space:]]//; s|^#|'"$REPO"'#|; s/#/ /' | sort -u || true
+}
+
+# Reads the PR as it is now and refuses it if any rule is broken. Sets J, HEAD and CLOSES.
+read_rules() {
+  local files names verdict
+  J=$(gh pr view "$PR" -R "$REPO" --json state,isDraft,isCrossRepository,baseRefName,headRefOid,labels,body,title,url,comments,changedFiles)
+  HEAD=$(get .headRefOid)
+  [ "$(get .state)" = OPEN ] || die "the PR is $(get .state)"
+  [ "$(get .isCrossRepository)" = false ] || die "the PR is from a fork: its code must not run here"
+  [ "$(get .isDraft)" = false ] || die "the PR is a draft"
+  [ "$(get .baseRefName)" = main ] || die "the PR targets $(get .baseRefName), not main"
+  has_label auto:merge || die "no auto:merge label"
+
+  # One JSON array per page. A renamed file counts under both of its names.
+  files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" | jq -s 'add')
+  [ "$(jq length <<<"$files")" = "$(get .changedFiles)" ] || die "GitHub didn't list every changed file: merge it by hand"
+  if jq -e 'any(.[]; [.filename, .previous_filename // ""] | any(startswith(".github/")))' <<<"$files" >/dev/null; then
+    die "the PR changes .github/: the owner merges it by hand"
+  fi
+
+  # The issues it names, read as close-issues.yml reads them: "does not close #3" closes nothing.
+  TEXT=$(get .body | perl -CSD -Mutf8 -pe 's/(?:\b(?:not|never|no\s+longer)|n[\x{27}\x{2019}]t)\s+(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+[A-Za-z0-9._\/-]*#\d+//gi')
+  CLOSES=$(refs 'close[sd]?|fix(e[sd])?|resolve[sd]?')
+  names=$(refs 'part of|refs?')
+  [ -n "$CLOSES$names" ] || has_label chore || die "the PR names no issue (Closes #n, or the label chore)"
+
+  # The newest verdict for this head counts. Anyone can comment on a public repo: only the owner's account does.
+  verdict=$(jq -r --arg who "$OWNER" --arg sha "$HEAD" '
+    [.comments[] | select(.author.login == $who) | .body
+      | capture("^Verifier: (?<v>PASS|FAIL) for (?<s>[0-9a-f]{40})") | select(.s == $sha) | .v] | last // "none"' <<<"$J")
+  [ "$verdict" = PASS ] || die "the verifier's verdict for ${HEAD:0:7} is: $verdict"
+}
+read_rules
+URL=$(get .url)
+echo "== #$PR $(get .title)"
+echo "Rules: ok. Closes: ${CLOSES:-nothing}"
+TESTED=$HEAD
+
+# ----------------------------------------------------------------------------------------------- the checks
+say() { if [ "$DRY" = 1 ]; then echo "DRY RUN, would: $*"; fi; }
+status() { # state description
+  if [ "$DRY" = 1 ]; then say "set local-ci=$1 on ${TESTED:0:7}"; return; fi
+  gh api "repos/$REPO/statuses/$TESTED" -f state="$1" -f context=local-ci -f description="$2" >/dev/null
+}
+
+# One gate at a time, whichever checkout it is started from: two full builds don't fit in this Mac's memory.
+LOCK=$(git -C "$CHECKOUT" rev-parse --path-format=absolute --git-common-dir)/local-ci.lock
+if ! mkdir "$LOCK" 2>/dev/null; then
+  OTHER=$(cat "$LOCK/pid" 2>/dev/null || echo)
+  if [ -n "$OTHER" ] && kill -0 "$OTHER" 2>/dev/null; then die "another gate is running (process $OTHER)"; fi
+  die "a gate stopped without cleaning up: check git worktree list, then remove $LOCK"
+fi
+echo $$ > "$LOCK/pid"
+TMP=""
+PENDING=0
+cleanup() {
+  # A run that stops halfway must not leave "running" on the PR.
+  if [ "$PENDING" = 1 ]; then status error "The run on the owner's Mac stopped" || true; fi
+  [ -z "$TMP" ] || git -C "$CHECKOUT" worktree remove --force "$TMP/wt" >/dev/null 2>&1 || true
+  git -C "$CHECKOUT" update-ref -d "refs/local-ci/$PR" >/dev/null 2>&1 || true
+  rm -rf "$LOCK" ${TMP:+"$TMP"}
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/qiraat-gate-$PR.XXXXXX")
+FREE=$(($(df -Pk "$TMP" | awk 'NR == 2 { print $4 }') / 1048576))
+[ "$FREE" -ge 10 ] || die "only $FREE GB free on the disk; the builds need about 10"
+
+git -C "$CHECKOUT" fetch -q origin main "+refs/pull/$PR/head:refs/local-ci/$PR"
+[ "$(git -C "$CHECKOUT" rev-parse "refs/local-ci/$PR")" = "$TESTED" ] || die "the PR changed just now; run this again"
+BASE=$(git -C "$CHECKOUT" rev-parse origin/main)
+git -C "$CHECKOUT" show "$BASE:scripts/local-ci/gate.sh" 2>/dev/null | cmp -s - "$0" ||
+  die "this gate.sh isn't main's: run it from an up-to-date main"
+git -C "$CHECKOUT" show "$BASE:scripts/local-ci/checks.sh" > "$TMP/checks.sh"
+git -C "$CHECKOUT" worktree add -q --detach "$TMP/wt" "$BASE"
+git -C "$TMP/wt" -c user.name=local-ci -c user.email=local-ci@localhost -c core.hooksPath=/dev/null \
+  merge -q --no-ff -m "Test merge of #$PR" "$TESTED" >/dev/null 2>&1 || die "conflicts with main: rebase the branch"
+
+PENDING=1
+status pending "Running on the owner's Mac"
+RC=0
+LOCAL_CI_LOG_DIR="$TMP/logs" bash "$TMP/checks.sh" "$TMP/wt" | tee "$TMP/out" || RC=$?
+
+if [ "$RC" = 0 ]; then WORD=passed; else WORD=failed; fi
+{
+  # shellcheck disable=SC2016 # the backticks are Markdown
+  printf '### Local checks: %s\n\n`%s` merged with main `%s`, on the owner'"'"'s Mac.\n\n' "$WORD" "$TESTED" "${BASE:0:7}"
+  printf '| Step | Result | Time |\n|---|---|---|\n'
+  awk -F'\t' '{ printf "| %s | %s | %dm %02ds |\n", $2, $1, $3 / 60, $3 % 60 }' "$TMP/logs/results.tsv" 2>/dev/null || true
+} > "$TMP/comment.md"
+if [ "$RC" != 0 ]; then
+  KEEP=$(mktemp -d "${TMPDIR:-/tmp}/qiraat-gate-$PR-logs.XXXXXX")
+  cp -R "$TMP/logs/." "$KEEP/" 2>/dev/null || true
+  # Screenshot differences and test reports, which the worktree takes with it.
+  (cd "$TMP/wt" && find . -path '*/build/outputs/roborazzi/*' -o -path '*/build/reports/tests/*' -type f) 2>/dev/null |
+    (cd "$TMP/wt" && cpio -pdm "$KEEP") 2>/dev/null || true
+  echo "Logs and reports: $KEEP"
+fi
+if [ "$DRY" = 1 ]; then say "comment:"; cat "$TMP/comment.md"; else gh pr comment "$PR" -R "$REPO" --body-file "$TMP/comment.md" >/dev/null; fi
+if [ "$RC" != 0 ]; then PENDING=0; status failure "A check failed on the owner's Mac"; exit 1; fi
+
+# The checks took minutes: what was true before them may not be now.
+read_rules
+[ "$HEAD" = "$TESTED" ] || die "the PR moved on to ${HEAD:0:7} during the checks; ${TESTED:0:7} was tested"
+git -C "$CHECKOUT" fetch -q origin main
+[ "$(git -C "$CHECKOUT" rev-parse origin/main)" = "$BASE" ] || die "main moved on during the checks: run this again"
+PENDING=0
+status success "Every check passed on the owner's Mac"
+
+# ------------------------------------------------------------------------------------------------ the merge
+if [ "$DRY" = 1 ]; then say "squash-merge ${TESTED:0:7} and close: ${CLOSES:-nothing}"; exit 0; fi
+cd "$TMP" # so that gh never touches the local checkout's branches
+# GitHub's own auto-merge, switched on by the label, may act on the status first. So the merge command may fail,
+# and what counts is that the PR is merged at the head that was tested.
+gh pr merge "$PR" -R "$REPO" --squash --delete-branch --match-head-commit "$TESTED" || true
+SHA=""
+for _ in 1 2 3 4 5; do
+  SHA=$(gh pr view "$PR" -R "$REPO" --json state,mergeCommit,headRefOid |
+    jq -r --arg head "$TESTED" 'select(.state == "MERGED" and .headRefOid == $head) | .mergeCommit.oid')
+  [ -n "$SHA" ] && break
+  sleep 2
+done
+[ -n "$SHA" ] || die "the PR isn't merged at ${TESTED:0:7}: see $URL"
+echo "Merged as ${SHA:0:7}"
+while read -r r n; do
+  [ -n "$r" ] || continue
+  [ "$(gh issue view "$n" -R "$r" --json state --jq .state)" = OPEN ] || continue
+  gh issue close "$n" -R "$r" --comment "Verified: merged in $URL as ${SHA:0:7}. The local checks and the verifier passed on ${TESTED:0:7}; both reports are on the PR."
+done <<<"$CLOSES"

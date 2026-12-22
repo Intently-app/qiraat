@@ -280,11 +280,14 @@ Dependencies point inward: `:app` and `:wear` → `:core:data` → `:core:domain
 | `scripts/test_build_reel_passages.py` | Unit tests for the passage builder's pure functions |
 | `scripts/build_logo.py` | Draw the logo into the launcher, Wear and notification icons and the Play Store graphics |
 | `scripts/test_build_logo.py` | Unit tests for the logo's geometry (inside the safe circle) and drawables |
+| `scripts/local-ci/checks.sh` | Run every check on a Mac: the quality gate, the Android builds, the iOS framework and app |
+| `scripts/local-ci/gate.sh` | Check a pull request merged with `main` on a Mac, post the results, merge it and close its issues |
+| `scripts/local-ci/test_gate.py` | Tests for `gate.sh`, against a stand-in for GitHub |
 | `scripts/install-git-hooks.sh` | Point git at `scripts/git-hooks/` (spotless + detekt before each commit) |
 
 ## Contributing
 
-Tasks and bugs live in the tracker, [Intently-app/tracker](https://github.com/Intently-app/tracker/issues)
-(label `project:qiraat`, [board](https://github.com/users/Fa-d/projects/7)). Every change reaches `main` through
-a pull request that names its tracker issue. With the label `auto:merge`, it merges itself once `quality`, `ios`
-and `pr-check` pass. See [CONTRIBUTING.md](CONTRIBUTING.md); AI agents follow [AGENTS.md](AGENTS.md).
+Tasks and bugs live in [this repo's issues](https://github.com/Intently-app/qiraat/issues)
+([board](https://github.com/users/Fa-d/projects/7)). Every change reaches `main` through
+a pull request that names its issue. With the label `auto:merge`,
+`scripts/local-ci/gate.sh <pr>` checks it on the owner's Mac and merges it when everything passes. See [CONTRIBUTING.md](CONTRIBUTING.md); AI agents follow [AGENTS.md](AGENTS.md).
