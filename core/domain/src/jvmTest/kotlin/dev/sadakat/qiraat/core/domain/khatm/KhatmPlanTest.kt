@@ -2,7 +2,9 @@ package dev.sadakat.qiraat.core.domain.khatm
 
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -50,5 +52,28 @@ class KhatmPlanTest {
         assertEquals((1..6236).toList(), KhatmGoal.JuzRange(1, 30).ayahs)
         assertEquals((149..259).toList(), KhatmGoal.JuzRange(2, 2).ayahs)
         assertEquals((1..7) + (6231..6236), KhatmGoal.Surahs(setOf(114, 1)).ayahs)
+    }
+
+    @Test
+    fun `a goal, a plan and a portion refuse what the Quran doesn't have`() {
+        val bad = listOf<() -> Any>(
+            { KhatmGoal.JuzRange(0, 3) },
+            { KhatmGoal.JuzRange(29, 31) },
+            { KhatmGoal.Surahs(emptySet()) },
+            { KhatmGoal.Surahs(setOf(0)) },
+            { KhatmPlan(KhatmGoal.WholeQuran, 366, 20_000, 5) },
+            { KhatmPortion(20_000, 9, 8) },
+            { KhatmPortion(20_000, 0, 8) },
+        )
+        for (make in bad) assertThrows(IllegalArgumentException::class.java) { make() }
+    }
+
+    @Test
+    fun `plans are equal when they say the same`() {
+        val plan = KhatmPlan(KhatmGoal.WholeQuran, 30, 20_000, 5)
+        assertEquals(plan.hashCode(), KhatmPlan(KhatmGoal.WholeQuran, 30, 20_000, 5).hashCode())
+        assertNotEquals(plan, KhatmPlan(KhatmGoal.WholeQuran, 31, 20_000, 5))
+        assertNotEquals(plan, plan.encode())
+        assertTrue("30 days" in plan.toString())
     }
 }
