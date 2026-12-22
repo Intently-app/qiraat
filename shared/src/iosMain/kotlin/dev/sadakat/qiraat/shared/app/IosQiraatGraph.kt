@@ -36,6 +36,7 @@ import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
 import platform.UIKit.UISceneActivationStateForegroundActive
+import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
@@ -129,6 +130,11 @@ class IosQiraatPlatform : QiraatPlatform {
             .filterIsInstance<UIWindowScene>()
             .firstOrNull { it.activationState == UISceneActivationStateForegroundActive } ?: return
         SKStoreReviewController.requestReviewInScene(scene)
+    }
+
+    /** Gives every window [style], so the status bar suits the theme rather than the phone's setting. */
+    fun applyInterfaceStyle(style: UIUserInterfaceStyle) {
+        UIApplication.sharedApplication.windows.forEach { (it as? UIWindow)?.overrideUserInterfaceStyle = style }
     }
 
     /** The view the share sheet comes up over: the key window's root, on a scene or (the old way) not. */
