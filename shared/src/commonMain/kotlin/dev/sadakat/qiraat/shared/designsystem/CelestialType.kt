@@ -67,6 +67,18 @@ internal fun celestialType(serif: FontFamily, sans: FontFamily): CelestialType {
     }
 }
 
+/** The scale's sizes for what a phone draws in fonts of its own: a widget. */
+object CelestialTextSizes {
+    val display: TextUnit = LatinValues.display.size
+    val title: TextUnit = LatinValues.title.size
+    val body: TextUnit = LatinValues.body.size
+    val label: TextUnit = LatinValues.label.size
+    val caption: TextUnit = LatinValues.caption.size
+
+    /** The Quran's sizes, largest first. */
+    val quran: List<TextUnit> = with(QuranValues) { listOf(display.size, body.size, title.size, label.size) }
+}
+
 /** One Latin style's numbers, as design/tokens.json gives them ([LatinValues]). */
 internal class LatinValue(
     val serif: Boolean,

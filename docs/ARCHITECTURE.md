@@ -104,6 +104,8 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
   and today's share. `KhatmPlanner` splits by listening time: a day's share is what is still unheard
   divided by the days left, so a missed day spreads over the others; it is fixed when the day begins.
   `KhatmListening` plays a share surah by surah, because the player's queue is one surah.
+- `reels/AyahOfTheDay` — the widget's ayah for a day, from a list chosen by hand (each one read by itself,
+  and short enough to be shown whole; `:app`'s `ArabicPictureTest` holds the list to that).
 - `ListenTracker` — which ayahs count as heard: an ayah counts once its **Arabic** item plays to its
   end; skipping it, starting it in the middle or jumping forward inside it doesn't count; each
   play-through counts (so each memorizing repeat does). The basmala never counts.
@@ -356,6 +358,13 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
 `:app` is the shell around it: `MainActivity` hosts `QiraatApp` and paints the window with the
 sky's top colour before the first frame; the playback service, the Hilt graph and the watch link
 stay Android code.
+
+**Widgets** (`:app`, `widget/`, Glance): continue listening, the ayah of the day and the Quran heard.
+`WidgetStates` makes what they show from the domain's ports; `WidgetUpdater` redraws them while the app runs,
+and Android asks for the ayah once an hour otherwise. They wear the Celestial palettes in the app's theme.
+A home screen draws text in fonts of its own, so `ArabicPicture` draws the ayah in the Quran font for it.
+Play/pause connects to the playback service first (`ControllerServiceHold`): with the app closed, Android
+refuses a plain start of the service. A tap elsewhere opens the app at an `AppOpening`.
 
 ## The Celestial design system (`:shared`, `designsystem/`)
 

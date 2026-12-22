@@ -1,6 +1,7 @@
 package dev.sadakat.qiraat
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -23,12 +24,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.play.core.review.ReviewManagerFactory
 import dagger.hilt.android.AndroidEntryPoint
+import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
+import dev.sadakat.qiraat.shared.app.AppOpening
 import dev.sadakat.qiraat.shared.app.QiraatApp
 import dev.sadakat.qiraat.shared.app.QiraatPlatform
 import dev.sadakat.qiraat.shared.designsystem.CelestialPalette
 import dev.sadakat.qiraat.shared.presentation.onboarding.isNight
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import javax.inject.Inject
@@ -51,10 +56,15 @@ class MainActivity :
     @Inject
     lateinit var graph: AndroidQiraatGraph
 
+    /** What a widget asked to open; kept until the app is there to open it. */
+    private val openings = Channel<AppOpening>(Channel.CONFLATED)
+
     override val versionName: String = BuildConfig.VERSION_NAME
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Made anew (after a rotation, say), it is where it was: its intent has been opened already.
+        if (savedInstanceState == null) openingOf(intent)?.let(openings::trySend)
 
         val settings = graph.settings
         val prefs = runBlocking { settings.readingPrefs.first() }
@@ -71,8 +81,13 @@ class MainActivity :
                 if (night != null) paintWindow(night)
                 onDispose {}
             }
-            QiraatApp(graph, platform = this)
+            QiraatApp(graph, platform = this, openings = openings.receiveAsFlow())
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openingOf(intent)?.let(openings::trySend)
     }
 
     override fun shareText(text: String) {
@@ -129,6 +144,44 @@ class MainActivity :
 
     private fun isSystemNight(): Boolean = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
         Configuration.UI_MODE_NIGHT_YES
+
+    companion object {
+        private const val EXTRA_OPEN = "dev.sadakat.qiraat.OPEN"
+        private const val OPEN_HOME = "home"
+        private const val OPEN_PLAYER = "player"
+        private const val OPEN_PROGRESS = "progress"
+
+        /** The intent that opens the app at [opening]. */
+        fun opening(context: Context, opening: AppOpening): Intent {
+            val place = when (opening) {
+                AppOpening.Home -> OPEN_HOME
+                AppOpening.Player -> OPEN_PLAYER
+                AppOpening.Progress -> OPEN_PROGRESS
+                is AppOpening.Reader -> "${opening.surah}:${opening.ayah}"
+            }
+            return Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_OPEN, place)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
+        }
+
+        /** The inverse of [opening]; null for any other intent. The activity is exported: anything may be in it. */
+        internal fun openingOf(intent: Intent?): AppOpening? = when (val place = intent?.getStringExtra(EXTRA_OPEN)) {
+            null -> null
+
+            OPEN_HOME -> AppOpening.Home
+
+            OPEN_PLAYER -> AppOpening.Player
+
+            OPEN_PROGRESS -> AppOpening.Progress
+
+            else -> place.split(':').mapNotNull(String::toIntOrNull).takeIf { it.size == 2 }?.let { (surah, ayah) ->
+                val exists = surah in 1..QuranMeta.SURAH_COUNT && ayah in 1..QuranMeta.ayahCount(surah)
+                AppOpening.Reader(surah, ayah).takeIf { exists }
+            }
+        }
+    }
 }
 
 /** For tests: the theme mode's sky colour at the top, as the window paints it. */

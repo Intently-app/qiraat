@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen widgets. -->
+<resources>
+    <string name="widget_continue_name">Continue listening</string>
+    <string name="widget_continue_description">Play on from where you were</string>
+    <string name="widget_continue_playing">Now playing</string>
+    <string name="widget_continue_ayah">Ayah %1$d of %2$d</string>
+    <string name="widget_continue_empty">Choose a surah to hear</string>
+    <string name="widget_play">Play</string>
+    <string name="widget_pause">Pause</string>
+
+    <string name="widget_ayah_name">Ayah of the day</string>
+    <string name="widget_ayah_description">One ayah each day, with its meaning</string>
+    <string name="widget_ayah_reference">%1$s %2$d:%3$d</string>
+
+    <string name="widget_progress_name">Quran heard</string>
+    <string name="widget_progress_description">How much of the Quran you have heard</string>
+    <string name="widget_progress_percent">%1$d%%</string>
+    <string name="widget_progress_little" formatted="false">&lt;1%</string>
+    <string name="widget_progress_ayahs">%1$,d of %2$,d ayahs</string>
+</resources>

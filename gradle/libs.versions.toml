@@ -26,6 +26,7 @@ wearTiles = "1.6.2"
 wearProtolayout = "1.4.2"
 turbine = "1.2.1"
 robolectric = "4.18.1"
+glance = "1.2.0"
 androidxTestCore = "1.7.0"
 
 # Quality tooling
@@ -100,6 +101,7 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version.ref = "coroutines" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
+kotlinx-coroutines-guava = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-guava", version.ref = "coroutines" }
 
 # okio: file paths on iOS (DataStore and the downloads land under Application Support)
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
@@ -124,6 +126,9 @@ wear-tiles-tooling-preview = { group = "androidx.wear.tiles", name = "tiles-tool
 wear-protolayout = { group = "androidx.wear.protolayout", name = "protolayout", version.ref = "wearProtolayout" }
 wear-protolayout-expression = { group = "androidx.wear.protolayout", name = "protolayout-expression", version.ref = "wearProtolayout" }
 wear-protolayout-material3 = { group = "androidx.wear.protolayout", name = "protolayout-material3", version.ref = "wearProtolayout" }
+
+# Home-screen widgets
+glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 
 # Testing
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
