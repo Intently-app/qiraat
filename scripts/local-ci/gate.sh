@@ -23,17 +23,21 @@ CHECKOUT=$(git -C "$HERE" rev-parse --show-toplevel)
 die() { echo "gate: $*" >&2; exit 2; }
 
 # Runs a command that talks to GitHub, and tries it again while GitHub can't be reached: ten minutes of checks
-# shouldn't be lost to a moment without a connection. Any other failure, such as a refusal, is final.
+# shouldn't be lost to a moment without a connection. Any other failure, such as a refusal, is final. OFF is 1 when
+# it gave up without a connection (not seen from inside "$(...)").
 WAITS=${LOCAL_CI_WAITS-5 15 30 60}
-OFFLINE='time(d )?.?out|connection (reset|refused)|no such host|could not resolve host|network is unreachable|failed to connect|error connecting to|unexpected EOF|: EOF|HTTP 5[0-9][0-9]'
+OFFLINE='time(d )?.?out|connection (reset|refused)|no such host|could not resolve host|network is unreachable|failed to connect|error connecting to|unexpected EOF|: EOF|HTTP 5[0-9][0-9]|returned error: 5[0-9][0-9]|deadline exceeded|no route to host|network is down|SSL_ERROR_SYSCALL|something went wrong while executing your query'
+OFF=0
 net() {
   local out err rc wait
-  err=$(mktemp "${TMPDIR:-/tmp}/qiraat-gate-err.XXXXXX")
+  OFF=0
+  err=$(mktemp "${TMP:-${TMPDIR:-/tmp}}/qiraat-gate-err.XXXXXX")
   for wait in $WAITS last; do
     rc=0
     out=$("$@" 2>"$err") || rc=$?
     if [ "$rc" = 0 ]; then break; fi
-    if [ "$wait" = last ] || ! grep -qiE "$OFFLINE" "$err"; then
+    if grep -qiE "$OFFLINE" "$err"; then OFF=1; else OFF=0; fi
+    if [ "$wait" = last ] || [ "$OFF" = 0 ]; then
       cat "$err" >&2
       break
     fi
@@ -62,6 +66,9 @@ refs() { # keywords -> "owner/repo N" lines; a bare #N is this repo's
 # Reads the PR as it is now and refuses it if any rule is broken. Sets J, HEAD and CLOSES.
 read_rules() {
   local files names verdict
+  # The PR itself is read last: a verdict given while the rest is tried again must count.
+  # One JSON array per page of files. A renamed file counts under both of its names.
+  files=$(net gh api --paginate "repos/$REPO/pulls/$PR/files" | jq -s 'add')
   J=$(net gh pr view "$PR" -R "$REPO" --json state,isDraft,isCrossRepository,baseRefName,headRefOid,labels,body,title,url,comments,changedFiles)
   HEAD=$(get .headRefOid)
   [ "$(get .state)" = OPEN ] || die "the PR is $(get .state)"
@@ -70,8 +77,6 @@ read_rules() {
   [ "$(get .baseRefName)" = main ] || die "the PR targets $(get .baseRefName), not main"
   has_label auto:merge || die "no auto:merge label"
 
-  # One JSON array per page. A renamed file counts under both of its names.
-  files=$(net gh api --paginate "repos/$REPO/pulls/$PR/files" | jq -s 'add')
   [ "$(jq length <<<"$files")" = "$(get .changedFiles)" ] || die "GitHub didn't list every changed file: merge it by hand"
   if jq -e 'any(.[]; [.filename, .previous_filename // ""] | any(startswith(".github/")))' <<<"$files" >/dev/null; then
     die "the PR changes .github/: the owner merges it by hand"
@@ -163,23 +168,44 @@ if [ "$RC" != 0 ]; then
   exit 1
 fi
 
-# The checks took minutes: what was true before them may not be now.
-read_rules
-[ "$HEAD" = "$TESTED" ] || die "the PR moved on to ${HEAD:0:7} during the checks; ${TESTED:0:7} was tested"
-net git -C "$CHECKOUT" fetch -q origin main
-[ "$(git -C "$CHECKOUT" rev-parse origin/main)" = "$BASE" ] || die "main moved on during the checks: run this again"
-status success "Every check passed on the owner's Mac"
+# The checks took minutes, and so may a lost connection: what was true before may not be now.
+still_good() {
+  net git -C "$CHECKOUT" fetch -q origin main
+  [ "$(git -C "$CHECKOUT" rev-parse origin/main)" = "$BASE" ] || die "main moved on during the checks: run this again"
+  read_rules
+  [ "$HEAD" = "$TESTED" ] || die "the PR moved on to ${HEAD:0:7} during the checks; ${TESTED:0:7} was tested"
+}
+merged_sha() { # the commit on main, if the PR is merged at the head that was tested
+  net gh pr view "$PR" -R "$REPO" --json state,mergeCommit,headRefOid |
+    jq -r --arg head "$TESTED" 'select(.state == "MERGED" and .headRefOid == $head) | .mergeCommit.oid'
+}
+
+# From "success" on, GitHub's own auto-merge, switched on by the label, may merge. So each try reads the rules first.
+for WAIT in $WAITS last; do
+  still_good
+  if WAITS='' status success "Every check passed on the owner's Mac"; then break; fi
+  if [ "$WAIT" = last ] || [ "$OFF" = 0 ]; then die "couldn't report the result to GitHub"; fi
+  sleep "$WAIT"
+done
 
 # ------------------------------------------------------------------------------------------------ the merge
-if [ "$DRY" = 1 ]; then say "squash-merge ${TESTED:0:7} and close: ${CLOSES:-nothing}"; exit 0; fi
+if [ "$DRY" = 1 ]; then
+  UNSETTLED=0
+  say "squash-merge ${TESTED:0:7} and close: ${CLOSES:-nothing}"
+  exit 0
+fi
 cd "$TMP" # so that gh never touches the local checkout's branches
-# GitHub's own auto-merge, switched on by the label, may act on the status first. So the merge command may fail,
-# and what counts is that the PR is merged at the head that was tested.
-net gh pr merge "$PR" -R "$REPO" --squash --delete-branch --match-head-commit "$TESTED" || true
+# The command may fail because auto-merge was first: what counts is that the PR is merged at the tested head.
+for WAIT in $WAITS last; do
+  if WAITS='' net gh pr merge "$PR" -R "$REPO" --squash --delete-branch --match-head-commit "$TESTED"; then break; fi
+  if [ "$WAIT" = last ] || [ "$OFF" = 0 ]; then break; fi
+  sleep "$WAIT"
+  if [ -n "$(merged_sha)" ]; then break; fi
+  still_good
+done
 SHA=""
 for _ in 1 2 3 4 5; do
-  SHA=$(net gh pr view "$PR" -R "$REPO" --json state,mergeCommit,headRefOid |
-    jq -r --arg head "$TESTED" 'select(.state == "MERGED" and .headRefOid == $head) | .mergeCommit.oid')
+  SHA=$(merged_sha)
   [ -n "$SHA" ] && break
   sleep 2
 done
@@ -188,6 +214,7 @@ UNSETTLED=0
 echo "Merged as ${SHA:0:7}"
 while read -r r n; do
   [ -n "$r" ] || continue
-  [ "$(net gh issue view "$n" -R "$r" --json state --jq .state)" = OPEN ] || continue
+  STATE=$(net gh issue view "$n" -R "$r" --json state --jq .state) || die "merged, but $r#$n couldn't be read: close it"
+  [ "$STATE" = OPEN ] || continue
   net gh issue close "$n" -R "$r" --comment "Verified: merged in $URL as ${SHA:0:7}. The local checks and the verifier passed on ${TESTED:0:7}; both reports are on the PR."
 done <<<"$CLOSES"

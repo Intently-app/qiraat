@@ -21,10 +21,12 @@ line = " ".join(args)
 with open(room + "/calls", "a") as calls:
     calls.write(line.replace("\\n", " ") + "\\n")
 pr = json.load(open(room + "/pr.json"))
-# "_offline" holds how often a call that contains the text still fails, and how.
-for text, (times, error) in pr.get("_offline", {}).items():
+# "_offline" holds how often a call that contains the text still fails, how, and what changes meanwhile.
+for text, (times, error, *changes) in pr.get("_offline", {}).items():
     if text in line and times:
         pr["_offline"][text][0] -= 1
+        for change in changes:
+            pr.update(change)
         json.dump(pr, open(room + "/pr.json", "w"))
         sys.exit(error)
 if args[:2] == ["api", "user"]:
@@ -43,6 +45,16 @@ elif args[:2] == ["pr", "view"]:
 elif args[:2] == ["issue", "view"]:
     print(pr.get("_issue", "OPEN"))
 '''
+
+# The real git, but each line in `git-offline` makes one fetch fail.
+FAKE_GIT = """#!/bin/bash
+if [[ " $* " == *" fetch "* ]] && [ -s "$ROOM/git-offline" ]; then
+    sed -i.bak 1d "$ROOM/git-offline"
+    echo "fatal: unable to access: Could not resolve host: github.com" >&2
+    exit 128
+fi
+exec {git} "$@"
+"""
 
 # Stands in for checks.sh. The file `during` is what happens on GitHub while the checks run.
 CHECKS = '''#!/bin/bash
@@ -80,6 +92,8 @@ class GateTest(unittest.TestCase):
         binaries.mkdir()
         (binaries / "gh").write_text(FAKE_GH)
         (binaries / "gh").chmod(0o755)
+        (binaries / "git").write_text(FAKE_GIT.format(git=shutil.which("git")))
+        (binaries / "git").chmod(0o755)
         self.pr = {
             "_login": "Fa-d",
             "_files": [{"filename": "app/A.kt"}, {"filename": "app/B.kt"}],
@@ -135,7 +149,8 @@ class GateTest(unittest.TestCase):
         done = subprocess.run(["bash", str(script), "7", *options], env=env, capture_output=True, text=True)
         self.output = done.stdout + done.stderr
         self.calls = (self.room / "calls").read_text().splitlines()
-        # Whatever happened, no worktree, lock or ref stays behind.
+        # Whatever happened, no worktree, lock, ref or error file stays behind.
+        self.assertEqual([], list(temporary.glob("qiraat-gate-err.*")))
         self.assertEqual(1, len(self.git("worktree", "list").splitlines()), self.output)
         self.assertEqual(self.locked, (self.repo / ".git" / "local-ci.lock").exists())
         self.assertEqual("", self.git("for-each-ref", "refs/local-ci"))
@@ -176,6 +191,7 @@ class GateTest(unittest.TestCase):
         self.assertEqual(0, self.gate("--dry-run"))
         writes = self.asked("pr merge") + self.asked("pr comment") + self.asked("issue close")
         self.assertEqual([], writes + self.states())
+        self.assertNotIn("local-ci=error", self.output)
 
     def test_a_conflict_with_main_is_refused(self):
         self.push_head("newer.txt")
@@ -304,6 +320,30 @@ class GateTest(unittest.TestCase):
         self.assertIn("trying again", self.output)
         self.assertEqual(2, len(self.asked("issue close")))
 
+    def test_every_call_is_tried_again(self):
+        timeout = "net/http: TLS handshake timeout"
+        calls = ("api user", "/files", "--json state,isDraft", "state=pending", "mergeCommit", "issue view", "issue close")
+        self.pr["_offline"] = {call: [1, timeout] for call in calls}
+        (self.room / "git-offline").write_text("once\ntwice\n")
+        self.assertEqual(0, self.gate())
+        self.assertEqual("", (self.room / "git-offline").read_text())
+        self.assertEqual(3, len(self.asked("issue close")))
+
+    def test_a_failed_verdict_while_the_result_is_tried_again(self):
+        failed = {"comments": [*self.pr["comments"], self.comment(f"Verifier: FAIL for {self.head}")]}
+        self.pr["_offline"] = {"state=success": [1, "HTTP 503", failed]}
+        self.assertEqual(2, self.gate())
+        self.assertIn("is: FAIL", self.output)
+        self.assertEqual([], self.asked("pr merge"))
+        self.assertEqual(["pending", "success", "error"], self.states())
+
+    def test_the_label_taken_off_while_the_merge_is_tried_again(self):
+        self.pr["_offline"] = {"pr merge": [1, "HTTP 503", {"labels": []}]}
+        self.assertEqual(2, self.gate())
+        self.assertIn("no auto:merge label", self.output)
+        self.assertEqual(1, len(self.asked("pr merge")))
+        self.assertEqual("error", self.states()[-1])
+
     def test_a_connection_that_stays_away(self):
         self.pr["_offline"] = {"state=success": [9, "dial tcp: lookup api.github.com: no such host"]}
         self.assertNotEqual(0, self.gate())
@@ -313,6 +353,7 @@ class GateTest(unittest.TestCase):
     def test_a_refusal_is_not_tried_again(self):
         self.pr["_offline"] = {"pr comment": [1, "GraphQL: Resource not accessible"]}
         self.assertNotEqual(0, self.gate())
+        self.assertIn("Resource not accessible", self.output)
         self.assertEqual(1, len(self.asked("pr comment")))
         self.assertEqual([], self.asked("pr merge"))
 
