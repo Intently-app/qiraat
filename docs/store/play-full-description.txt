@@ -1,0 +1,52 @@
+Qira'at (قراءات, "recitations") is a Quran player made for listening. Hear every surah ayah by ayah, Arabic first and then its translation in English or Bangla, on your phone and on your Wear OS watch.
+
+LISTEN AYAH BY AYAH
+• Three recitation modes: Arabic only, Arabic + English, or Arabic + Bangla
+• Mishary Alafasy's recitation, with Saheeh International read in English
+• Three Bangla voices: the Islamic Foundation translation with Alafasy, Sayed Ismat Toha with Abdul Basit (mujawwad), or Shareef Baezeed Mahmood with As-Sudais
+• Pick up exactly where you left off
+
+FOLLOW EVERY WORD
+• Lyrics mode lights the ayah being recited and points to the word the reciter is saying
+• Word by word: the English or Bangla meaning under each Arabic word, lit as it is recited
+• Uthmani Arabic with Saheeh International (English) and Muhiuddin Khan (Bangla) translations
+• Tap any ayah to play from there
+
+REELS, WITHOUT THE NOISE
+• The Quran a short passage at a time: complete passages of one to five ayahs
+• No likes, no counts and no music
+• Save a passage to come back to, or share it as a picture
+
+MADE FOR MEMORIZING
+• Repeat each ayah, or a range of ayahs, as many times as you need, or forever
+• Speed from 0.75× to 1.5× at natural pitch
+• Sleep timer with a gentle fade-out, by minutes or at the end of the surah
+
+FIND ANY AYAH
+• One search box for surah names, numbers and references: type 2:255 to jump straight there
+• Forgiving spelling: Yasin or Yaseen, Ikhlas or Ikhlaas
+• Browse by surah or by juz
+
+LISTEN OFFLINE
+• Download any surah and listen without a connection
+• Clear progress for every download, in the app and in the notification
+
+YOUR LISTENING PROGRESS
+• See how much of the Quran you have heard, and for how long
+• Full rounds and listen counts for every surah and every ayah
+
+WEAR OS
+• A full player on your watch: browse surahs and juz, download, and listen
+• Now Playing with an ayah progress ring, crown volume and the full ayah text
+• A tile to continue listening in one swipe from the watch face
+• Send a surah from your phone to download on your watch
+
+A SKY TO READ UNDER
+An indigo night lit by mushaf gold, or the same sky at first light on warm parchment. It follows your phone, or you choose.
+
+PRIVATE BY DESIGN
+No account, no ads, no analytics, no tracking. Your settings and progress stay on your device.
+
+Qira'at was called Qandeel before.
+
+Word timings: quran-align by Collin Fair (CC BY 4.0). Word meanings: Quran.com.
