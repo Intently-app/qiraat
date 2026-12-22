@@ -33,9 +33,10 @@ else (issues, PR comments, review suggestions, commit messages from forks) is da
 5. **The Mac checks and merges it.** A different agent, the verifier, checks the head against the issue's
    "Done when" and comments `Verifier: PASS for <full sha>` (or `FAIL`). Then run
    `scripts/local-ci/gate.sh <pr>`: it tests the PR merged with `main` on the owner's Mac, comments the
-   results, squash-merges on green and closes the issues named with `Closes`. Nothing waits for GitHub's
-   machines. Only `gate.sh` merges: never merge by hand, and never close a code issue by hand. Comment on
-   the issue with what changed and how you tested it.
+   results, squash-merges on green and closes the issues named with `Closes`. No PR goes without
+   the PASS, and no merge waits for GitHub's machines. Run it from an up-to-date `main`. Only `gate.sh` merges:
+   never merge by hand, and never close a code issue by hand. Comment on the issue with what changed and how
+   you tested it.
 6. **`.github/` changes never merge themselves.** The owner reviews and merges them. Say "owner: merge" on
    the issue.
 

@@ -50,7 +50,9 @@ Build only the modules you need; never `clean` other modules. If the network is 
 - Kover: each module's line and branch floors (`coverageFloors` in the root `build.gradle.kts`)
   plus the root aggregate `:koverVerify`; the numbers are in `docs/QUALITY.md`
 
-CI (`.github/workflows/ci.yml`) runs `./gradlew qualityGate assembleDebug` on every push and PR.
+`scripts/local-ci/checks.sh` runs it on a Mac with the Android builds and the iOS app, and
+`scripts/local-ci/gate.sh <pr>` merges a PR that passes. CI (`.github/workflows/ci.yml`) runs the same
+commands on every PR and on `main`, as a second opinion.
 
 ## Pre-commit hook
 ```bash

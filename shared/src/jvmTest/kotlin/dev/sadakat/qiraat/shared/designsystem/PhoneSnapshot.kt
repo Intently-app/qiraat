@@ -48,13 +48,14 @@ internal fun phoneSnapshot(
 /**
  * Compares this with the golden `name.png`, or records it. Goldens are recorded on a Mac, which draws
  * letters as an iPhone does and slightly bolder than Linux: up to 6 % of a page of Arabic differs there
- * (issue 91). So a Mac holds them to 1 %, and Linux only catches a screen that is plainly wrong.
+ * (issue 91). So the Mac is the judge, at 0.1 %: a missing button is about 5 %, a letter off its place 0.2 %.
+ * Linux only catches a screen that is broken as a whole.
  */
 @OptIn(ExperimentalRoborazziApi::class)
 internal fun SemanticsNodeInteraction.captureGolden(name: String) = captureRoboImage(
     filePath = "src/jvmTest/screenshots/$name.png",
     roborazziOptions = RoborazziOptions(
-        compareOptions = RoborazziOptions.CompareOptions(changeThreshold = if (onMac) 0.01f else 0.08f),
+        compareOptions = RoborazziOptions.CompareOptions(changeThreshold = if (onMac) 0.001f else 0.08f),
     ),
 )
 

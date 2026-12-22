@@ -11,7 +11,7 @@ sizes. The app is generated from it. It has the format of the owner's private de
 2. `python3 scripts/build_tokens.py`. It writes `CelestialTokenValues.kt` and the window colours in
    `app/src/main/res/values*/colors.xml`, or stops and names the token it can't use.
 3. The look changed on purpose, so record the screenshots again: `./gradlew :shared:recordRoborazziJvm`,
-   or run CI by hand with **record**. The PR's image diff shows every screen that changed.
+   on a Mac (Linux draws letters differently). The PR's image diff shows every screen that changed.
 4. Open the PR as usual. People see the change after the next release.
 
 `./gradlew checkDesignTokens` (part of `qualityGate`) fails when the generated values don't match this

@@ -287,7 +287,7 @@ Dependencies point inward: `:app` and `:wear` → `:core:data` → `:core:domain
 
 ## Contributing
 
-Tasks and bugs live in the tracker, [Intently-app/tracker](https://github.com/Intently-app/tracker/issues)
-(label `project:qiraat`, [board](https://github.com/users/Fa-d/projects/7)). Every change reaches `main` through
-a pull request that names its tracker issue. With the label `auto:merge`,
+Tasks and bugs live in [this repo's issues](https://github.com/Intently-app/qiraat/issues)
+([board](https://github.com/users/Fa-d/projects/7)). Every change reaches `main` through
+a pull request that names its issue. With the label `auto:merge`,
 `scripts/local-ci/gate.sh <pr>` checks it on the owner's Mac and merges it when everything passes. See [CONTRIBUTING.md](CONTRIBUTING.md); AI agents follow [AGENTS.md](AGENTS.md).
