@@ -36,10 +36,6 @@ import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
-import platform.UserNotifications.UNAuthorizationOptionAlert
-import platform.UserNotifications.UNAuthorizationOptionBadge
-import platform.UserNotifications.UNAuthorizationOptionSound
-import platform.UserNotifications.UNUserNotificationCenter
 
 /**
  * [QiraatGraph] on iOS: one Kotlin object builds the graph, with no DI library crossing the
@@ -89,7 +85,7 @@ class IosQiraatGraph : QiraatGraph {
 
 /**
  * [QiraatPlatform] on iOS: the version from the bundle, the share sheet over whatever view is
- * showing, and the notification ask through UserNotifications.
+ * showing. No notification ask: nothing is ever posted.
  */
 class IosQiraatPlatform : QiraatPlatform {
 
@@ -114,11 +110,8 @@ class IosQiraatPlatform : QiraatPlatform {
         rootView()?.presentViewController(sheet, animated = true, completion = null)
     }
 
-    override fun askForNotifications() {
-        UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
-            UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge,
-        ) { _, _ -> }
-    }
+    // No askForNotifications: the iOS app posts no notifications (the lock screen and Control Center
+    // controls need no permission), so it asks for none.
 
     /** The view the share sheet comes up over: the key window's root, on a scene or (the old way) not. */
     private fun rootView(): UIViewController? {
