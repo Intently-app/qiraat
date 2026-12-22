@@ -180,6 +180,9 @@ class AvQuranPlayer(
     /** Whether the queue's position is saved as it moves: false for a passage played on the side. */
     private var rememberPosition = true
 
+    /** Whether the queue is a passage rather than a surah. */
+    private var isPassage = false
+
     /** The queue played to its end and stopped there; cleared by anything that plays or moves. */
     private var ended = false
 
@@ -400,6 +403,7 @@ class AvQuranPlayer(
             voice = settings.banglaVoice.first()
             savedPosition = AyahRef(last.ref.surah, max(last.ref.ayah, 1))
             rememberPosition = true
+            isPassage = false
             applySpeed(settings.playbackSpeed.first())
             val items = QueuePlan.plan(last.ref.surah, last.mode, voice)
             timeline = timelineOf(items)
@@ -467,6 +471,7 @@ class AvQuranPlayer(
             voice = settings.banglaVoice.first()
             savedPosition = null
             rememberPosition = remember
+            isPassage = passageEnd != null
             this@AvQuranPlayer.repeat = target
             repeatProgress = targetProgress
             applySpeed(settings.playbackSpeed.first())
@@ -691,6 +696,7 @@ class AvQuranPlayer(
             repeat = repeat,
             voice = voice,
             ended = ended,
+            isPassage = isPassage,
         )
         recorder.currentSurah = id.surah
         if (isPlaying != publishedPlaying) {

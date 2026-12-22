@@ -62,8 +62,7 @@ class KhatmPlanner(private val ayahMs: List<Long>) {
         return KhatmStatus(
             day = (today - plan.startDay + 1).toInt().coerceAtLeast(1),
             days = plan.days,
-            first = portion?.let { QuranMeta.ayahRef(it.from) },
-            last = portion?.let { QuranMeta.ayahRef(it.to) },
+            portion = pieces(share),
             portionHeard = heardShare(share, plan, counts),
             portionLeftMs = share.filterNot { plan.hasHeard(it, counts) }.sumOf(::lengthOf),
             goalHeard = heardShare(goal, plan, counts),

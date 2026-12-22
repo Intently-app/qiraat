@@ -35,15 +35,15 @@ import platform.Foundation.create
 import platform.Foundation.localTimeZone
 import platform.Foundation.secondsFromGMT
 import platform.Foundation.timeIntervalSince1970
+import platform.StoreKit.SKStoreReviewController
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
+import platform.UIKit.UISceneActivationStateForegroundActive
+import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
-import platform.UserNotifications.UNAuthorizationOptionAlert
-import platform.UserNotifications.UNAuthorizationOptionBadge
-import platform.UserNotifications.UNAuthorizationOptionSound
-import platform.UserNotifications.UNUserNotificationCenter
+import platform.UIKit.UIWindowScene
 import kotlin.math.floor
 
 /**
@@ -102,7 +102,7 @@ class IosQiraatGraph : QiraatGraph {
 
 /**
  * [QiraatPlatform] on iOS: the version from the bundle, the share sheet over whatever view is
- * showing, and the notification ask through UserNotifications.
+ * showing. No notification ask: nothing is ever posted.
  */
 class IosQiraatPlatform : QiraatPlatform {
 
@@ -127,10 +127,20 @@ class IosQiraatPlatform : QiraatPlatform {
         rootView()?.presentViewController(sheet, animated = true, completion = null)
     }
 
-    override fun askForNotifications() {
-        UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
-            UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge,
-        ) { _, _ -> }
+    // No askForNotifications: the iOS app posts no notifications (the lock screen and Control Center
+    // controls need no permission), so it asks for none.
+
+    /** The App Store's own dialog, over the scene in front; iOS shows it at most three times a year. */
+    override fun askForRating() {
+        val scene = UIApplication.sharedApplication.connectedScenes
+            .filterIsInstance<UIWindowScene>()
+            .firstOrNull { it.activationState == UISceneActivationStateForegroundActive } ?: return
+        SKStoreReviewController.requestReviewInScene(scene)
+    }
+
+    /** Gives every window [style], so the status bar suits the theme rather than the phone's setting. */
+    fun applyInterfaceStyle(style: UIUserInterfaceStyle) {
+        UIApplication.sharedApplication.windows.forEach { (it as? UIWindow)?.overrideUserInterfaceStyle = style }
     }
 
     /** The view the share sheet comes up over: the key window's root, on a scene or (the old way) not. */

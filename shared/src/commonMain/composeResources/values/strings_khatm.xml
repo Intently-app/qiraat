@@ -5,10 +5,14 @@
     <string name="khatm_offer_title">Plan a Khatm</string>
     <string name="khatm_offer_text">Hear the whole Quran, or a part, a little each day</string>
     <string name="khatm_day">Khatm · day %1$d of %2$d</string>
-    <string name="khatm_overdue">Khatm · almost there</string>
+    <string name="khatm_day_late">Khatm · day %1$d</string>
     <string name="khatm_left">%1$s left today</string>
     <string name="khatm_portion_one_surah">%1$s %2$d–%3$d</string>
     <string name="khatm_portion_surahs">%1$s %2$d – %3$s %4$d</string>
+    <plurals name="khatm_portion_apart">
+        <item quantity="one">%1$s %2$d–%3$d and %4$d more surah</item>
+        <item quantity="other">%1$s %2$d–%3$d and %4$d more surahs</item>
+    </plurals>
     <string name="khatm_goal_heard">%1$d% of your Khatm heard</string>
     <string name="khatm_portion_done">Today’s portion is heard</string>
     <string name="khatm_tomorrow">The next one comes tomorrow</string>

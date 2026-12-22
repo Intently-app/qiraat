@@ -19,7 +19,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toDrawable
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.android.play.core.review.ReviewManagerFactory
 import dagger.hilt.android.AndroidEntryPoint
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.shared.app.QiraatApp
@@ -98,6 +100,20 @@ class MainActivity :
             PackageManager.PERMISSION_GRANTED
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    /**
+     * Google Play's own dialog over the app. Play decides whether it shows and doesn't say; without Play
+     * (a sideloaded app, no Play Store) the request fails and nothing happens.
+     */
+    override fun askForRating() {
+        val reviews = ReviewManagerFactory.create(this)
+        reviews.requestReviewFlow().addOnSuccessListener(this) { review ->
+            // Play answers over the network: by now the app may be away, or something recited (or loading) again.
+            val inFront = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            val stillEnded = graph.player.nowPlaying.value?.ended == true
+            if (inFront && stillEnded) reviews.launchReviewFlow(this, review)
         }
     }
 

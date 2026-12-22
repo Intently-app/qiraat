@@ -168,8 +168,7 @@ class MainTabsScreenshotTest {
                     status = KhatmStatus(
                         day = 3,
                         days = 30,
-                        first = AyahRef(2, 142),
-                        last = AyahRef(2, 202),
+                        portion = listOf(KhatmPiece(2, 142, 202)),
                         portionHeard = 0.4f,
                         portionLeftMs = 4_440_000,
                         goalHeard = 0.08f,
