@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,13 +43,14 @@ import dev.sadakat.qiraat.core.domain.player.SleepTimerStatus
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.arches.ArchesMotion
-import dev.sadakat.qiraat.shared.designsystem.arches.VoiceArches
 import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialIcons
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
 import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
 import dev.sadakat.qiraat.shared.designsystem.kit.GlyphButton
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
+import dev.sadakat.qiraat.shared.presentation.components.ArchesBehindText
+import dev.sadakat.qiraat.shared.presentation.components.ArchesStrength
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.rememberWordPulse
 import dev.sadakat.qiraat.shared.resources.Res
@@ -92,6 +92,7 @@ fun PlayerScreen(
         CelestialSky(Modifier.fillMaxSize(), glowCenter = Offset(0.5f, 0.4f))
         ArchesBehindText(
             motion = { ArchesMotion(time = clock.seconds(), energy = pulse.value) },
+            strength = ArchesStrength.BEHIND_INK,
             modifier = Modifier.align(Alignment.Center).padding(bottom = 160.dp).size(420.dp),
         )
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -180,14 +181,6 @@ fun PlayerScreen(
         null -> Unit
     }
 }
-
-/** The voice arches, dim enough for `ink` to be read across their brightest point at 4.5:1. */
-@Composable
-internal fun ArchesBehindText(motion: () -> ArchesMotion, modifier: Modifier = Modifier) {
-    VoiceArches(motion, Celestial.colors.arches, modifier.graphicsLayer { alpha = ARCHES_ALPHA })
-}
-
-private const val ARCHES_ALPHA = 0.24f
 
 /** The ayah, centred: Arabic with the pointer, the recited word's meaning, the translation. */
 @Composable
