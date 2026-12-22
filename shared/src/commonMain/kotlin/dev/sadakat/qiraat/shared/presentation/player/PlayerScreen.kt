@@ -90,14 +90,9 @@ fun PlayerScreen(
 
     Box(modifier.fillMaxSize().testTag("player")) {
         CelestialSky(Modifier.fillMaxSize(), glowCenter = Offset(0.5f, 0.4f))
-        VoiceArches(
+        ArchesBehindText(
             motion = { ArchesMotion(time = clock.seconds(), energy = pulse.value) },
-            colors = colors.arches,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(bottom = 160.dp)
-                .size(420.dp)
-                .graphicsLayer { alpha = ARCHES_ALPHA },
+            modifier = Modifier.align(Alignment.Center).padding(bottom = 160.dp).size(420.dp),
         )
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(
@@ -186,7 +181,13 @@ fun PlayerScreen(
     }
 }
 
-private const val ARCHES_ALPHA = 0.32f
+/** The voice arches, dim enough for `ink` to be read across their brightest point at 4.5:1. */
+@Composable
+internal fun ArchesBehindText(motion: () -> ArchesMotion, modifier: Modifier = Modifier) {
+    VoiceArches(motion, Celestial.colors.arches, modifier.graphicsLayer { alpha = ARCHES_ALPHA })
+}
+
+private const val ARCHES_ALPHA = 0.24f
 
 /** The ayah, centred: Arabic with the pointer, the recited word's meaning, the translation. */
 @Composable
@@ -213,17 +214,18 @@ private fun Ayah(state: PlayerUiState, pointer: WordPointer, modifier: Modifier 
         val meaning = word?.let { state.ayahMeanings.getOrNull(it) }
         if (meaning != null) {
             Spacer(Modifier.height(Celestial.spacing.md))
-            GlassSurface(radius = Celestial.shapes.control) {
+            // Dense glass: the arches shine through a thin pane.
+            GlassSurface(radius = Celestial.shapes.control, strong = true) {
                 BasicText(
                     meaning,
-                    style = Celestial.type.title.copy(color = colors.accent),
+                    style = Celestial.type.title.copy(color = colors.wordMeaning),
                     modifier = Modifier.padding(horizontal = Celestial.spacing.lg, vertical = Celestial.spacing.sm),
                 )
             }
         }
         state.ayahTranslation?.let {
             Spacer(Modifier.height(Celestial.spacing.lg))
-            BasicText(it, style = Celestial.type.body.copy(color = colors.inkMuted, textAlign = TextAlign.Center))
+            BasicText(it, style = Celestial.type.body.copy(color = colors.ink, textAlign = TextAlign.Center))
         }
     }
 }
