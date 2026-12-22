@@ -396,7 +396,14 @@ private fun AyahLines(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (meanings != null && meanings.isNotEmpty()) {
-            WordByWordText(ayah.arabic, meanings, pointer, Celestial.quran.title, Modifier.fillMaxWidth())
+            WordByWordText(
+                text = ayah.arabic,
+                meanings = meanings,
+                pointer = pointer,
+                style = Celestial.quran.title,
+                modifier = Modifier.fillMaxWidth(),
+                centred = true,
+            )
         } else {
             RecitedArabicText(
                 text = ayah.arabic,

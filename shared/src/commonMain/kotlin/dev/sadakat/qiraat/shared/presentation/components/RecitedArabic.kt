@@ -173,7 +173,8 @@ private fun pointedText(text: String, words: List<IntRange>, pointer: WordPointe
 /**
  * An ayah's Arabic word by word, each word over its meaning, flowing right to left, lit by the
  * word pointer as [RecitedArabicText] is. [meanings] holds one meaning per word of [text] as
- * [ArabicWords] splits it. With [onWordClick] a tap on a word reports its index (to play from it).
+ * [ArabicWords] splits it. Rows start at the right edge, or are [centred]. With [onWordClick] a tap on a
+ * word reports its index (to play from it).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -183,6 +184,7 @@ fun WordByWordText(
     pointer: WordPointer,
     style: TextStyle,
     modifier: Modifier = Modifier,
+    centred: Boolean = false,
     onWordClick: ((Int) -> Unit)? = null,
     onLongPress: () -> Unit = {},
 ) {
@@ -194,7 +196,10 @@ fun WordByWordText(
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         FlowRow(
             modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(Celestial.spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(
+                Celestial.spacing.xs,
+                if (centred) Alignment.CenterHorizontally else Alignment.Start,
+            ),
             verticalArrangement = Arrangement.spacedBy(Celestial.spacing.sm),
         ) {
             words.forEachIndexed { index, word ->
