@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.sadakat.qiraat.shared.presentation.home.HomeViewModel
+import dev.sadakat.qiraat.shared.presentation.khatm.KhatmViewModel
 import dev.sadakat.qiraat.shared.presentation.onboarding.OnboardingViewModel
 import dev.sadakat.qiraat.shared.presentation.player.PlayerViewModel
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressViewModel
@@ -22,6 +23,21 @@ internal fun QiraatGraph.homeViewModel(): HomeViewModel = viewModel {
 @Composable
 internal fun QiraatGraph.progressViewModel(): ProgressViewModel =
     viewModel { ProgressViewModel(history, quranText, createSavedStateHandle(), now = ::now) }
+
+@Composable
+internal fun QiraatGraph.khatmViewModel(): KhatmViewModel = viewModel {
+    KhatmViewModel(
+        settings,
+        history,
+        timings,
+        quranText,
+        player,
+        khatmListening,
+        now = ::now,
+        today = ::today,
+        background = background,
+    )
+}
 
 @Composable
 internal fun QiraatGraph.settingsViewModel(): SettingsViewModel = viewModel { SettingsViewModel(settings, player) }

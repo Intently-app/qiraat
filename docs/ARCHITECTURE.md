@@ -99,6 +99,11 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
 - `SleepTimer` — status, fade volume and "is due" from explicit timestamps: the last 20 s fade out
   on an equal-power curve, and the end-of-surah stop fades over the last seconds of recitation in
   wall time (media time divided by the speed).
+- `khatm/` — a plan to hear the Quran, some juz or some surahs in so many days. `KhatmPlan` holds the goal,
+  the days, how often each ayah had been heard when it began (an ayah counts once it is heard more often)
+  and today's share. `KhatmPlanner` splits by listening time: a day's share is what is still unheard
+  divided by the days left, so a missed day spreads over the others; it is fixed when the day begins.
+  `KhatmListening` plays a share surah by surah, because the player's queue is one surah.
 - `ListenTracker` — which ayahs count as heard: an ayah counts once its **Arabic** item plays to its
   end; skipping it, starting it in the middle or jumping forward inside it doesn't count; each
   play-through counts (so each memorizing repeat does). The basmala never counts.
@@ -302,10 +307,14 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
 - `main/MainTabs` — the frame: the selected tab (Home, Quran, Reels, You), and floating over it the mini
   player (`MiniPlayerBar`, while something is queued; not over Reels, which is its own player) and the tab bar. Each tab draws its own sky
   and gets the floating chrome's height as content padding.
-- `home/` — `HomeTab`: the voice arches over the wordmark, the continue card, the surahs heard lately and a
+- `home/` — `HomeTab`: the voice arches over the wordmark, the continue card, today's share of a Khatm plan
+  (or, at the end, the offer to make one), the surahs heard lately and a
   glance at the whole Quran's progress. `QuranTab`: one search for names, numbers and verse
   references (`SurahSearch`; "2:255" offers to go straight there), then every surah, the 30 juz, or
   the surahs on the phone. Both read `HomeViewModel`.
+- `khatm/` — `KhatmCard` (today's share, its play button and the states around it) and `KhatmPlanSheet`
+  (what to hear, in how many days, what that asks of a day; ending the plan). `KhatmViewModel` keeps the
+  plan's share for the day in the settings and plays it through `KhatmListening`.
 - `you/` — `YouTab`: a progress card, then the settings grouped as listening (mode, Bangla voice),
   reading (size, translation, follow along, word by word) and appearance (Theme: Auto, Light or
   Dark; Reduce motion), then About. `SettingsViewModel` applies each change at once; a change to

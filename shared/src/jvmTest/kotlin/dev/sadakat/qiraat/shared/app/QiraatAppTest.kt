@@ -21,10 +21,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
+import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.player.SleepOption
+import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.core.testing.FakeAudioTimings
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
@@ -36,11 +38,15 @@ import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
 import dev.sadakat.qiraat.core.testing.FakeWatchConnection
 import dev.sadakat.qiraat.core.testing.FakeWordMeanings
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -65,20 +71,30 @@ class QiraatAppTest {
         )
         override val downloads = FakeSurahDownloads()
         override val player = FakeQuranPlayer()
+        override val khatmListening = KhatmListening(player, CoroutineScope(Dispatchers.Main))
         override val history = FakeListeningHistory()
         override val savedPassages = FakeSavedPassages()
         override val timings = FakeAudioTimings()
         override val wordMeanings = FakeWordMeanings()
         override val watch = FakeWatchConnection()
         override fun now(): Long = NOW
+        override fun today(): Long = TODAY
+
+        // A real background thread could hand its result to Main while the next test replaces it.
+        override val background: CoroutineContext = EmptyCoroutineContext
     }
 
     private class TestPlatform(override val hasWatchApp: Boolean = true) : QiraatPlatform {
         override val versionName = "1.0"
         val shared = mutableListOf<String>()
         val images = mutableListOf<ByteArray>()
+        var ratingRequests = 0
         override fun shareText(text: String) {
             shared += text
+        }
+
+        override fun askForRating() {
+            ratingRequests++
         }
 
         override fun shareImage(png: ByteArray, text: String) {
@@ -319,6 +335,44 @@ class QiraatAppTest {
     }
 
     @Test
+    fun `a Khatm is planned from Home, played, and ended`() {
+        val graph = TestGraph()
+        app(graph) {
+            tap(onNodeWithTag("khatm_offer"))
+            tap(onNodeWithText("Surahs"))
+            onNodeWithText("Choose the surahs to hear").assertExists()
+            tap(onNodeWithTag("khatm_surah_1"))
+            tap(onNodeWithText("7"))
+            tap(onNodeWithTag("khatm_save"))
+            onNodeWithTag("khatm_card").assertExists()
+
+            tap(onNodeWithContentDescription("Play today’s portion"))
+            assertEquals(1, graph.player.playPassageCalls.single().surah)
+
+            tap(onNodeWithTag("khatm_card"))
+            tap(onNodeWithText("End this plan"))
+            tap(onNodeWithText("End it"))
+            onNodeWithTag("khatm_offer").assertExists()
+        }
+    }
+
+    @Test
+    fun `finishing a surah on the third day of use asks for a rating`() {
+        val graph = TestGraph()
+        val platform = TestPlatform()
+        graph.settings.ratingMemory.value = RatingMemory(daysUsed = 2, lastDayAtMs = 0)
+        app(graph, platform) {
+            openSurahOne()
+            tap(onNodeWithTag("ayah_1"))
+            assertEquals(0, platform.ratingRequests)
+
+            graph.player.finishPassage(lastAyah = 7)
+            mainClock.advanceTimeBy(RatingPrompt.REST_MS + SETTLE_MS)
+        }
+        assertEquals(1, platform.ratingRequests)
+    }
+
+    @Test
     fun `You opens Progress`() = app(TestGraph()) {
         tap(onNodeWithTag("tab_you"))
         tap(onNodeWithTag("you_progress"))
@@ -332,6 +386,7 @@ class QiraatAppTest {
         const val WIDTH = (412 * DENSITY).toInt()
         const val HEIGHT = (892 * DENSITY).toInt()
         const val NOW = 1_700_000_000_000L
+        const val TODAY = 19_675L
         const val SETTLE_MS = 600L
         val WALK_TIMEOUT = 5.minutes
     }

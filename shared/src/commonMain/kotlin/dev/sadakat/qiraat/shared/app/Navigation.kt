@@ -28,6 +28,10 @@ import dev.sadakat.qiraat.shared.presentation.home.HomeTab
 import dev.sadakat.qiraat.shared.presentation.home.HomeTabActions
 import dev.sadakat.qiraat.shared.presentation.home.QuranTab
 import dev.sadakat.qiraat.shared.presentation.home.QuranTabActions
+import dev.sadakat.qiraat.shared.presentation.khatm.KhatmActions
+import dev.sadakat.qiraat.shared.presentation.khatm.KhatmPlanSheet
+import dev.sadakat.qiraat.shared.presentation.khatm.KhatmUiState
+import dev.sadakat.qiraat.shared.presentation.khatm.KhatmViewModel
 import dev.sadakat.qiraat.shared.presentation.main.MainTab
 import dev.sadakat.qiraat.shared.presentation.main.MainTabs
 import dev.sadakat.qiraat.shared.presentation.main.MiniPlayerActions
@@ -97,11 +101,14 @@ internal fun TabsDestination(
     val homeViewModel = graph.homeViewModel()
     val progressViewModel = graph.progressViewModel()
     val settingsViewModel = graph.settingsViewModel()
+    val khatmViewModel = graph.khatmViewModel()
+    val khatm by khatmViewModel.uiState.collectAsStateWithLifecycle()
     val home by homeViewModel.uiState.collectAsStateWithLifecycle()
     val progress by progressViewModel.uiState.collectAsStateWithLifecycle()
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val player by playerViewModel.uiState.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
+    var planning by rememberSaveable { mutableStateOf(false) }
     MainTabs(
         selected = tab,
         onSelect = { tab = it },
@@ -112,11 +119,13 @@ internal fun TabsDestination(
             MainTab.HOME -> HomeTab(
                 home = home,
                 progress = progress,
+                khatm = khatm,
                 playing = player.nowPlaying?.isPlaying == true,
                 actions = HomeTabActions(
                     navigation.openReader,
                     homeViewModel::onContinuePlayPause,
                     navigation.openProgress,
+                    KhatmActions(onOpenPlan = { planning = true }, onPlayPause = khatmViewModel::playPause),
                 ),
                 contentPadding = padding,
             )
@@ -152,6 +161,20 @@ internal fun TabsDestination(
             )
         }
     }
+    if (planning) PlanKhatm(khatmViewModel, khatm, onDismiss = { planning = false })
+}
+
+@Composable
+private fun PlanKhatm(viewModel: KhatmViewModel, state: KhatmUiState, onDismiss: () -> Unit) {
+    KhatmPlanSheet(
+        state = state,
+        dailyMs = { goal, days ->
+            remember(goal, days) { viewModel.dailyMs(goal, days) }.collectAsStateWithLifecycle(null).value
+        },
+        onSave = viewModel::save,
+        onEnd = viewModel::end,
+        onDismiss = onDismiss,
+    )
 }
 
 /** A surah to read, with its sheets, its messages and the mini player. */

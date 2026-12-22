@@ -242,6 +242,22 @@ class ExoQuranPlayerRepeatAndSleepTest {
 
         runMainLooperUntil { player.sleepTimer.value == SleepTimerStatus.Off }
         assertEquals(1f, exoPlayer.volume)
+        runMainLooperUntil { player.nowPlaying.value?.ended == true }
+        assertEquals(true, player.nowPlaying.value?.endedForSleep)
+    }
+
+    @Test
+    fun `a surah that ends without the sleep timer didn't end for sleep`() {
+        start(1, 7)
+        val seen = mutableListOf<Boolean>()
+
+        finishCurrentItem()
+
+        runMainLooperUntil {
+            player.nowPlaying.value?.let { if (it.ended) seen += it.endedForSleep }
+            seen.isNotEmpty()
+        }
+        assertFalse(seen.single())
     }
 
     @Test

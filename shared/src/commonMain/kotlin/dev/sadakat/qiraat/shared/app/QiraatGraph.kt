@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.shared.app
 
+import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
@@ -9,6 +10,8 @@ import dev.sadakat.qiraat.core.domain.repository.SavedPassages
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
+import kotlinx.coroutines.Dispatchers
+import kotlin.coroutines.CoroutineContext
 
 /**
  * The domain ports the shared UI's ViewModels are built from, one implementation per platform:
@@ -19,6 +22,9 @@ interface QiraatGraph {
     val settings: QuranSettings
     val downloads: SurahDownloads
     val player: QuranPlayer
+
+    /** Plays a Khatm plan's day, one surah after the other. */
+    val khatmListening: KhatmListening
     val history: ListeningHistory
     val savedPassages: SavedPassages
     val timings: AudioTimings
@@ -27,6 +33,12 @@ interface QiraatGraph {
 
     /** Epoch milliseconds now. */
     fun now(): Long
+
+    /** Today where the phone is, as days since 1970. */
+    fun today(): Long
+
+    /** Where a ViewModel does what is too long for a frame; tests keep it on their own thread. */
+    val background: CoroutineContext get() = Dispatchers.Default
 }
 
 /** What only the platform can do for the shared UI. */
@@ -45,6 +57,12 @@ interface QiraatPlatform {
 
     /** Asks to show notifications (playback controls, download progress), where that needs asking. */
     fun askForNotifications() {}
+
+    /**
+     * Asks for a store rating through the store's own dialog. The store decides whether it shows and says
+     * nothing about it, so nothing may depend on it.
+     */
+    fun askForRating() {}
 
     /**
      * Whether Qira'at has a watch app here (Wear OS, on Android). Where it hasn't (iOS), the UI offers no

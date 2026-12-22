@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -95,6 +99,17 @@ private fun AppNavigation(graph: QiraatGraph, platform: QiraatPlatform, modifier
             composable<SavedRoute> { SavedDestination(graph, navigation) }
         }
         PlaybackErrors(playerViewModel)
+    }
+    RatingRequests(graph, platform)
+}
+
+/** Watches for a finished surah while the app is on screen (see [RatingPrompt]). */
+@Composable
+private fun RatingRequests(graph: QiraatGraph, platform: QiraatPlatform) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(graph, platform, lifecycle) {
+        val prompt = RatingPrompt(graph.player, graph.settings, graph::now, platform::askForRating)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { prompt.watch() }
     }
 }
 

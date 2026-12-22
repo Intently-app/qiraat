@@ -1,10 +1,12 @@
 package dev.sadakat.qiraat.core.domain.repository
 
+import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
+import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.reels.ReelQueue
 import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import kotlinx.coroutines.flow.Flow
@@ -58,4 +60,15 @@ interface QuranSettings {
 
     /** Applies [transform] to the stored Reels settings atomically. */
     suspend fun updateReelsPrefs(transform: (ReelsPrefs) -> ReelsPrefs)
+
+    /** The plan being followed (one at a time); null without one. */
+    val khatmPlan: Flow<KhatmPlan?>
+
+    suspend fun setKhatmPlan(plan: KhatmPlan?)
+
+    /** When the app was used and last asked for a store rating. */
+    val ratingMemory: Flow<RatingMemory>
+
+    /** Applies [transform] to the stored rating memory atomically. */
+    suspend fun updateRatingMemory(transform: (RatingMemory) -> RatingMemory)
 }

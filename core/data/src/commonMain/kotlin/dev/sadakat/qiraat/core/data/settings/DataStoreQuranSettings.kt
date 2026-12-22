@@ -5,7 +5,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
@@ -15,11 +17,13 @@ import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.UiStyle
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
+import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.reels.ReelQueue
 import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import dev.sadakat.qiraat.core.domain.repository.LastPosition
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
@@ -117,6 +121,31 @@ class DataStoreQuranSettings(private val dataStore: DataStore<Preferences>) : Qu
         }
     }
 
+    override val khatmPlan: Flow<KhatmPlan?> =
+        dataStore.data.map { it[KHATM_PLAN] }.distinctUntilChanged().map { plan -> plan?.let(KhatmPlan::decode) }
+
+    override suspend fun setKhatmPlan(plan: KhatmPlan?) {
+        dataStore.edit { if (plan == null) it.remove(KHATM_PLAN) else it[KHATM_PLAN] = plan.encode() }
+    }
+
+    override val ratingMemory: Flow<RatingMemory> =
+        dataStore.data.map { it.ratingMemory() }
+
+    override suspend fun updateRatingMemory(transform: (RatingMemory) -> RatingMemory) {
+        dataStore.edit { preferences ->
+            val memory = transform(preferences.ratingMemory())
+            preferences[RATING_DAYS_USED] = memory.daysUsed
+            memory.lastDayAtMs?.let { preferences[RATING_LAST_DAY] = it }
+            memory.lastAskedAtMs?.let { preferences[RATING_LAST_ASKED] = it }
+        }
+    }
+
+    private fun Preferences.ratingMemory() = RatingMemory(
+        daysUsed = this[RATING_DAYS_USED] ?: 0,
+        lastDayAtMs = this[RATING_LAST_DAY],
+        lastAskedAtMs = this[RATING_LAST_ASKED],
+    )
+
     private fun Preferences.reelsPrefs(): ReelsPrefs {
         val defaults = ReelsPrefs()
         return ReelsPrefs(
@@ -158,6 +187,10 @@ class DataStoreQuranSettings(private val dataStore: DataStore<Preferences>) : Qu
         val REEL_QUEUE = stringPreferencesKey("reel_queue")
         val REELS_LOOP = booleanPreferencesKey("reels_loop")
         val REELS_HINT_SEEN = booleanPreferencesKey("reels_hint_seen")
+        val KHATM_PLAN = stringPreferencesKey("khatm_plan")
+        val RATING_DAYS_USED = intPreferencesKey("rating_days_used")
+        val RATING_LAST_DAY = longPreferencesKey("rating_last_day")
+        val RATING_LAST_ASKED = longPreferencesKey("rating_last_asked")
         val DEFAULT_MODE = RecitationMode.ARABIC_BANGLA
     }
 }
