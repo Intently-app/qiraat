@@ -14,5 +14,8 @@ interface SyncModule {
     fun bindBanglaVoiceSource(source: WearableBanglaVoiceSource): BanglaVoiceSource
 
     @Binds
+    fun bindKhatmSource(source: WearableKhatmSource): KhatmSource
+
+    @Binds
     fun bindListeningChannel(channel: WearableListeningChannel): ListeningChannel
 }

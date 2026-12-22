@@ -19,6 +19,15 @@ object WearPaths {
      */
     const val BANGLA_VOICE = "/quran/bangla-voice"
 
+    /**
+     * Phone → watch data item: the Khatm plan's portions ([KhatmMessage] JSON in the [KHATM_ASSET] asset).
+     * A data item, so the watch's tile can read it whenever it is drawn, also away from the phone.
+     */
+    const val KHATM = "/quran/khatm"
+
+    /** The asset key holding the Khatm item's payload. */
+    const val KHATM_ASSET = "payload"
+
     /** The asset key holding a listening item's payload (assets have no size limit, unlike data maps). */
     const val LISTENING_ASSET = "payload"
 

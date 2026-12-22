@@ -17,6 +17,7 @@ import dev.sadakat.qiraat.core.data.quranAssets
 import dev.sadakat.qiraat.core.data.settings.DataStoreQuranSettings
 import dev.sadakat.qiraat.core.data.settings.quranSettings
 import dev.sadakat.qiraat.core.data.text.AssetQuranText
+import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
@@ -81,4 +82,9 @@ object QuranModule {
 
     @Provides
     fun provideQuranPlayer(player: ExoQuranPlayer): QuranPlayer = player
+
+    @Provides
+    @Singleton
+    fun provideKhatmListening(player: QuranPlayer): KhatmListening =
+        KhatmListening(player, CoroutineScope(SupervisorJob() + Dispatchers.Main))
 }
