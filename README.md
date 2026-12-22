@@ -282,6 +282,7 @@ Dependencies point inward: `:app` and `:wear` → `:core:data` → `:core:domain
 | `scripts/test_build_logo.py` | Unit tests for the logo's geometry (inside the safe circle) and drawables |
 | `scripts/local-ci/checks.sh` | Run every check on a Mac: the quality gate, the Android builds, the iOS framework and app |
 | `scripts/local-ci/gate.sh` | Check a pull request merged with `main` on a Mac, post the results, merge it and close its issues |
+| `scripts/local-ci/test_gate.py` | Tests for `gate.sh`, against a stand-in for GitHub |
 | `scripts/install-git-hooks.sh` | Point git at `scripts/git-hooks/` (spotless + detekt before each commit) |
 
 ## Contributing

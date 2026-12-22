@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs this repo's checks on a Mac: what .github/workflows/ci.yml runs, iOS included.
+# Runs this repo's checks on a Mac: what .github/workflows/ci.yml runs, iOS included, and gate.sh's own tests.
 #
 #   scripts/local-ci/checks.sh [dir]     dir: the checkout to test (default: this one)
 #
@@ -60,7 +60,8 @@ ios_app() {
 }
 
 echo "Checking $(git -C "$DIR" rev-parse --short HEAD) in $DIR"
-step "Quality gate" ./gradlew qualityGate &&
+step "Merge script tests" python3 -m unittest scripts/local-ci/test_gate.py &&
+  step "Quality gate" ./gradlew qualityGate &&
   step "Android debug build" ./gradlew assembleDebug &&
   step "Android release bundles" ./gradlew :app:bundleRelease :wear:bundleRelease &&
   step "iOS framework" ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 &&
