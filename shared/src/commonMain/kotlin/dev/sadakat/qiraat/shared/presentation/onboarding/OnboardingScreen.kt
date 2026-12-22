@@ -60,6 +60,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.PrimaryButton
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.designsystem.kit.SizeSteps
 import dev.sadakat.qiraat.shared.designsystem.kit.ToggleRow
+import dev.sadakat.qiraat.shared.presentation.components.WordOverMeaning
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.onboarding_arabic_size
 import dev.sadakat.qiraat.shared.resources.onboarding_arabic_size_step
@@ -507,13 +508,11 @@ private fun WordByWordSample(language: WordByWord) {
         // Arabic reads right to left: the first word goes on the right.
         sampleWords.indices.reversed().forEach { i ->
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                BasicText(
-                    stringResource(sampleWords[i]),
-                    style = Celestial.quran.label.copy(color = colors.arabic, textAlign = TextAlign.Center),
-                )
-                BasicText(
-                    stringResource(meanings[i]),
-                    style = Celestial.type.caption.copy(color = colors.accent, textAlign = TextAlign.Center),
+                WordOverMeaning(
+                    word = stringResource(sampleWords[i]),
+                    meaning = stringResource(meanings[i]),
+                    style = Celestial.quran.label.copy(color = colors.arabic),
+                    meaningInk = colors.accent,
                 )
             }
         }

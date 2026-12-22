@@ -37,7 +37,7 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: Str
             Glyph(CelestialIcons.Search, tint = colors.inkMuted, size = 20.dp)
             Spacer(Modifier.width(Celestial.spacing.md))
             Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) BasicText(placeholder, style = Celestial.type.body.copy(color = colors.inkFaint))
+                if (query.isEmpty()) BasicText(placeholder, style = Celestial.type.body.copy(color = colors.inkMuted))
                 BasicTextField(
                     value = query,
                     onValueChange = onQueryChange,

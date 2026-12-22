@@ -5,8 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -26,6 +29,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -33,6 +37,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -215,24 +220,45 @@ fun WordByWordText(
                         dimmed -> ink.upcoming
                         else -> ink.recited
                     }
-                    BasicText(word, style = style.copy(color = wordInk, textAlign = TextAlign.Center))
-                    meanings.getOrNull(index)?.let { meaning ->
-                        BasicText(
-                            meaning,
-                            style = Celestial.type.caption.copy(
-                                color = if (isCurrent) {
-                                    ink.current
-                                } else {
-                                    meaningInk.copy(
-                                        alpha = if (dimmed) ink.upcoming.alpha else 1f,
-                                    )
-                                },
-                                textAlign = TextAlign.Center,
-                            ),
-                        )
-                    }
+                    WordOverMeaning(
+                        word = word,
+                        meaning = meanings.getOrNull(index),
+                        style = style.copy(color = wordInk),
+                        meaningInk = when {
+                            isCurrent -> ink.current
+                            dimmed -> meaningInk.copy(alpha = ink.upcoming.alpha)
+                            else -> meaningInk
+                        },
+                    )
                 }
             }
         }
     }
 }
+
+/**
+ * One Arabic [word] over its [meaning], centred, for a column the caller lays out. The meaning reads left
+ * to right whatever the row does: in a right-to-left row a bracket at its edge would jump to the other
+ * side ("a punishment (of)"). The room between them is for the marks that hang below the letters.
+ */
+@Composable
+internal fun ColumnScope.WordOverMeaning(word: String, meaning: String?, style: TextStyle, meaningInk: Color) {
+    BasicText(word, Modifier.align(Alignment.CenterHorizontally), style = style.copy(textAlign = TextAlign.Center))
+    if (meaning == null) return
+    Spacer(Modifier.height(with(LocalDensity.current) { (style.fontSize * LOW_MARKS_EM).toDp() }))
+    BasicText(
+        meaning,
+        Modifier.align(Alignment.CenterHorizontally),
+        style = Celestial.type.caption.copy(
+            color = meaningInk,
+            textAlign = TextAlign.Center,
+            textDirection = TextDirection.Ltr,
+        ),
+    )
+}
+
+/**
+ * How far below a word's own line its lowest marks can reach, in ems, less the space over the meaning's
+ * letters: in Amiri Quran a small meem under a tanwin (as in Al-Baqara 2:29's last word) hangs lowest.
+ */
+private const val LOW_MARKS_EM = 0.45f
