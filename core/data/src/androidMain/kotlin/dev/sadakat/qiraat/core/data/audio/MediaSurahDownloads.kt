@@ -43,15 +43,21 @@ internal fun fileDownloadStateOf(download: Download): FileDownloadState? = when 
     else -> null
 }
 
-/** [SurahDownloads] backed by [QuranCache.downloadManager] and [QuranDownloadService]. */
+/**
+ * [SurahDownloads] backed by [QuranCache.downloadManager] and [QuranDownloadService]. [scope] reads the
+ * downloads' database, off the main thread, so it must end before that database is closed.
+ */
 @OptIn(UnstableApi::class)
-class MediaSurahDownloads(private val context: Context, private val quranCache: QuranCache) : SurahDownloads {
+class MediaSurahDownloads(
+    private val context: Context,
+    private val quranCache: QuranCache,
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+) : SurahDownloads {
 
     private val downloadManager = quranCache.downloadManager
 
     /** DownloadManager lives on the main thread; blocks are posted there when called off-main. */
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val lock = Any()
     private val fileStates = HashMap<String, FileDownloadState>()
