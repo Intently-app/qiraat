@@ -5,8 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.fraunces_medium
 import dev.sadakat.qiraat.shared.resources.manrope_bold
@@ -47,30 +46,32 @@ internal fun celestialType(): CelestialType {
 }
 
 /** The scale in [serif] and [sans] (tests pass stand-ins). */
-internal fun celestialType(serif: FontFamily, sans: FontFamily) = CelestialType(
-    display = TextStyle(
-        fontFamily = serif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 34.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.01).em,
-    ),
-    headline = TextStyle(
-        fontFamily = serif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.01).em,
-    ),
-    title = TextStyle(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
-    body = TextStyle(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp),
-    label = TextStyle(fontFamily = sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 16.sp),
-    eyebrow = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.14.em,
-    ),
-    caption = TextStyle(fontFamily = sans, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
+internal fun celestialType(serif: FontFamily, sans: FontFamily): CelestialType {
+    fun LatinValue.style() = TextStyle(
+        fontFamily = if (this.serif) serif else sans,
+        fontWeight = FontWeight(weight),
+        fontSize = size,
+        lineHeight = lineHeight,
+        letterSpacing = letterSpacing,
+    )
+    return with(LatinValues) {
+        CelestialType(
+            display = display.style(),
+            headline = headline.style(),
+            title = title.style(),
+            body = body.style(),
+            label = label.style(),
+            eyebrow = eyebrow.style(),
+            caption = caption.style(),
+        )
+    }
+}
+
+/** One Latin style's numbers, as design/tokens.json gives them ([LatinValues]). */
+internal class LatinValue(
+    val serif: Boolean,
+    val weight: Int,
+    val size: TextUnit,
+    val lineHeight: TextUnit,
+    val letterSpacing: TextUnit = TextUnit.Unspecified,
 )
