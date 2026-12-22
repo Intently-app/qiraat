@@ -405,7 +405,8 @@ private fun AyahItem(
                 Spacer(Modifier.width(Celestial.spacing.sm))
                 BasicText(
                     stringResource(Res.string.ayah_heard_short, heard),
-                    style = Celestial.type.caption.copy(color = colors.inkFaint),
+                    // The recited ayah's own light is too bright behind faint ink.
+                    style = Celestial.type.caption.copy(color = if (reciting) colors.inkMuted else colors.inkFaint),
                 )
             }
         }

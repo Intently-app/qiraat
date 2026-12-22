@@ -31,7 +31,7 @@ object CelestialPalette {
         ),
         ink = Color(0xFFF4ECDD),
         inkMuted = Color(0xFFBDB6A8),
-        inkFaint = Color(0xFF8A8577),
+        inkFaint = Color(0xFFA59F90),
         accent = Color(0xFFE3BC6A),
         accentBright = Color(0xFFF2D08A),
         accentSoft = Color(0x33E3BC6A),
