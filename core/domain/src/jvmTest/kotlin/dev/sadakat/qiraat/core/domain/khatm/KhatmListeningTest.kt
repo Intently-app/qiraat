@@ -1,7 +1,5 @@
-package dev.sadakat.qiraat.shared.presentation.khatm
+package dev.sadakat.qiraat.core.domain.khatm
 
-import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
-import dev.sadakat.qiraat.core.domain.khatm.KhatmPiece
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -89,5 +87,67 @@ class KhatmListeningTest {
         finish(4)
 
         assertEquals(pieces.take(1) + pieces.take(2), played())
+    }
+
+    private fun status(portion: List<KhatmPiece>, left: List<KhatmPiece> = portion) = KhatmStatus(
+        day = 1,
+        days = 30,
+        portion = portion,
+        portionHeard = 0f,
+        portionLeftMs = 0,
+        goalHeard = 0f,
+        left = left,
+    )
+
+    private fun TestScope.resume(listening: KhatmListening, status: KhatmStatus) {
+        listening.resumeOrPlay(status, RecitationMode.ARABIC_ONLY)
+        runCurrent()
+    }
+
+    @Test
+    fun `going on plays what is left, or resumes it where it was paused`() = runTest {
+        val listening = KhatmListening(player, backgroundScope)
+        resume(listening, status(pieces, left = pieces.drop(1)))
+        assertEquals(pieces.slice(1..1), played())
+
+        // Playing already: nothing to do.
+        resume(listening, status(pieces))
+        assertTrue(player.nowPlaying.value!!.isPlaying)
+
+        player.togglePlayPause()
+        resume(listening, status(pieces))
+        assertTrue(player.nowPlaying.value!!.isPlaying)
+        assertEquals(1, played().size)
+    }
+
+    @Test
+    fun `what is paused but isn't today's share is not gone on with`() = runTest {
+        val listening = KhatmListening(player, backgroundScope)
+        val today = listOf(KhatmPiece(2, 0, 20))
+
+        // Something else, before any share was played.
+        player.play(36, 1, RecitationMode.ARABIC_ONLY)
+        resume(listening, status(pieces))
+        assertEquals(pieces.take(1), played())
+
+        // Yesterday's share, paused overnight.
+        player.togglePlayPause()
+        resume(listening, status(today))
+        assertEquals(pieces.take(1) + today, played())
+
+        // Today's, but the player has gone elsewhere, to its end, or was stopped.
+        for (away in listOf({
+            player.play(36, 1, RecitationMode.ARABIC_ONLY)
+        }, { player.finishPassage(20) }, player::stop)) {
+            away()
+            resume(listening, status(today))
+        }
+        assertEquals(pieces.take(1) + List(4) { today.single() }, played())
+    }
+
+    @Test
+    fun `with nothing left there is nothing to play`() = runTest {
+        resume(KhatmListening(player, backgroundScope), status(emptyList()))
+        assertTrue(played().isEmpty())
     }
 }

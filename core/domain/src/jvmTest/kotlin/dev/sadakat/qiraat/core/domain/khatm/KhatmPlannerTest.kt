@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -183,6 +184,24 @@ class KhatmPlannerTest {
     @Test
     fun `a day's length for a plan being made`() {
         assertEquals(26 * MINUTE, planner.dailyMs(baqara, 11))
+    }
+
+    @Test
+    fun `a status names where the share begins and ends`() {
+        val status = planner.status(plan(KhatmGoal.Surahs(setOf(1, 2)), days = 1), ListeningCounts.EMPTY, TODAY)
+        assertEquals(AyahRef(1, 1), status.first)
+        assertEquals(AyahRef(2, 286), status.last)
+        assertTrue(status.isUnbroken)
+        assertFalse(status.holds(1, 8))
+
+        val done = planner.status(plan(baqara, days = 2), heard(8..293), TODAY)
+        assertEquals(null, done.first)
+        assertEquals(null, done.last)
+    }
+
+    @Test
+    fun `every ayah's length is needed`() {
+        assertThrows(IllegalArgumentException::class.java) { KhatmPlanner(listOf(1L)) }
     }
 
     private companion object {
