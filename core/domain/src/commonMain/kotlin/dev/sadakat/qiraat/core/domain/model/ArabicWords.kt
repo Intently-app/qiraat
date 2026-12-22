@@ -36,6 +36,9 @@ object ArabicWords {
     /** How many words [text] has. */
     fun count(text: String): Int = ranges(text).size
 
+    /** Whether [word] carries a pause sign (ۖ ۗ ۘ ۙ ۚ ۛ ۜ), which stands high above its letters. */
+    fun hasPauseSign(word: String): Boolean = word.any { it in FIRST_PAUSE_MARK..LAST_PAUSE_MARK }
+
     /** The whitespace-separated tokens of [text], as character ranges. */
     private fun tokens(text: String): List<IntRange> {
         val tokens = mutableListOf<IntRange>()
