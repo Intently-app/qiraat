@@ -355,6 +355,10 @@ class GateTest(unittest.TestCase):
     def merged(self):
         return {"state": "MERGED", "mergeCommit": {"oid": "c0ffee" + "0" * 34}}
 
+    def test_merged_by_hand_during_the_checks(self):
+        self.during_checks(**self.merged())
+        self.assert_refused_after_the_checks("is MERGED")
+
     def test_a_result_that_arrived_without_its_answer(self):
         self.pr["_offline"] = {"state=success": [1, "HTTP 502", self.merged()]}
         self.assertEqual(0, self.gate())

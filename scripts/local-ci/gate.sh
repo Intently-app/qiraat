@@ -118,6 +118,7 @@ echo $$ > "$LOCK/pid"
 TMP=""
 UNSETTLED=0
 cleanup() {
+  cd "$CHECKOUT" || true
   # What is on this Mac goes first: telling GitHub can take a while without a connection.
   [ -z "$TMP" ] || git -C "$CHECKOUT" worktree remove --force "$TMP/wt" >/dev/null 2>&1 || true
   git -C "$CHECKOUT" update-ref -d "refs/local-ci/$PR" >/dev/null 2>&1 || true
@@ -184,9 +185,11 @@ merged_sha() { # the commit on main, if the PR is merged at the head that was te
 }
 
 # Reads the rules again and ends the run if one is broken. But if the PR is merged at the tested head already, sets
-# MERGED: an earlier try may have worked without its answer arriving. The subshell is there because a broken rule
+# MERGED: an earlier try may have worked without its answer arriving. Before the first try (REPORTED is 0) somebody
+# else merged it, which this run can't vouch for. The subshell is there because a broken rule
 # exits. Never call this in an "if" or with "||": bash would ignore set -e all the way down.
 MERGED=0
+REPORTED=0
 good_to_merge() {
   local rc
   set +e
@@ -194,7 +197,7 @@ good_to_merge() {
   rc=$?
   set -e
   if [ "$rc" = 0 ]; then return 0; fi
-  if [ -z "$(merged_sha)" ]; then exit "$rc"; fi
+  if [ "$REPORTED" = 0 ] || [ -z "$(merged_sha)" ]; then exit "$rc"; fi
   MERGED=1
 }
 again() {
@@ -207,6 +210,7 @@ printf '%s' "$CLOSES" > "$TMP/closes"
 for WAIT in $WAITS last; do
   good_to_merge
   if [ "$MERGED" = 1 ]; then break; fi
+  REPORTED=1
   if WAITS='' status success "Every check passed on the owner's Mac"; then break; fi
   if [ "$WAIT" = last ] || [ "$OFF" = 0 ]; then die "couldn't report the result to GitHub"; fi
   again "$WAIT"
