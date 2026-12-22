@@ -23,6 +23,8 @@ data class NowPlaying(
     val ended: Boolean = false,
     /** It [ended] where the sleep timer was to stop: nothing should play on by itself. */
     val endedForSleep: Boolean = false,
+    /** The queue is a passage of [QuranPlayer.playPassage], not a surah. */
+    val isPassage: Boolean = false,
 ) {
     /** Ayahs in the playing surah. */
     val ayahCount: Int get() = QuranMeta.ayahCount(surah)
