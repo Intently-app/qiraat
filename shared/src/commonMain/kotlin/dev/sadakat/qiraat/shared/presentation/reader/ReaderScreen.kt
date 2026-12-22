@@ -69,6 +69,7 @@ import dev.sadakat.qiraat.shared.designsystem.motionSpec
 import dev.sadakat.qiraat.shared.presentation.components.CenteredMessage
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
+import dev.sadakat.qiraat.shared.presentation.components.WordTaps
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.ayah_cd_number
 import dev.sadakat.qiraat.shared.resources.ayah_heard_short
@@ -160,7 +161,11 @@ fun ReaderScreen(
                     AyahItem(
                         ayah = ayah,
                         state = state,
-                        pointer = if (ayah.number == playing) pointer else WordPointer.Off,
+                        pointer = when (ayah.number) {
+                            state.saying?.ayah -> WordPointer.Saying(state.saying.word)
+                            playing -> pointer
+                            else -> WordPointer.Off
+                        },
                         heard = state.heard.getOrNull(index) ?: 0,
                         actions = actions,
                         onPlay = {
@@ -375,7 +380,8 @@ private fun AyahItem(
     val colors = Celestial.colors
     val surahPlaying = state.playingAyah != null
     val reciting = ayah.number == state.playingAyah
-    val alpha by animateFloatAsState(if (!surahPlaying || reciting) 1f else colors.fadedAlpha, motionSpec())
+    val lit = !surahPlaying || reciting || ayah.number == state.saying?.ayah
+    val alpha by animateFloatAsState(if (lit) 1f else colors.fadedAlpha, motionSpec())
     val scale by animateFloatAsState(if (surahPlaying && !reciting) FADED_SCALE else 1f, motionSpec())
     val glow by animateFloatAsState(if (reciting) 1f else 0f, motionSpec())
     val number = stringResource(Res.string.ayah_cd_number, ayah.number)
@@ -411,7 +417,7 @@ private fun AyahItem(
             }
         }
         Spacer(Modifier.height(Celestial.spacing.sm))
-        AyahArabic(ayah, state, pointer, reciting, actions)
+        AyahArabic(ayah, state, pointer, reciting, actions, onPlay)
         val translation = ayahTranslation(ayah, state)
         if (translation != null) {
             Spacer(Modifier.height(Celestial.spacing.sm))
@@ -423,7 +429,10 @@ private fun AyahItem(
     }
 }
 
-/** The ayah's Arabic: word by word under its meanings when they are on, else the recited text. */
+/**
+ * The ayah's Arabic: word by word under its meanings when they are on, else the recited text. A tapped word
+ * is said, where its time is known; elsewhere a tap is the ayah's own.
+ */
 @Composable
 private fun AyahArabic(
     ayah: Ayah,
@@ -431,7 +440,13 @@ private fun AyahArabic(
     pointer: WordPointer,
     reciting: Boolean,
     actions: ReaderActions,
+    onPlay: () -> Unit,
 ) {
+    val taps = WordTaps(
+        onWord = { word -> actions.onSayWord(ayah.number, word) },
+        onBeside = onPlay,
+        onLongPress = { actions.onShowAyahActions(ayah.number) },
+    ).takeIf { ayah.number in state.sayableAyahs }
     val meanings = state.wordMeanings[ayah.number]
     if (!meanings.isNullOrEmpty()) {
         WordByWordText(
@@ -440,8 +455,7 @@ private fun AyahArabic(
             pointer = pointer,
             style = Celestial.quran.label,
             modifier = Modifier.fillMaxWidth(),
-            onWordClick = { word -> actions.onPlayFromWord(ayah.number, word) },
-            onLongPress = { actions.onShowAyahActions(ayah.number) },
+            taps = taps,
         )
     } else {
         val style = if (reciting) {
@@ -451,7 +465,7 @@ private fun AyahArabic(
         } else {
             Celestial.quran.body
         }
-        RecitedArabicText(ayah.arabic, pointer, style, Modifier.fillMaxWidth())
+        RecitedArabicText(ayah.arabic, pointer, style, Modifier.fillMaxWidth(), taps = taps)
     }
 }
 

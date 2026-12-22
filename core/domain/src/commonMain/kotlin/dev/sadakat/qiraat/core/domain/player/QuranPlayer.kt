@@ -104,14 +104,6 @@ interface QuranPlayer {
     fun retry()
 
     /**
-     * Plays from word [word] (0-based, as in `ArabicWords.ranges`) of [ayah] of [surah] in [mode].
-     * If that surah is already queued in that mode it seeks in place, without rebuilding the queue;
-     * otherwise it queues the surah from that ayah first. Falls back to the ayah's start when the
-     * word timings aren't known.
-     */
-    fun playFromWord(surah: Int, ayah: Int, word: Int, mode: RecitationMode)
-
-    /**
      * Plays [ayah] of [surah] in [mode] on repeat, [times] times in all (null = until changed).
      * Atomic: the queue and the repeat are set together, so the repeat can't be lost to the reset
      * that [play] does for a new surah.

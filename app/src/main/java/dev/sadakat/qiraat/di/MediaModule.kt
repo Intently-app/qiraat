@@ -15,6 +15,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.sadakat.qiraat.core.data.audio.QuranCache
 import dev.sadakat.qiraat.core.data.player.ExoQuranPlayer
+import dev.sadakat.qiraat.core.data.player.ExoWordAudio
+import dev.sadakat.qiraat.core.domain.player.WordAudio
 import javax.inject.Singleton
 
 @OptIn(UnstableApi::class)
@@ -25,7 +27,16 @@ object MediaModule {
     /** The app-wide player. Reads downloaded audio from [QuranCache] and streams the rest. */
     @Provides
     @Singleton
-    fun provideExoPlayer(@ApplicationContext context: Context, quranCache: QuranCache): ExoPlayer {
+    fun provideExoPlayer(@ApplicationContext context: Context, quranCache: QuranCache): ExoPlayer =
+        newPlayer(context, quranCache)
+
+    /** Says a tapped word on a player of its own, so the surah's keeps its place. */
+    @Provides
+    @Singleton
+    fun provideWordAudio(@ApplicationContext context: Context, quranCache: QuranCache): WordAudio =
+        ExoWordAudio { newPlayer(context, quranCache) }
+
+    private fun newPlayer(context: Context, quranCache: QuranCache): ExoPlayer {
         val audioAttributes = AudioAttributes.Builder()
             .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
             .setUsage(C.USAGE_MEDIA)

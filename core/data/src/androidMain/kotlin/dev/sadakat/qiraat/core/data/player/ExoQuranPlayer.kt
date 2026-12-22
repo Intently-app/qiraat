@@ -265,28 +265,6 @@ class ExoQuranPlayer(
     }
 
     /**
-     * Plays from word [word] of [ayah]: seeks within the queued surah when it already plays in
-     * [mode], else queues it from that ayah. Unknown word timings start at the ayah instead.
-     */
-    override fun playFromWord(surah: Int, ayah: Int, word: Int, mode: RecitationMode) {
-        scope.launch {
-            val voice = settings.banglaVoice.first()
-            // The word's time in the recitation the queue plays: the voice picks the reciter.
-            val wordStartMs = wordStartMs(surah, ayah, word, mode.tracks(voice).first()) ?: 0L
-            if (holds(surah, ayah, mode, voice)) {
-                moveRepeat(ayah)
-                exoPlayer.seekTo(QueuePlan.indexOfAyah(queueIds(), ayah), wordStartMs)
-                exoPlayer.play()
-                startPlaybackService()
-                updateBoundaryStop()
-                publish()
-            } else {
-                queue(surah, ayah, mode, positionMs = wordStartMs)
-            }
-        }
-    }
-
-    /**
      * Plays [ayah] of [surah] on repeat, [times] times in all: the queue and the repeat are set
      * together, so the reset a new surah means for a repeat can't lose this one.
      */
@@ -300,8 +278,8 @@ class ExoQuranPlayer(
     }
 
     /**
-     * Replaces the queue with [surah] in [mode], starting [positionMs] into [fromAyah]'s first
-     * item, and applies [repeat] with it. The repeat is set in the same coroutine as the media
+     * Replaces the queue with [surah] in [mode], starting at [fromAyah]'s first item,
+     * and applies [repeat] with it. The repeat is set in the same coroutine as the media
      * items, so nothing can land between the queue and its repeat; with [RepeatSetting.Off] it
      * follows [play]'s rules instead: a repeat belongs to its surah, so moving within it follows
      * the manual-move rules and a new surah drops it.
@@ -310,7 +288,6 @@ class ExoQuranPlayer(
         surah: Int,
         fromAyah: Int,
         mode: RecitationMode,
-        positionMs: Long = 0L,
         repeat: RepeatSetting = RepeatSetting.Off,
         playWhenReady: Boolean = true,
         passageEnd: Int? = null,
@@ -341,7 +318,7 @@ class ExoQuranPlayer(
             val items = QuranMediaItems.build(quranText.surah(surah), mode, voice)
                 .filter { item -> ayahs == null || QueueItemId.parse(item.mediaId)?.ayah in ayahs }
             timeline = timelineOf(surah, mode, voice, ayahs)
-            exoPlayer.setMediaItems(items, QueuePlan.indexOfAyah(ids(items), fromAyah), positionMs)
+            exoPlayer.setMediaItems(items, QueuePlan.indexOfAyah(ids(items), fromAyah), 0L)
             exoPlayer.prepare()
             exoPlayer.playWhenReady = playWhenReady
             if (playWhenReady) startPlaybackService()
@@ -570,13 +547,6 @@ class ExoQuranPlayer(
 
     private fun seekToAyah(ayah: Int) {
         exoPlayer.seekTo(QueuePlan.indexOfAyah(queueIds(), ayah), 0)
-    }
-
-    /** When word [word] of [ayah]'s Arabic starts in [reciter]'s file of it; null when it isn't known. */
-    private suspend fun wordStartMs(surah: Int, ayah: Int, word: Int, reciter: Track): Long? {
-        val timings = timings.wordTimings(surah, reciter)[ayah] ?: return null
-        if (word !in 0 until timings.wordCount) return null
-        return timings.startMs(word).toLong()
     }
 
     private fun currentId(): QueueItemId? = exoPlayer.currentMediaItem?.mediaId?.let(QueueItemId::parse)

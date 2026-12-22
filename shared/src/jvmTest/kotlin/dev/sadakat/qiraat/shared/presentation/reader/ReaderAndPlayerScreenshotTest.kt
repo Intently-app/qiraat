@@ -10,6 +10,7 @@ import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
+import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.RepeatSetting
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
@@ -128,6 +129,16 @@ class ReaderAndPlayerScreenshotTest {
         ReaderScreen(
             reading.copy(playingAyah = 2, wordMeanings = mapOf(2 to meanings2)),
             WordPointer.Reciting(2),
+            ReaderActions(),
+        )
+    }
+
+    @Test
+    fun aTappedWord() = phoneSnapshot("reader_said_word_night", night = true, reduceMotion = true) {
+        // The recitation is paused at ayah 2; a word of ayah 4 is said.
+        ReaderScreen(
+            reading.copy(playingAyah = 2, saying = QuranWord(18, 4, 2), sayableAyahs = setOf(4)),
+            WordPointer.Reciting(4),
             ReaderActions(),
         )
     }

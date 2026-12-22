@@ -307,24 +307,6 @@ class AvQuranPlayer(
     }
 
     /**
-     * Plays from word [word] of [ayah]: seeks within the queued surah when it already plays in
-     * [mode], else queues it from that ayah. Unknown word timings start at the ayah instead.
-     */
-    override fun playFromWord(surah: Int, ayah: Int, word: Int, mode: RecitationMode) {
-        scope.launch {
-            val voice = settings.banglaVoice.first()
-            // The word's time in the recitation the queue plays: the voice picks the reciter.
-            val wordStartMs = wordStartMs(surah, ayah, word, mode.tracks(voice).first()) ?: 0L
-            if (holds(surah, ayah, mode, voice)) {
-                moveRepeat(ayah)
-                playIndex(QueuePlan.indexOfAyah(ids(), ayah), wordStartMs, playWhenReady = true)
-            } else {
-                queue(surah, ayah, mode, positionMs = wordStartMs)
-            }
-        }
-    }
-
-    /**
      * Plays [ayah] of [surah] on repeat, [times] times in all: the queue and the repeat are set
      * together, so the reset a new surah means for a repeat can't lose this one.
      */
@@ -441,15 +423,14 @@ class AvQuranPlayer(
     }
 
     /**
-     * Replaces the queue with [surah] in [mode], starting [positionMs] into [fromAyah]'s first
-     * item, and applies [repeat] with it (they are set in the same coroutine, so nothing can land
+     * Replaces the queue with [surah] in [mode], starting at [fromAyah]'s first item,
+     * and applies [repeat] with it (they are set in the same coroutine, so nothing can land
      * between the queue and its repeat).
      */
     private fun queue(
         surah: Int,
         fromAyah: Int,
         mode: RecitationMode,
-        positionMs: Long = 0L,
         repeat: RepeatSetting = RepeatSetting.Off,
         playWhenReady: Boolean = true,
         passageEnd: Int? = null,
@@ -483,7 +464,7 @@ class AvQuranPlayer(
             }
             timeline = timelineOf(items)
             queue = items
-            playIndex(QueuePlan.indexOfAyah(ids(), fromAyah), positionMs, playWhenReady = playWhenReady)
+            playIndex(QueuePlan.indexOfAyah(ids(), fromAyah), 0L, playWhenReady = playWhenReady)
         }
     }
 
@@ -626,13 +607,6 @@ class AvQuranPlayer(
     private fun seekToAyah(ayah: Int) {
         playIndex(QueuePlan.indexOfAyah(ids(), ayah), 0, playWhenReady = true)
         publish()
-    }
-
-    /** When word [word] of [ayah]'s Arabic starts in [reciter]'s file of it; null when it isn't known. */
-    private suspend fun wordStartMs(surah: Int, ayah: Int, word: Int, reciter: Track): Long? {
-        val timings = timings.wordTimings(surah, reciter)[ayah] ?: return null
-        if (word !in 0 until timings.wordCount) return null
-        return timings.startMs(word).toLong()
     }
 
     /** [surah]'s queue laid end to end, or null if any of its files' lengths is unknown. */

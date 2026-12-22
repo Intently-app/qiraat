@@ -14,6 +14,9 @@ sealed interface WordPointer {
      */
     data class Reciting(val word: Int) : WordPointer
 
+    /** [word] is being said on its own ([WordAudio]): it alone is marked, and nothing is still to come. */
+    data class Saying(val word: Int) : WordPointer
+
     /** The ayah's translation is being read: the Arabic steps back, the translation comes forward. */
     data object Translating : WordPointer
 

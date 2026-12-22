@@ -48,7 +48,19 @@ internal fun QiraatGraph.playerViewModel(): PlayerViewModel =
 
 @Composable
 internal fun QiraatGraph.readerViewModel(surah: Int, ayah: Int): SurahReaderViewModel = viewModel {
-    SurahReaderViewModel(surah, ayah, quranText, settings, downloads, player, watch, history, wordMeanings)
+    SurahReaderViewModel(
+        surah,
+        ayah,
+        quranText,
+        settings,
+        downloads,
+        player,
+        watch,
+        history,
+        wordMeanings,
+        timings,
+        wordAudio,
+    )
 }
 
 @Composable
