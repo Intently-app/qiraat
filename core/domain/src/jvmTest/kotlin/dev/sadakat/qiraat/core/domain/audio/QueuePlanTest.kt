@@ -186,6 +186,13 @@ class QueuePlanTest {
     }
 
     @Test
+    fun `a passage from 0 opens with the basmala`() {
+        val queue = QueuePlan.passage(36, 0, 2, RecitationMode.ARABIC_ONLY, BanglaVoice.DEFAULT)
+
+        assertEquals(listOf(0, 1, 2), queue.map { it.id.ayah })
+    }
+
+    @Test
     fun `a passage's next ayah stops at its end`() {
         val ids = QueuePlan.passage(36, 1, 5, RecitationMode.ARABIC_ONLY, BanglaVoice.DEFAULT).map { it.id }
 

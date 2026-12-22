@@ -3,6 +3,8 @@ package dev.sadakat.qiraat.core.data.settings
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
+import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
@@ -109,6 +111,17 @@ class DataStoreQuranSettingsTest {
         settings.updateReelsPrefs { it.copy(hintSeen = true) }
 
         assertEquals(ReelsPrefs(loop = true, hintSeen = true), settings.reelsPrefs.first())
+    }
+
+    @Test
+    fun `setKhatmPlan round trips a plan, and its end`() = runTest {
+        val plan = KhatmPlan(KhatmGoal.JuzRange(29, 30), days = 7, startDay = 20_000, startedAtMs = 5)
+
+        settings.setKhatmPlan(plan)
+        assertEquals(plan, settings.khatmPlan.first())
+
+        settings.setKhatmPlan(null)
+        assertNull(settings.khatmPlan.first())
     }
 
     @Test

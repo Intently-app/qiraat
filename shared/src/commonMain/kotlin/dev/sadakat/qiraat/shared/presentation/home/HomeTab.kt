@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -43,6 +44,9 @@ import dev.sadakat.qiraat.shared.designsystem.kit.OctagramBadge
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.presentation.components.listenTime
+import dev.sadakat.qiraat.shared.presentation.khatm.KhatmActions
+import dev.sadakat.qiraat.shared.presentation.khatm.KhatmCard
+import dev.sadakat.qiraat.shared.presentation.khatm.KhatmUiState
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressRowUi
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressUiState
 import dev.sadakat.qiraat.shared.resources.Res
@@ -67,7 +71,8 @@ import kotlin.math.roundToInt
 
 /**
  * Home: the voice arches glowing in the sky over the wordmark; then the one thing most often wanted,
- * to continue listening; then the surahs heard lately, and a glance at the whole Quran's progress.
+ * to continue listening; today's share of a Khatm plan, if there is one; then the surahs heard lately, and a
+ * glance at the whole Quran's progress.
  * As the page scrolls the arches drift up slower than the page and settle back, and the stars
  * move apart: the depth is in the motion.
  */
@@ -79,6 +84,7 @@ fun HomeTab(
     actions: HomeTabActions,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    khatm: KhatmUiState = KhatmUiState(),
     listState: LazyListState = rememberLazyListState(),
 ) {
     val clock = Celestial.clock
@@ -125,6 +131,7 @@ fun HomeTab(
                     }
                 }
             }
+            if (khatm.hasPlan) khatm(khatm, actions.khatm)
             if (progress.rows.isNotEmpty()) {
                 item(key = "recent_title") {
                     Eyebrow(
@@ -157,7 +164,20 @@ fun HomeTab(
                     )
                 }
             }
+            // Without a plan the offer to make one waits at the end, out of the way.
+            if (!khatm.hasPlan) khatm(khatm, actions.khatm)
         }
+    }
+}
+
+private fun LazyListScope.khatm(state: KhatmUiState, actions: KhatmActions) {
+    if (state.isLoading) return
+    item(key = "khatm") {
+        KhatmCard(
+            state,
+            actions,
+            Modifier.padding(horizontal = Celestial.spacing.gutter).padding(top = Celestial.spacing.md),
+        )
     }
 }
 

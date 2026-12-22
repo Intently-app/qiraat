@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.core.domain.repository
 
+import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
@@ -58,4 +59,9 @@ interface QuranSettings {
 
     /** Applies [transform] to the stored Reels settings atomically. */
     suspend fun updateReelsPrefs(transform: (ReelsPrefs) -> ReelsPrefs)
+
+    /** The plan being followed (one at a time); null without one. */
+    val khatmPlan: Flow<KhatmPlan?>
+
+    suspend fun setKhatmPlan(plan: KhatmPlan?)
 }

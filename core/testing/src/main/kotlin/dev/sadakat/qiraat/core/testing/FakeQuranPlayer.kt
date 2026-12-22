@@ -100,8 +100,9 @@ class FakeQuranPlayer : QuranPlayer {
     }
 
     /** What the real player does at a passage's (or surah's) end: stops there, paused and ended. */
-    fun finishPassage(lastAyah: Int) {
-        nowPlaying.value = nowPlaying.value?.copy(ayah = lastAyah, isPlaying = false, ended = true)
+    fun finishPassage(lastAyah: Int, forSleep: Boolean = false) {
+        nowPlaying.value =
+            nowPlaying.value?.copy(ayah = lastAyah, isPlaying = false, ended = true, endedForSleep = forSleep)
     }
 
     /** Plays from that word's ayah, like [play] there. */
