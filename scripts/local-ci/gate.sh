@@ -118,12 +118,15 @@ echo $$ > "$LOCK/pid"
 TMP=""
 UNSETTLED=0
 cleanup() {
-  # A run that stops before the merge must not leave "running" on the PR, nor a "success" that GitHub's own
-  # auto-merge could act on later.
-  if [ "$UNSETTLED" = 1 ]; then status error "The run on the owner's Mac stopped" || true; fi
+  cd "$CHECKOUT" || true
+  # What is on this Mac goes first: telling GitHub can take a while without a connection.
   [ -z "$TMP" ] || git -C "$CHECKOUT" worktree remove --force "$TMP/wt" >/dev/null 2>&1 || true
   git -C "$CHECKOUT" update-ref -d "refs/local-ci/$PR" >/dev/null 2>&1 || true
   rm -rf "$LOCK" ${TMP:+"$TMP"}
+  TMP=""
+  # A run that stops before the merge must not leave "running" on the PR, nor a "success" that GitHub's own
+  # auto-merge could act on later.
+  if [ "$UNSETTLED" = 1 ]; then status error "The run on the owner's Mac stopped" || true; fi
 }
 trap cleanup EXIT
 trap 'WAITS=; exit 130' INT TERM HUP
@@ -174,19 +177,45 @@ still_good() {
   [ "$(git -C "$CHECKOUT" rev-parse origin/main)" = "$BASE" ] || die "main moved on during the checks: run this again"
   read_rules
   [ "$HEAD" = "$TESTED" ] || die "the PR moved on to ${HEAD:0:7} during the checks; ${TESTED:0:7} was tested"
+  printf '%s' "$CLOSES" > "$TMP/closes"
 }
 merged_sha() { # the commit on main, if the PR is merged at the head that was tested
   net gh pr view "$PR" -R "$REPO" --json state,mergeCommit,headRefOid |
     jq -r --arg head "$TESTED" 'select(.state == "MERGED" and .headRefOid == $head) | .mergeCommit.oid'
 }
 
+# Reads the rules again and ends the run if one is broken. But if the PR is merged at the tested head already, sets
+# MERGED: an earlier try may have worked without its answer arriving. Before the first try (REPORTED is 0) somebody
+# else merged it, which this run can't vouch for. The subshell is there because a broken rule
+# exits. Never call this in an "if" or with "||": bash would ignore set -e all the way down.
+MERGED=0
+REPORTED=0
+good_to_merge() {
+  local rc
+  set +e
+  (set -e; still_good)
+  rc=$?
+  set -e
+  if [ "$rc" = 0 ]; then return 0; fi
+  if [ "$REPORTED" = 0 ] || [ -z "$(merged_sha)" ]; then exit "$rc"; fi
+  MERGED=1
+}
+again() {
+  echo "gate: can't reach GitHub, trying again in $1 s" >&2
+  sleep "$1"
+}
+
 # From "success" on, GitHub's own auto-merge, switched on by the label, may merge. So each try reads the rules first.
+printf '%s' "$CLOSES" > "$TMP/closes"
 for WAIT in $WAITS last; do
-  still_good
+  good_to_merge
+  if [ "$MERGED" = 1 ]; then break; fi
+  REPORTED=1
   if WAITS='' status success "Every check passed on the owner's Mac"; then break; fi
   if [ "$WAIT" = last ] || [ "$OFF" = 0 ]; then die "couldn't report the result to GitHub"; fi
-  sleep "$WAIT"
+  again "$WAIT"
 done
+CLOSES=$(cat "$TMP/closes")
 
 # ------------------------------------------------------------------------------------------------ the merge
 if [ "$DRY" = 1 ]; then
@@ -199,13 +228,13 @@ cd "$TMP" # so that gh never touches the local checkout's branches
 for WAIT in $WAITS last; do
   if WAITS='' net gh pr merge "$PR" -R "$REPO" --squash --delete-branch --match-head-commit "$TESTED"; then break; fi
   if [ "$WAIT" = last ] || [ "$OFF" = 0 ]; then break; fi
-  sleep "$WAIT"
-  if [ -n "$(merged_sha)" ]; then break; fi
-  still_good
+  again "$WAIT"
+  good_to_merge
+  if [ "$MERGED" = 1 ]; then break; fi
 done
 SHA=""
 for _ in 1 2 3 4 5; do
-  SHA=$(merged_sha)
+  SHA=$(merged_sha) || SHA=""
   [ -n "$SHA" ] && break
   sleep 2
 done

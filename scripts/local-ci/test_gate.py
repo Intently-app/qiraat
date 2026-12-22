@@ -46,10 +46,10 @@ elif args[:2] == ["issue", "view"]:
     print(pr.get("_issue", "OPEN"))
 '''
 
-# The real git, but each line in `git-offline` makes one fetch fail.
+# The real git, but each line in `git-offline` makes one fetch fail. While `git-gone` is there, all do.
 FAKE_GIT = """#!/bin/bash
 if [[ " $* " == *" fetch "* ]] && [ -s "$ROOM/git-offline" ]; then
-    sed -i.bak 1d "$ROOM/git-offline"
+    [ -e "$ROOM/git-gone" ] || sed -i.bak 1d "$ROOM/git-offline"
     echo "fatal: unable to access: Could not resolve host: github.com" >&2
     exit 128
 fi
@@ -324,9 +324,11 @@ class GateTest(unittest.TestCase):
         timeout = "net/http: TLS handshake timeout"
         calls = ("api user", "/files", "--json state,isDraft", "state=pending", "mergeCommit", "issue view", "issue close")
         self.pr["_offline"] = {call: [1, timeout] for call in calls}
-        (self.room / "git-offline").write_text("once\ntwice\n")
+        (self.room / "git-offline").write_text("before the checks\n")
+        (self.room / "during").write_text('echo "after them" > "$ROOM/git-offline"')
         self.assertEqual(0, self.gate())
         self.assertEqual("", (self.room / "git-offline").read_text())
+        self.assertIn("trying again", self.output)
         self.assertEqual(3, len(self.asked("issue close")))
 
     def test_a_failed_verdict_while_the_result_is_tried_again(self):
@@ -343,6 +345,65 @@ class GateTest(unittest.TestCase):
         self.assertIn("no auto:merge label", self.output)
         self.assertEqual(1, len(self.asked("pr merge")))
         self.assertEqual("error", self.states()[-1])
+
+    def test_main_that_cant_be_read_after_the_checks(self):
+        (self.room / "during").write_text('touch "$ROOM/git-gone"; echo offline > "$ROOM/git-offline"')
+        self.assertNotEqual(0, self.gate())
+        self.assertEqual([], self.asked("pr merge") + self.asked("issue close"))
+        self.assertEqual(["pending", "error"], self.states())
+
+    def merged(self):
+        return {"state": "MERGED", "mergeCommit": {"oid": "c0ffee" + "0" * 34}}
+
+    def test_merged_by_hand_during_the_checks(self):
+        self.during_checks(**self.merged())
+        self.assert_refused_after_the_checks("is MERGED")
+
+    def test_a_result_that_arrived_without_its_answer(self):
+        self.pr["_offline"] = {"state=success": [1, "HTTP 502", self.merged()]}
+        self.assertEqual(0, self.gate())
+        self.assertEqual(2, len(self.asked("issue close")))
+        self.assertEqual(["pending", "success"], self.states())
+
+    def test_a_merge_that_worked_without_its_answer(self):
+        self.pr["_offline"] = {"pr merge": [1, "HTTP 502", self.merged()]}
+        self.assertEqual(0, self.gate())
+        self.assertEqual(1, len(self.asked("pr merge")))
+        self.assertEqual(2, len(self.asked("issue close")))
+        self.assertEqual(["pending", "success"], self.states())
+
+    def test_a_merged_pull_request_that_cant_be_read_at_once(self):
+        self.pr["_offline"] = {"--json state,mergeCommit": [4, "HTTP 502"]}
+        self.assertEqual(0, self.gate())
+        self.assertEqual(2, len(self.asked("issue close")))
+
+    def test_an_issue_that_cant_be_read(self):
+        self.pr["_offline"] = {"issue view": [1, "GraphQL: Resource not accessible"]}
+        self.assertEqual(2, self.gate())
+        self.assertIn("merged, but", self.output)
+
+    def test_a_refused_result_is_not_tried_again(self):
+        self.pr["_offline"] = {"state=success": [1, "HTTP 403: Resource not accessible"]}
+        self.assertEqual(2, self.gate())
+        self.assertEqual(["pending", "success", "error"], self.states())
+
+    def test_a_failure_that_cant_be_reported(self):
+        self.push_head("broken.txt")
+        self.pr["_offline"] = {"state=failure": [9, "HTTP 502"]}
+        self.assertNotEqual(0, self.gate())
+        self.assertEqual("error", self.states()[-1])
+
+    def test_a_verdict_given_while_the_files_are_read(self):
+        failed = {"comments": [*self.pr["comments"], self.comment(f"Verifier: FAIL for {self.head}")]}
+        self.pr["_offline"] = {"/files": [1, "HTTP 502", failed]}
+        self.assert_refused("is: FAIL")
+
+    def test_stopped_without_a_connection(self):
+        """Once stopped, it tells GitHub once and doesn't wait."""
+        self.pr["_offline"] = {"state=error": [9, "HTTP 502"]}
+        (self.room / "during").write_text(f"kill -TERM $(cat {self.repo}/.git/local-ci.lock/pid)")
+        self.assertEqual(130, self.gate())
+        self.assertEqual(["pending", "error"], self.states())
 
     def test_a_connection_that_stays_away(self):
         self.pr["_offline"] = {"state=success": [9, "dial tcp: lookup api.github.com: no such host"]}
