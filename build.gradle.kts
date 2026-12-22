@@ -207,6 +207,14 @@ kover {
     }
 }
 
+/** The app's look matches design/tokens.json, and the script that carries it over works (design/README.md). */
+val checkDesignTokens = tasks.register<Exec>("checkDesignTokens") {
+    group = "verification"
+    description = "Fails if the generated design token values are out of date with design/tokens.json."
+    // The tests include the check that every generated file matches.
+    commandLine("python3", "-m", "unittest", "scripts/test_build_tokens.py")
+}
+
 /**
  * One command that proves the codebase is formatted, statically clean, lint-clean, tested,
  * covered and architecturally sound. See docs/QUALITY.md for what each gate checks.
@@ -215,6 +223,7 @@ tasks.register("qualityGate") {
     group = "verification"
     description = "Runs spotless, detekt, Android lint, all unit tests, architecture tests and coverage verification."
     dependsOn(
+        checkDesignTokens,
         // Formatting + static analysis everywhere.
         subprojects.map { "${it.path}:spotlessCheck" },
         subprojects.map { "${it.path}:detekt" },

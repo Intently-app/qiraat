@@ -6,7 +6,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.amiri_quran
 import org.jetbrains.compose.resources.Font
@@ -44,16 +44,19 @@ fun amiriQuran(): FontFamily = FontFamily(Font(Res.font.amiri_quran))
 
 /** The Quran styles in [family] (normally [amiriQuran]). */
 fun quranType(family: FontFamily): QuranType = QuranType(
-    display = arabic(family, size = 34, lineHeight = 64),
-    body = arabic(family, size = 26, lineHeight = 50),
-    title = arabic(family, size = 24, lineHeight = 44),
-    label = arabic(family, size = 18, lineHeight = 32),
+    display = arabic(family, QuranValues.display),
+    body = arabic(family, QuranValues.body),
+    title = arabic(family, QuranValues.title),
+    label = arabic(family, QuranValues.label),
 )
 
-private fun arabic(family: FontFamily, size: Int, lineHeight: Int) = TextStyle(
+/** One Arabic style's numbers, as design/tokens.json gives them ([QuranValues]). */
+internal class QuranValue(val size: TextUnit, val lineHeight: TextUnit)
+
+private fun arabic(family: FontFamily, value: QuranValue) = TextStyle(
     fontFamily = family,
-    fontSize = size.sp,
-    lineHeight = lineHeight.sp,
+    fontSize = value.size,
+    lineHeight = value.lineHeight,
     textDirection = TextDirection.Rtl,
     lineHeightStyle = LineHeightStyle(
         alignment = LineHeightStyle.Alignment.Center,

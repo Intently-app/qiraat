@@ -359,6 +359,8 @@ sky at dawn (pale gold over warm paper).
   align Arabic right or centre, not "end"), and `CelestialSpacing` and `CelestialShapes`
   (`CelestialScale.kt`). `CelestialTheme(night, reduceMotion, arabicScale)` provides them, read as
   `Celestial.colors`, `.type`, `.quran`, `.spacing`, `.shapes` and `.reduceMotion`.
+  Their values are generated: `design/tokens.json` is the one source, and `scripts/build_tokens.py`
+  writes `CelestialTokenValues.kt` from it ([design/README.md](../design/README.md) has the steps).
 - **Motion.** `Celestial.clock` (`CelestialClock`) gives the seconds since the sky started. It is
   read only while drawing, so motion redraws without recomposing. Reduce motion stops it; tests set
   it to draw any moment.
