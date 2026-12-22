@@ -37,6 +37,12 @@ class CelestialContrastTest {
         assertReadable(lit = true) { c -> mapOf("ink" to c.ink) to mapOf("focus" to c.focus) }
     }
 
+    /** [lit] repeats the shader's steps, so it can only be trusted while the shader still takes this one. */
+    @Test
+    fun `the sky's shader thins the nebula out under the glow`() {
+        assertTrue("color = layer(color, nebula, wisps * (1.0 - warm));" in SKY_SHADER)
+    }
+
     @Test
     fun `text on the recited ayah is readable`() = assertReadable { c ->
         mapOf("arabic" to c.arabic, "ink" to c.ink, "inkMuted" to c.inkMuted, "accent" to c.accent) to

@@ -568,6 +568,6 @@ private fun ColumnScope.OfflinePage(state: OnboardingUiState, actions: Onboardin
     Spacer(Modifier.height(Celestial.spacing.md))
     BasicText(
         stringResource(Res.string.onboarding_offline_later),
-        style = Celestial.type.caption.copy(color = colors.inkFaint),
+        style = Celestial.type.caption.copy(color = colors.inkMuted),
     )
 }
