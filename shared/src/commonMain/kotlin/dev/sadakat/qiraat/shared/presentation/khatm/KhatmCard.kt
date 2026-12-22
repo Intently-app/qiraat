@@ -26,6 +26,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.presentation.components.listenTime
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.khatm_day
+import dev.sadakat.qiraat.shared.resources.khatm_day_late
 import dev.sadakat.qiraat.shared.resources.khatm_done_text
 import dev.sadakat.qiraat.shared.resources.khatm_done_title
 import dev.sadakat.qiraat.shared.resources.khatm_goal_heard
@@ -33,13 +34,14 @@ import dev.sadakat.qiraat.shared.resources.khatm_left
 import dev.sadakat.qiraat.shared.resources.khatm_name
 import dev.sadakat.qiraat.shared.resources.khatm_offer_text
 import dev.sadakat.qiraat.shared.resources.khatm_offer_title
-import dev.sadakat.qiraat.shared.resources.khatm_overdue
 import dev.sadakat.qiraat.shared.resources.khatm_pause
 import dev.sadakat.qiraat.shared.resources.khatm_play
+import dev.sadakat.qiraat.shared.resources.khatm_portion_apart
 import dev.sadakat.qiraat.shared.resources.khatm_portion_done
 import dev.sadakat.qiraat.shared.resources.khatm_portion_one_surah
 import dev.sadakat.qiraat.shared.resources.khatm_portion_surahs
 import dev.sadakat.qiraat.shared.resources.khatm_tomorrow
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -131,11 +133,11 @@ private fun Plan(state: KhatmUiState, status: KhatmStatus, actions: KhatmActions
 @Composable
 private fun eyebrow(status: KhatmStatus): String = when {
     status.isGoalHeard -> stringResource(Res.string.khatm_name)
-    status.isOverdue -> stringResource(Res.string.khatm_overdue)
+    status.isOverdue -> stringResource(Res.string.khatm_day_late, status.day)
     else -> stringResource(Res.string.khatm_day, status.day, status.days)
 }
 
-/** What today's share is: "Al-Baqara 1–141", or "Al-Baqara 253 – Aal-i-Imraan 92". */
+/** What today's share is: "Al-Baqara 1–141", "Al-Baqara 253 – Aal-i-Imraan 92", or "Yaseen 1–83 and 2 more surahs". */
 @Composable
 private fun title(state: KhatmUiState, status: KhatmStatus): String {
     val first = status.first
@@ -151,6 +153,18 @@ private fun title(state: KhatmUiState, status: KhatmStatus): String {
             first.ayah,
             last.ayah,
         )
+
+        !status.isUnbroken -> {
+            val more = status.portion.size - 1
+            pluralStringResource(
+                Res.plurals.khatm_portion_apart,
+                more,
+                state.surahName(first.surah),
+                first.ayah,
+                status.portion.first().to,
+                more,
+            )
+        }
 
         else -> stringResource(
             Res.string.khatm_portion_surahs,

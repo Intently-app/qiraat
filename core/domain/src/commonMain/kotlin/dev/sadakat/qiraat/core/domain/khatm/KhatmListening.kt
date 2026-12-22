@@ -19,11 +19,31 @@ class KhatmListening(private val player: QuranPlayer, private val scope: Corouti
 
     private var listening: Job? = null
 
+    /** Where what it plays, or played last, ends. */
+    private var end: KhatmPiece? = null
+
     /** Plays [pieces] in [mode], from the first. */
     fun play(pieces: List<KhatmPiece>, mode: RecitationMode) {
         listening?.cancel()
+        end = pieces.lastOrNull()
         listening = scope.launch {
             for (piece in pieces) if (!hear(piece, mode)) break
+        }
+    }
+
+    /**
+     * Goes on with the paused share of [status], or plays what is left of it. A share of an earlier day
+     * that was paused overnight ends elsewhere, so it is not gone on with.
+     */
+    fun resumeOrPlay(status: KhatmStatus, mode: RecitationMode) {
+        val playing = player.nowPlaying.value
+        val isTodays = listening?.isActive == true && end?.let { it.surah to it.to } ==
+            status.portion.lastOrNull()?.let { it.surah to it.to }
+        when {
+            playing == null || playing.ended || !isTodays || !status.holds(playing.surah, playing.ayah) ->
+                play(status.left, mode)
+
+            !playing.isPlaying -> player.togglePlayPause()
         }
     }
 

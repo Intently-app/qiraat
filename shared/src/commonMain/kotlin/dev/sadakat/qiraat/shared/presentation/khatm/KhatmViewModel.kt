@@ -140,10 +140,10 @@ class KhatmViewModel(
     fun playPause() {
         val status = uiState.value.status ?: return
         val playing = player.nowPlaying.value
-        if (playing != null && !playing.ended && status.holds(playing)) {
+        if (playing?.isPlaying == true && status.holds(playing)) {
             player.togglePlayPause()
         } else {
-            viewModelScope.launch { listening.play(status.left, settings.mode.first()) }
+            viewModelScope.launch { listening.resumeOrPlay(status, settings.mode.first()) }
         }
     }
 

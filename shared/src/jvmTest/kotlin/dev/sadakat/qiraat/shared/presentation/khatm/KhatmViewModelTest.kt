@@ -113,6 +113,46 @@ class KhatmViewModelTest {
     }
 
     @Test
+    fun `a surah between the plan's surahs is not its portion`() = runTest {
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            viewModel.save(KhatmGoal.Surahs(setOf(1, 114)), days = 1)
+            awaitWhere { it.hasPlan }
+            player.play(36, 1, RecitationMode.ARABIC_ENGLISH)
+            player.togglePlayPause()
+
+            viewModel.playPause()
+
+            assertEquals(1, awaitWhere { it.isPlaying }.status?.first?.surah)
+            assertEquals(1, player.playPassageCalls.single().surah)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `paused overnight, the next day's portion is played, not the rest of the last`() = runTest {
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            viewModel.save(KhatmGoal.Surahs(setOf(2)), days = 2)
+            awaitWhere { it.hasPlan }
+            viewModel.playPause()
+            awaitWhere { it.isPlaying }
+            hear(2, 1..10)
+            viewModel.playPause()
+            awaitWhere { !it.isPlaying && it.status?.left?.first()?.from == 11 }
+
+            today++
+            awaitWhere { it.status?.day == 2 }
+            viewModel.playPause()
+            awaitWhere { it.isPlaying }
+
+            assertEquals(286, player.playPassageCalls.last().toAyah)
+            assertEquals(11, player.playPassageCalls.last().fromAyah)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `heard to its end it can be begun again, and ended`() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.test {

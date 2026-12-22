@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPiece
 import dev.sadakat.qiraat.core.domain.khatm.KhatmStatus
-import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.Revelation
 import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.shared.designsystem.Celestial
@@ -35,8 +34,7 @@ class KhatmScreenshotTest {
     private val today = KhatmStatus(
         day = 3,
         days = 30,
-        first = AyahRef(2, 253),
-        last = AyahRef(3, 92),
+        portion = listOf(KhatmPiece(2, 253, 286), KhatmPiece(3, 0, 92)),
         portionHeard = 0.4f,
         portionLeftMs = 74 * 60_000,
         goalHeard = 0.08f,
@@ -66,8 +64,15 @@ class KhatmScreenshotTest {
                 KhatmCard(state(null), KhatmActions())
                 KhatmCard(state(today, playing = true), KhatmActions())
                 KhatmCard(state(heard), KhatmActions())
-                KhatmCard(state(today.copy(day = 32, goalHeard = 0.97f, last = AyahRef(2, 286))), KhatmActions())
-                KhatmCard(state(heard.copy(first = null, last = null, goalHeard = 1f)), KhatmActions())
+                KhatmCard(
+                    state(today.copy(day = 32, goalHeard = 0.97f, portion = listOf(KhatmPiece(2, 253, 286)))),
+                    KhatmActions(),
+                )
+                KhatmCard(
+                    state(today.copy(portion = listOf(KhatmPiece(1, 1, 7), KhatmPiece(5, 0, 120)))),
+                    KhatmActions(),
+                )
+                KhatmCard(state(heard.copy(portion = emptyList(), goalHeard = 1f)), KhatmActions())
             }
         }
     }

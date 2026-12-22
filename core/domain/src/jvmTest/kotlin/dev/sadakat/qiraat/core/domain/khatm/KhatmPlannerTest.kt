@@ -145,6 +145,17 @@ class KhatmPlannerTest {
         assertTrue(status.holds(78, 3))
         assertTrue(status.holds(114, 6))
         assertFalse(status.holds(77, 50))
+        assertTrue(status.isUnbroken)
+    }
+
+    @Test
+    fun `what lies between a goal's surahs is no part of the share`() {
+        val status = planner.status(plan(KhatmGoal.Surahs(setOf(1, 114)), days = 1), ListeningCounts.EMPTY, TODAY)
+
+        assertTrue(status.holds(1, 7))
+        assertTrue(status.holds(114, 0))
+        assertFalse(status.holds(36, 1))
+        assertFalse(status.isUnbroken)
     }
 
     @Test
