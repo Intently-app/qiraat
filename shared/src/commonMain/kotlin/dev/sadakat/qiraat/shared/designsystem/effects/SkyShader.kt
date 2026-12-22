@@ -5,6 +5,8 @@ package dev.sadakat.qiraat.shared.designsystem.effects
  * low in the frame, and three planes of twinkling star dust that move against each other as the
  * page scrolls (the far plane barely, the near one most), which is what reads as depth.
  *
+ * The nebula gives way to the glow: together they would leave text on the sky too little contrast.
+ *
  * `additive` is 1 to light the layers onto the sky (a dark sky glows) and 0 to mix them into it (a
  * pale sky keeps its tone instead of washing out to white).
  *
@@ -81,10 +83,10 @@ half4 main(float2 fragCoord) {
     float2 drift = float2(time * 0.006, -scroll * 0.00008);
     float cloud = fbm(uv * 2.2 + drift);
     float wisps = smoothstep(0.45, 0.85, cloud) * (0.55 + 0.45 * fbm(uv * 5.0 - drift * 2.0));
-    color = layer(color, nebula, wisps);
 
     float2 toGlow = (fragCoord - glowCenter) / resolution.y;
     float warm = exp(-dot(toGlow, toGlow) * 16.0);
+    color = layer(color, nebula, wisps * (1.0 - warm));
     color = layer(color, glow, warm);
 
     float s = 0.0;

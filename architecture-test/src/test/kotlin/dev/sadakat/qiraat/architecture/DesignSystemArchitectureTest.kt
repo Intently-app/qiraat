@@ -46,6 +46,32 @@ class DesignSystemArchitectureTest {
         report(violations, "Reference tokens used outside theme code:")
     }
 
+    /**
+     * `inkFaint` can't be read as text where the sky's glow and nebula fall, so every use is counted here:
+     * marks, and the text on the share card and the repeat sheet, which are away from the glow.
+     */
+    @Test
+    fun `faint ink stays in the places known to be away from the glow`() {
+        val known = mapOf(
+            "Sheet.kt" to 1,
+            "Choices.kt" to 2,
+            "Octagram.kt" to 1,
+            "ReelsScreen.kt" to 1,
+            "SurahRow.kt" to 1,
+            "ShareCard.kt" to 1,
+            "PlayerSheets.kt" to 1,
+            "CelestialColors.kt" to 1,
+            "CelestialTokenValues.kt" to 2,
+        )
+        val faint = Regex("""\binkFaint\b""")
+        val violations = projectFiles()
+            .filter { "/shared/src/commonMain/" in it.path }
+            .map { it to faint.findAll(it.code).count() }
+            .filter { (file, uses) -> uses > (known[file.path.substringAfterLast('/')] ?: 0) }
+            .map { (file, _) -> "${file.path}: use inkMuted for text, or ink on the recited ayah" }
+        report(violations, "New uses of inkFaint:")
+    }
+
     @Test
     fun `fonts live in the design system only`() {
         val fontDirs = listOf("app", "wear").map { File(projectRoot, "$it/src/main/res/font") }.filter { it.exists() }
