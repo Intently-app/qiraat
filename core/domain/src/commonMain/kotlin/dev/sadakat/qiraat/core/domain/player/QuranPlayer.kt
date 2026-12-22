@@ -21,6 +21,8 @@ data class NowPlaying(
     val voice: BanglaVoice = BanglaVoice.DEFAULT,
     /** The queue played to its end and stopped there (the surah, or the passage of [QuranPlayer.playPassage]). */
     val ended: Boolean = false,
+    /** The queue is a passage of [QuranPlayer.playPassage], not a surah. */
+    val isPassage: Boolean = false,
 ) {
     /** Ayahs in the playing surah. */
     val ayahCount: Int get() = QuranMeta.ayahCount(surah)

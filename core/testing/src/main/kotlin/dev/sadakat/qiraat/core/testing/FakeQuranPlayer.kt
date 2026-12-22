@@ -96,6 +96,7 @@ class FakeQuranPlayer : QuranPlayer {
             isBuffering = false,
             speed = speed,
             repeat = if (loop) RepeatSetting.Range(fromAyah, toAyah, null) else RepeatSetting.Off,
+            isPassage = true,
         )
     }
 

@@ -25,6 +25,7 @@ import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.player.SleepOption
+import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.core.testing.FakeAudioTimings
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
@@ -77,8 +78,13 @@ class QiraatAppTest {
         override val versionName = "1.0"
         val shared = mutableListOf<String>()
         val images = mutableListOf<ByteArray>()
+        var ratingRequests = 0
         override fun shareText(text: String) {
             shared += text
+        }
+
+        override fun askForRating() {
+            ratingRequests++
         }
 
         override fun shareImage(png: ByteArray, text: String) {
@@ -316,6 +322,22 @@ class QiraatAppTest {
             onNodeWithTag("player").assertDoesNotExist()
         }
         assertEquals(null, graph.player.nowPlaying.value)
+    }
+
+    @Test
+    fun `finishing a surah on the third day of use asks for a rating`() {
+        val graph = TestGraph()
+        val platform = TestPlatform()
+        graph.settings.ratingMemory.value = RatingMemory(daysUsed = 2, lastDayAtMs = 0)
+        app(graph, platform) {
+            openSurahOne()
+            tap(onNodeWithTag("ayah_1"))
+            assertEquals(0, platform.ratingRequests)
+
+            graph.player.finishPassage(lastAyah = 7)
+            mainClock.advanceTimeBy(RatingPrompt.REST_MS + SETTLE_MS)
+        }
+        assertEquals(1, platform.ratingRequests)
     }
 
     @Test

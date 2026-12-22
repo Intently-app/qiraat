@@ -106,6 +106,9 @@ dependencies {
     // Wearable Data Layer
     implementation(libs.play.services.wearable)
 
+    // Google Play's rating dialog
+    implementation(libs.play.review)
+
     // Media3 for audio playback
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)

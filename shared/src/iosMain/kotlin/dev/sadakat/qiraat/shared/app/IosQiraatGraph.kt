@@ -31,11 +31,14 @@ import platform.Foundation.NSData
 import platform.Foundation.NSDate
 import platform.Foundation.create
 import platform.Foundation.timeIntervalSince1970
+import platform.StoreKit.SKStoreReviewController
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
+import platform.UIKit.UISceneActivationStateForegroundActive
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
+import platform.UIKit.UIWindowScene
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -118,6 +121,14 @@ class IosQiraatPlatform : QiraatPlatform {
         UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
             UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge,
         ) { _, _ -> }
+    }
+
+    /** The App Store's own dialog, over the scene in front; iOS shows it at most three times a year. */
+    override fun askForRating() {
+        val scene = UIApplication.sharedApplication.connectedScenes
+            .filterIsInstance<UIWindowScene>()
+            .firstOrNull { it.activationState == UISceneActivationStateForegroundActive } ?: return
+        SKStoreReviewController.requestReviewInScene(scene)
     }
 
     /** The view the share sheet comes up over: the key window's root, on a scene or (the old way) not. */

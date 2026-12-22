@@ -130,6 +130,9 @@ class ExoQuranPlayer(
     /** Whether the queue's position is saved as it moves: false for a passage played on the side. */
     private var rememberPosition = true
 
+    /** Whether the queue is a passage rather than a surah. */
+    private var isPassage = false
+
     private var session: Player? = null
 
     /** The queued surah laid end to end; null while nothing is queued or the file lengths are unknown. */
@@ -323,6 +326,7 @@ class ExoQuranPlayer(
             voice = settings.banglaVoice.first()
             savedPosition = null
             rememberPosition = remember
+            isPassage = passageEnd != null
             this@ExoQuranPlayer.repeat = target
             repeatProgress = targetProgress
             applySpeed(settings.playbackSpeed.first())
@@ -405,6 +409,7 @@ class ExoQuranPlayer(
             voice = settings.banglaVoice.first()
             savedPosition = AyahRef(last.ref.surah, max(last.ref.ayah, 1))
             rememberPosition = true
+            isPassage = false
             applySpeed(settings.playbackSpeed.first())
             val items = QuranMediaItems.build(quranText.surah(last.ref.surah), last.mode, voice)
             timeline = timelineOf(last.ref.surah, last.mode, voice)
@@ -633,6 +638,7 @@ class ExoQuranPlayer(
             repeat = repeat,
             voice = voice,
             ended = exoPlayer.playbackState == Player.STATE_ENDED,
+            isPassage = isPassage,
         )
         savePosition(id)
     }

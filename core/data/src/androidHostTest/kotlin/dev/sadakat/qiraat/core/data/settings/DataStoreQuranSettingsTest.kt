@@ -12,6 +12,7 @@ import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.UiStyle
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
+import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.reels.ReelQueue
 import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import dev.sadakat.qiraat.core.domain.repository.LastPosition
@@ -109,6 +110,15 @@ class DataStoreQuranSettingsTest {
         settings.updateReelsPrefs { it.copy(hintSeen = true) }
 
         assertEquals(ReelsPrefs(loop = true, hintSeen = true), settings.reelsPrefs.first())
+    }
+
+    @Test
+    fun `updateRatingMemory round trips, from nothing used or asked`() = runTest {
+        assertEquals(RatingMemory(), settings.ratingMemory.first())
+
+        settings.updateRatingMemory { it.used(nowMs = 5).asked(nowMs = 7) }
+
+        assertEquals(RatingMemory(daysUsed = 1, lastDayAtMs = 5, lastAskedAtMs = 7), settings.ratingMemory.first())
     }
 
     @Test
