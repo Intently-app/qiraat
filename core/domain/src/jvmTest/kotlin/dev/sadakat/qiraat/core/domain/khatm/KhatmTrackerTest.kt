@@ -2,11 +2,16 @@ package dev.sadakat.qiraat.core.domain.khatm
 
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
+import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.testing.FakeAudioTimings
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.coroutines.EmptyCoroutineContext
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class KhatmTrackerTest {
 
     private val settings = FakeQuranSettings(mode = RecitationMode.ARABIC_ENGLISH)
@@ -58,6 +64,31 @@ class KhatmTrackerTest {
         // With nothing heard, all 15 ayahs are left for the last day.
         assertEquals(15 * 60_000L, next.inDays(1).portionLeftMs)
         assertEquals(3, next.inDays(1).day)
+    }
+
+    /** Home and the watch's sync each follow the plan, and each looks at the day at its own moment. */
+    @Test
+    fun `two that follow the plan over midnight store the new day once`() = runTest {
+        tracker.save(lastThree, days = 3, nowMs = 1_000)
+        standing()
+        var writes = 0
+        val slow = object : QuranSettings by settings {
+            override suspend fun setKhatmPlan(plan: KhatmPlan?) {
+                writes++
+                delay(10)
+                settings.setKhatmPlan(plan)
+            }
+        }
+        repeat(2) {
+            val follower = KhatmTracker(slow, history, timings, { today }, EmptyCoroutineContext)
+            backgroundScope.launch { follower.standing.collect {} }
+            advanceTimeBy(30_000)
+        }
+        today++
+        advanceTimeBy(3 * 60_000)
+
+        assertEquals(today, settings.khatmPlan.first()?.portion?.day)
+        assertTrue("$writes writes", writes in 1..2)
     }
 
     @Test

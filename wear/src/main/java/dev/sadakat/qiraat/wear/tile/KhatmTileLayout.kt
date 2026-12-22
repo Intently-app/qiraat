@@ -34,19 +34,20 @@ fun MaterialScope.khatmTileLayout(
         mainSlot = {
             val portion = labels.portion(state.status)
             val left = labels.left(state.status)
+            val heard = labels.heard(state.status)
             textDataCard(
                 onClick = play,
                 title = { text(portion.layoutString, typography = Typography.TITLE_MEDIUM, maxLines = 2) },
                 content = { text(left.layoutString, typography = Typography.BODY_SMALL) },
-                // A small watch has room for the portion and the time only.
+                // A small watch has room for the portion and the time only; the title says how far the plan is.
                 secondaryText = if (deviceConfiguration.screenHeightDp < ROOMY_DP) {
                     null
                 } else {
-                    { text(labels.heard(state.status).layoutString) }
+                    { text(heard.layoutString) }
                 },
                 width = expand(),
                 height = expand(),
-                modifier = LayoutModifier.contentDescription("$portion, $left"),
+                modifier = LayoutModifier.contentDescription("$portion, $left, $heard"),
                 contentPadding = padding(horizontal = CARD_PADDING_DP, vertical = CARD_PADDING_DP),
             )
         },

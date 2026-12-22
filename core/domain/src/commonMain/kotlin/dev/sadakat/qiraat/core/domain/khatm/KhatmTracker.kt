@@ -63,8 +63,10 @@ class KhatmTracker(
 
     /** The plan as it stands, null without one; a new day's share is stored as soon as it is known. */
     val standing: Flow<KhatmStanding?> =
-        combine(settings.khatmPlan, heard, planner, day) { stored, heard, planner, day ->
+        combine(settings.khatmPlan, heard, planner, day) { stored, heard, planner, _ ->
             if (stored == null) return@combine null
+            // Not the day last noticed: another tracker may have noticed the next one, and stored its share.
+            val day = today()
             val current = if (heard.lastResetAt > stored.startedAtMs) {
                 planner.forgotten(stored, day, heard.lastResetAt)
             } else {
