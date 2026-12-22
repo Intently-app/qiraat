@@ -1,5 +1,8 @@
 package dev.sadakat.qiraat.shared.presentation.main
 
+import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
+import dev.sadakat.qiraat.core.domain.khatm.KhatmPiece
+import dev.sadakat.qiraat.core.domain.khatm.KhatmStatus
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.ListeningOrder
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
@@ -16,6 +19,7 @@ import dev.sadakat.qiraat.shared.presentation.home.HomeUiState
 import dev.sadakat.qiraat.shared.presentation.home.QuranTab
 import dev.sadakat.qiraat.shared.presentation.home.QuranTabActions
 import dev.sadakat.qiraat.shared.presentation.home.SurahRowUi
+import dev.sadakat.qiraat.shared.presentation.khatm.KhatmUiState
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressActions
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressRowUi
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressScreen
@@ -144,6 +148,34 @@ class MainTabsScreenshotTest {
                 HomeTabActions({ _, _ ->
                 }, {}, {}),
                 contentPadding = padding,
+            )
+        }
+    }
+
+    @Test
+    fun homeWithAKhatm() = phoneSnapshot("tabs_home_khatm_night", night = true) {
+        MainTabs(MainTab.HOME, onSelect = {}, player = player, playerActions = playerActions) { _, padding ->
+            HomeTab(
+                home,
+                progress,
+                playing = true,
+                actions = HomeTabActions({ _, _ -> }, {}, {}),
+                contentPadding = padding,
+                khatm = KhatmUiState(
+                    isLoading = false,
+                    goal = KhatmGoal.WholeQuran,
+                    days = 30,
+                    status = KhatmStatus(
+                        day = 3,
+                        days = 30,
+                        portion = listOf(KhatmPiece(2, 142, 202)),
+                        portionHeard = 0.4f,
+                        portionLeftMs = 4_440_000,
+                        goalHeard = 0.08f,
+                        left = listOf(KhatmPiece(2, 160, 202)),
+                    ),
+                    surahs = surahs,
+                ),
             )
         }
     }

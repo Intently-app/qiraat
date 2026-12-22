@@ -43,6 +43,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -319,6 +320,10 @@ class ExoQuranPlayerTest {
         assertEquals("2:255:ar", exoPlayer.getMediaItemAt(0).mediaId)
         assertEquals("2:257:en", exoPlayer.getMediaItemAt(5).mediaId)
         assertEquals(255, nowPlaying().ayah)
+        assertTrue(nowPlaying().isPassage)
+
+        player.play(2, fromAyah = 255, mode = RecitationMode.ARABIC_ENGLISH)
+        runMainLooperUntil { nowPlaying().isPlaying && !nowPlaying().isPassage }
     }
 
     @Test

@@ -9,6 +9,7 @@ import dev.sadakat.qiraat.core.data.player.AvQuranPlayer
 import dev.sadakat.qiraat.core.data.settings.createQuranSettings
 import dev.sadakat.qiraat.core.data.text.AssetQuranText
 import dev.sadakat.qiraat.core.data.text.AssetWordMeanings
+import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
@@ -29,14 +30,21 @@ import kotlinx.coroutines.SupervisorJob
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSDate
+import platform.Foundation.NSTimeZone
 import platform.Foundation.create
+import platform.Foundation.localTimeZone
+import platform.Foundation.secondsFromGMT
 import platform.Foundation.timeIntervalSince1970
+import platform.StoreKit.SKStoreReviewController
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
+import platform.UIKit.UISceneActivationStateForegroundActive
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
+import platform.UIKit.UIWindowScene
+import kotlin.math.floor
 
 /**
  * [QiraatGraph] on iOS: one Kotlin object builds the graph, with no DI library crossing the
@@ -67,10 +75,17 @@ class IosQiraatGraph : QiraatGraph {
         scope = scope,
     )
 
+    override val khatmListening = KhatmListening(player, scope)
+
     /** An iPhone has no watch to talk to (Wear OS is Android-only), so no watch is ever reachable. */
     override val watch: WatchConnection = NoWatchConnection
 
     override fun now(): Long = (NSDate().timeIntervalSince1970 * MILLIS_PER_SECOND).toLong()
+
+    override fun today(): Long {
+        val local = NSDate().timeIntervalSince1970 + NSTimeZone.localTimeZone.secondsFromGMT
+        return floor(local / SECONDS_PER_DAY).toLong()
+    }
 
     private object NoWatchConnection : WatchConnection {
         override suspend fun isWatchReachable(): Boolean = false
@@ -81,6 +96,7 @@ class IosQiraatGraph : QiraatGraph {
 
     private companion object {
         private const val MILLIS_PER_SECOND = 1_000L
+        private const val SECONDS_PER_DAY = 86_400.0
     }
 }
 
@@ -113,6 +129,14 @@ class IosQiraatPlatform : QiraatPlatform {
 
     // No askForNotifications: the iOS app posts no notifications (the lock screen and Control Center
     // controls need no permission), so it asks for none.
+
+    /** The App Store's own dialog, over the scene in front; iOS shows it at most three times a year. */
+    override fun askForRating() {
+        val scene = UIApplication.sharedApplication.connectedScenes
+            .filterIsInstance<UIWindowScene>()
+            .firstOrNull { it.activationState == UISceneActivationStateForegroundActive } ?: return
+        SKStoreReviewController.requestReviewInScene(scene)
+    }
 
     /** Gives every window [style], so the status bar suits the theme rather than the phone's setting. */
     fun applyInterfaceStyle(style: UIUserInterfaceStyle) {

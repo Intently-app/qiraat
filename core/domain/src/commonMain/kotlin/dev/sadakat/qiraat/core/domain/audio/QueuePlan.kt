@@ -67,11 +67,11 @@ object QueuePlan {
     }
 
     /**
-     * The queue for ayahs [from]..[to] of [surah]: [plan]'s entries for those ayahs only, without
-     * the basmala (a passage is heard on its own, not as the surah's opening).
+     * The queue for ayahs [from]..[to] of [surah]: [plan]'s entries for those ayahs only. The basmala is
+     * in it when [from] is 0; a passage heard on its own, not as the surah's opening, starts at 1 without.
      */
     fun passage(surah: Int, from: Int, to: Int, mode: RecitationMode, voice: BanglaVoice): List<QueueEntry> {
-        require(from in 1..to && to <= QuranMeta.ayahCount(surah)) { "Bad passage $surah:$from-$to" }
+        require(from in 0..to && to in 1..QuranMeta.ayahCount(surah)) { "Bad passage $surah:$from-$to" }
         return plan(surah, mode, voice).filter { it.id.ayah in from..to }
     }
 

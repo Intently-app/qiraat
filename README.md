@@ -26,7 +26,7 @@ Few features, each one made for listening:
 - **Onboarding** (new installs) — listening, reading, look and motion, then offline and the watch;
   every step can be skipped and changed later.
 - **Four tabs** — **Home**: the voice arches, a continue card (surah, ayah, progress through the surah,
-  one-tap play), the surahs heard lately and a glance at your progress. **Quran**: one search field
+  one-tap play), today's portion of your Khatm plan, the surahs heard lately and a glance at your progress. **Quran**: one search field
   for surah names, numbers and verse references: type `2:255` (in Western, Arabic-Indic or Bengali
   digits) to jump straight to the ayah. Browse by surah, by juz, or what is on the phone. Matching
   tolerates spelling variation (Ikhlas/Ikhlaas, Yasin/Yaseen, undiacriticed Arabic). **Reels**: see
@@ -40,6 +40,9 @@ Few features, each one made for listening:
   translation and reference) or **listened to as a whole surah**. Reels plays on the side: your
   place in a surah, the continue card and the mini player are left as they were. Calm on purpose:
   no counts, no likes, no music.
+- **Khatm plan** — hear the whole Quran, some juz or some surahs in as many days as you choose. Home shows
+  today's portion, sized by listening time, and plays it across surahs from where you left off. A missed
+  day is shared out over the days left: no streaks, no reminders.
 - **Reader** — Uthmani Arabic with Saheeh International (English) and Muhiuddin Khan (Bangla) text;
   tap an ayah to play from there. While the surah plays the reader turns to **lyrics mode**: the
   reciting ayah is lit on a line in the upper third and the others fade back, with a

@@ -3,6 +3,8 @@ package dev.sadakat.qiraat.core.data.settings
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
+import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
@@ -12,6 +14,7 @@ import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.UiStyle
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
+import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.reels.ReelQueue
 import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import dev.sadakat.qiraat.core.domain.repository.LastPosition
@@ -109,6 +112,26 @@ class DataStoreQuranSettingsTest {
         settings.updateReelsPrefs { it.copy(hintSeen = true) }
 
         assertEquals(ReelsPrefs(loop = true, hintSeen = true), settings.reelsPrefs.first())
+    }
+
+    @Test
+    fun `setKhatmPlan round trips a plan, and its end`() = runTest {
+        val plan = KhatmPlan(KhatmGoal.JuzRange(29, 30), days = 7, startDay = 20_000, startedAtMs = 5)
+
+        settings.setKhatmPlan(plan)
+        assertEquals(plan, settings.khatmPlan.first())
+
+        settings.setKhatmPlan(null)
+        assertNull(settings.khatmPlan.first())
+    }
+
+    @Test
+    fun `updateRatingMemory round trips, from nothing used or asked`() = runTest {
+        assertEquals(RatingMemory(), settings.ratingMemory.first())
+
+        settings.updateRatingMemory { it.used(nowMs = 5).asked(nowMs = 7) }
+
+        assertEquals(RatingMemory(daysUsed = 1, lastDayAtMs = 5, lastAskedAtMs = 7), settings.ratingMemory.first())
     }
 
     @Test
