@@ -187,7 +187,7 @@ fun WordByWordText(
     onLongPress: () -> Unit = {},
 ) {
     val ink = pointerInk()
-    val meaningInk = Celestial.colors.accent
+    val meaningInk = Celestial.colors.wordMeaning
     val words = remember(text) { ArabicWords.ranges(text).map { text.substring(it) } }
     val current = (pointer as? WordPointer.Reciting)?.word
     // Right to left like the Arabic itself: the first word starts the row at the right edge.

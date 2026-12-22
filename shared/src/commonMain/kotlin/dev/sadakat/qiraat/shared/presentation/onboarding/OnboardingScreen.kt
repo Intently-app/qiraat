@@ -512,7 +512,7 @@ private fun WordByWordSample(language: WordByWord) {
                     word = stringResource(sampleWords[i]),
                     meaning = stringResource(meanings[i]),
                     style = Celestial.quran.label.copy(color = colors.arabic),
-                    meaningInk = colors.accent,
+                    meaningInk = colors.wordMeaning,
                 )
             }
         }

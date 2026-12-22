@@ -37,8 +37,8 @@ THEMES = ("night", "dawn")
 SKY = ("top", "bottom", "nebula", "glow", "star")
 ARCHES = ("line", "ripple", "core", "glow", "spark")
 COLORS = (
-    "ink", "ink-muted", "ink-faint", "accent", "accent-bright", "accent-soft", "on-accent", "glass",
-    "glass-strong", "glass-edge", "glass-highlight", "chrome", "scrim", "arabic", "arabic-upcoming",
+    "ink", "ink-muted", "ink-faint", "accent", "accent-bright", "accent-soft", "word-meaning", "on-accent",
+    "glass", "glass-strong", "glass-edge", "glass-highlight", "chrome", "scrim", "arabic", "arabic-upcoming",
     "track", "card-shadow", "focus",
 )
 SPACING = ("xs", "sm", "md", "lg", "xl", "xxl", "gutter")
