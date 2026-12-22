@@ -13,6 +13,12 @@ import dev.sadakat.qiraat.core.domain.audio.QuranAudioUrls
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.core.domain.repository.stateOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -26,7 +32,8 @@ class MediaSurahDownloadsTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val cache = QuranCache.get(context)
-    private val downloads = MediaSurahDownloads(context, cache)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val downloads = MediaSurahDownloads(context, cache, scope)
 
     @Before
     fun setUp() {
@@ -41,10 +48,12 @@ class MediaSurahDownloadsTest {
     /**
      * Releases this test's process-wide [QuranCache] singleton: Robolectric hands every test a
      * fresh Application but keeps the singleton, and the surviving DownloadManager cannot
-     * unregister its RequirementsWatcher receiver from a later test's environment.
+     * unregister its RequirementsWatcher receiver from a later test's environment. The downloads' own
+     * read of the index ends first: on a closed database it would throw, in whichever test runs next.
      */
     @After
     fun tearDown() {
+        runBlocking { scope.coroutineContext.job.cancelAndJoin() }
         releaseProcessWideQuranCache()
     }
 
@@ -94,7 +103,7 @@ class MediaSurahDownloadsTest {
         val done = QuranAudioUrls.verse(Track.ARABIC, 1)
         seedCompleted(done.id, done.url)
         // Constructed after seeding so the initial index load counts the completed file.
-        val downloads = MediaSurahDownloads(context, cache)
+        val downloads = MediaSurahDownloads(context, cache, scope)
 
         downloads.download(1, listOf(Track.ARABIC))
 
