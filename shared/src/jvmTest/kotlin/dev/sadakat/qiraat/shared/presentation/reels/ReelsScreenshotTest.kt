@@ -70,6 +70,25 @@ class ReelsScreenshotTest {
     @Test
     fun playingDawn() = reels("dawn", state, night = false)
 
+    /** As bundled with the app. */
+    private val meanings = mapOf(
+        1 to listOf("Say", "He", "(is) Allah", "the One"),
+        2 to listOf("Allah", "the Eternal, the Absolute"),
+        3 to listOf("Not", "He begets", "and not", "He is begotten"),
+        4 to listOf("And not", "is", "for Him", "equivalent", "any [one]"),
+    )
+
+    @Test
+    fun wordByWord() = reels(
+        "word_by_word_night",
+        state.copy(
+            pages = listOf(ReelPage.Passage(passage, text.copy(meanings = meanings))),
+            wordByWord = true,
+            playback = null,
+        ),
+        pointer = WordPointer.Off,
+    )
+
     @Test
     fun beforePlaybackWithTheHint() =
         reels("first", state.copy(playback = null, saved = emptySet(), showHint = true), pointer = WordPointer.Off)

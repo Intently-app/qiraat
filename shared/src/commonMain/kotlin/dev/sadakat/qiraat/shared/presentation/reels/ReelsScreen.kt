@@ -62,7 +62,6 @@ import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.reels.ReelPassage
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.arches.ArchesMotion
-import dev.sadakat.qiraat.shared.designsystem.arches.VoiceArches
 import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialIcons
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
@@ -72,6 +71,8 @@ import dev.sadakat.qiraat.shared.designsystem.kit.GlyphButton
 import dev.sadakat.qiraat.shared.designsystem.kit.PrimaryButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
+import dev.sadakat.qiraat.shared.presentation.components.ArchesBehindText
+import dev.sadakat.qiraat.shared.presentation.components.ArchesStrength
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
 import dev.sadakat.qiraat.shared.presentation.components.rememberWordPulse
@@ -241,7 +242,7 @@ private fun PassagePage(
                 )
             },
     ) {
-        VoiceArches(
+        ArchesBehindText(
             motion = {
                 ArchesMotion(
                     time = clock.seconds(),
@@ -254,11 +255,8 @@ private fun PassagePage(
                     },
                 )
             },
-            colors = Celestial.colors.arches,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(420.dp)
-                .graphicsLayer { alpha = ARCHES_ALPHA },
+            strength = if (state.wordByWord) ArchesStrength.BEHIND_MEANINGS else ArchesStrength.BEHIND_INK,
+            modifier = Modifier.align(Alignment.Center).size(420.dp),
         )
         Column(
             Modifier
@@ -271,7 +269,7 @@ private fun PassagePage(
                 if (text == null) {
                     BasicText(
                         stringResource(Res.string.reels_loading),
-                        style = Celestial.type.body.copy(color = Celestial.colors.inkMuted),
+                        style = Celestial.type.body.copy(color = Celestial.colors.ink),
                         modifier = Modifier.align(Alignment.Center),
                     )
                 } else {
@@ -412,7 +410,7 @@ private fun AyahLines(
             Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
                 translation,
-                style = Celestial.type.body.copy(color = colors.inkMuted, textAlign = TextAlign.Center),
+                style = Celestial.type.body.copy(color = colors.ink, textAlign = TextAlign.Center),
             )
         }
     }
@@ -591,7 +589,6 @@ internal fun ReelPassage.ayahRange(): String = if (from == to) "$from" else "$fr
 
 private val RAIL_WIDTH = 72.dp
 private val PLAY_STATE_SIZE = 72.dp
-private const val ARCHES_ALPHA = 0.22f
 
 /** Past this much Arabic a passage reads in the smaller Quran style, so an ayah fits a small phone. */
 private const val LONG_PASSAGE_CHARS = 220

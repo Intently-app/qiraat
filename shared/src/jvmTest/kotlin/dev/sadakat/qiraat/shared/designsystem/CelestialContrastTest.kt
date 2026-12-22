@@ -2,13 +2,9 @@ package dev.sadakat.qiraat.shared.designsystem
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import dev.sadakat.qiraat.shared.designsystem.effects.SKY_SHADER
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.exp
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * WCAG 2 contrast of the text colours on what they are drawn on, at night and at dawn, over the top and
@@ -76,50 +72,7 @@ class CelestialContrastTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
-    /** The sky's gradient at [y] of its height, mixed as its shader does. */
-    private fun SkyColors.at(y: Float): Color {
-        val t = y * y * (3f - 2f * y)
-        fun mix(a: Float, b: Float) = a + (b - a) * t
-        return Color(mix(top.red, bottom.red), mix(top.green, bottom.green), mix(top.blue, bottom.blue))
-    }
-
-    /**
-     * The sky at every height and distance from the glow, under the nebula's thickest cloud: [SKY_SHADER]'s
-     * own steps, without the stars. No screen centres the glow lower than [LOWEST_GLOW], so below that it fades.
-     */
-    private fun SkyColors.lit(): Map<String, Color> = buildMap {
-        for (y in steps()) {
-            val below = max(0f, y - LOWEST_GLOW)
-            val brightest = exp(-below * below * 16f)
-            for (step in steps()) {
-                val warm = step * brightest
-                put("$y, glow $warm", layer(layer(at(y), nebula, 1f - warm), glow, warm))
-            }
-        }
-    }
-
-    private fun steps() = (0..STEPS).map { it / STEPS.toFloat() }
-
-    private fun SkyColors.layer(base: Color, light: Color, strength: Float): Color {
-        val k = light.alpha * strength
-        if (!additive) return light.copy(alpha = k).compositeOver(base)
-        return Color(
-            red = (base.red + light.red * k).coerceAtMost(1f),
-            green = (base.green + light.green * k).coerceAtMost(1f),
-            blue = (base.blue + light.blue * k).coerceAtMost(1f),
-        )
-    }
-
-    private fun contrast(a: Color, b: Color): Float {
-        val (x, y) = a.luminance() to b.luminance()
-        return (max(x, y) + 0.05f) / (min(x, y) + 0.05f)
-    }
-
     private companion object {
         const val READABLE = 4.5f
-
-        /** Reels, the lowest `glowCenter` any screen gives `CelestialSky`. */
-        const val LOWEST_GLOW = 0.55f
-        const val STEPS = 20
     }
 }

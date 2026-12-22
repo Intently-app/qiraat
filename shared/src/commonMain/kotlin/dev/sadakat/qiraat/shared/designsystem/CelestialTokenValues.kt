@@ -75,7 +75,7 @@ object CelestialPalette {
         accent = Color(0xFF7A500C),
         accentBright = Color(0xFFA87422),
         accentSoft = Color(0x297A500C),
-        wordMeaning = Color(0xFF7A500C),
+        wordMeaning = Color(0xFF6B4509),
         onAccent = Color(0xFFFFF8EC),
         glass = Color(0xFFFFFBF3),
         glassStrong = Color(0xFFFFFBF3),
