@@ -32,8 +32,8 @@ class ExoWordAudio(private val createPlayer: () -> ExoPlayer) : WordAudio {
         override fun onPlayerError(error: PlaybackException) = stop()
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            // A call, or another app's sound, took over.
-            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) stop()
+            // A call or another app's sound took over, or the headphones were unplugged: a word isn't resumed.
+            if (!playWhenReady) stop()
         }
     }
 

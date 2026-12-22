@@ -3,6 +3,7 @@ package dev.sadakat.qiraat.core.data.player
 import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.test.utils.TestExoPlayerBuilder
@@ -64,6 +65,19 @@ class ExoWordAudioTest {
         assertEquals(1_000L..1_800L, clip.startPositionMs..clip.endPositionMs)
         runMainLooperUntil { audio.saying.value == null }
         assertNull(player.playerError)
+    }
+
+    /** As ExoPlayer pauses itself when headphones are unplugged, or a call takes over. */
+    @Test
+    fun `a word paused halfway is over, and can be said again`() {
+        val file = silence(seconds = 4)
+        audio.say(word, file, 0L..3_000L)
+        player.pause()
+        runMainLooperUntil { audio.saying.value == null }
+
+        audio.say(word, file, 0L..500L)
+        assertEquals(word, audio.saying.value)
+        runMainLooperUntil { audio.saying.value == null && player.playbackState == Player.STATE_IDLE }
     }
 
     @Test
