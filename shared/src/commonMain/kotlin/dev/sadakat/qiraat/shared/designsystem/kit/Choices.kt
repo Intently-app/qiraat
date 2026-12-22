@@ -31,14 +31,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.sadakat.qiraat.shared.designsystem.Celestial
+import kotlin.math.roundToInt
 
 /** The one gold call to action on a screen. */
 @Composable
@@ -201,16 +206,32 @@ fun SizeSteps(descriptions: List<String>, selected: Int, onSelect: (Int) -> Unit
             ) {
                 BasicText(
                     "ع",
+                    Modifier.centredAin(),
                     style = Celestial.quran.label.copy(
                         color = if (chosen) colors.onAccent else colors.ink,
-                        fontSize = (14 + step * 4).sp,
-                        lineHeight = (20 + step * 6).sp,
+                        // In dp: the circle doesn't grow with the system's font size, so neither can the letter.
+                        fontSize = with(LocalDensity.current) { (14 + step * 4).dp.toSp() },
+                        lineHeight = TextUnit.Unspecified,
                     ),
                 )
             }
         }
     }
 }
+
+/**
+ * Centres the letter ع by its ink. In Amiri Quran a line is far taller than the letter, which reaches as
+ * far above the baseline as below it, so the baseline goes to the middle; and its tail runs past its width.
+ */
+private fun Modifier.centredAin() = layout { measurable, _ ->
+    val letter = measurable.measure(Constraints())
+    layout(letter.width, 0) {
+        letter.place((letter.width * AIN_SHIFT).roundToInt(), -letter[FirstBaseline])
+    }
+}
+
+/** From the middle of the letter's ink to the middle of its width, as a share of that width. */
+private const val AIN_SHIFT = -0.23f
 
 /** Where the user is in a sequence: a small star per page, the current one gold and wider. */
 @Composable

@@ -366,6 +366,7 @@ sky at dawn (pale gold over warm paper).
   it to draw any moment.
 - **The sky** (`effects/`). `CelestialSky` is one fragment shader (`SkyShader`): a gradient, a slow
   nebula, the arches' glow and three planes of star dust that move apart as the page scrolls.
+  The nebula thins out where the glow falls, so text stays readable there (`CelestialContrastTest`).
   `RuntimeShader` is expect/actual: AGSL on Android 13+, SkSL through Skia on iOS and desktop.
   Below Android 13 `drawSkyFallback` draws the gradient, glow and stars without the nebula.
 - **The voice arches** (`arches/`). `VoiceArches` draws the logo in light on a Canvas every frame

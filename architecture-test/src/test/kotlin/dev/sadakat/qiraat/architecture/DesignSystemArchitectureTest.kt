@@ -46,6 +46,19 @@ class DesignSystemArchitectureTest {
         report(violations, "Reference tokens used outside theme code:")
     }
 
+    /** `inkFaint` can't be read where the sky's glow and nebula fall, so each text in it is checked by hand. */
+    @Test
+    fun `faint text stays in the places known to be away from the glow`() {
+        val checked = listOf("ShareCard.kt", "PlayerSheets.kt", "OnboardingScreen.kt")
+        val faintText = Regex("""(?:color\s*=|\belse)\s*(?:\w+\.)*inkFaint\b(?!\.copy)""")
+        val violations = projectFiles()
+            .filter { "/shared/src/commonMain/" in it.path }
+            .filterNot { file -> checked.any { file.path.endsWith("/$it") } }
+            .filter { faintText.containsMatchIn(it.code) }
+            .map { "${it.path}: use inkMuted, or ink on the recited ayah" }
+        report(violations, "Text in inkFaint outside the checked places:")
+    }
+
     @Test
     fun `fonts live in the design system only`() {
         val fontDirs = listOf("app", "wear").map { File(projectRoot, "$it/src/main/res/font") }.filter { it.exists() }

@@ -20,3 +20,13 @@ dependencies {
     testImplementation(libs.konsist)
     testImplementation(libs.junit)
 }
+
+// The rules read every module's sources, so a change to any of them must run the tests again.
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        fileTree(rootDir) {
+            include("*/src/**/*.kt", "*/*/src/**/*.kt")
+            exclude("**/build/**")
+        },
+    ).withPropertyName("projectSources").withPathSensitivity(PathSensitivity.RELATIVE)
+}
