@@ -11,27 +11,8 @@ import androidx.wear.protolayout.material3.textDataCard
 import androidx.wear.protolayout.material3.textEdgeButton
 import androidx.wear.protolayout.modifiers.LayoutModifier
 import androidx.wear.protolayout.modifiers.contentDescription
+import androidx.wear.protolayout.modifiers.padding
 import androidx.wear.protolayout.types.layoutString
-import dev.sadakat.qiraat.core.domain.khatm.KhatmStatus
-
-/** The Khatm tile's words, resolved from resources by the service. */
-class KhatmTileLabels(
-    val name: String,
-    val noPlan: String,
-    val outOfTouch: String,
-    val portionHeard: String,
-    val goalHeard: String,
-    val open: String,
-    val play: String,
-    /** "Day 3 of 30". */
-    val day: (KhatmStatus) -> String,
-    /** "Al-Baqara 142–202". */
-    val portion: (KhatmStatus) -> String,
-    /** "1 h 14 min left". */
-    val left: (KhatmStatus) -> String,
-    /** "8% of your Khatm heard". */
-    val heard: (KhatmStatus) -> String,
-)
 
 /** Today's portion and one tap to play it; without one, a sentence that says why. */
 fun MaterialScope.khatmTileLayout(
@@ -56,11 +37,17 @@ fun MaterialScope.khatmTileLayout(
             textDataCard(
                 onClick = play,
                 title = { text(portion.layoutString, typography = Typography.TITLE_MEDIUM, maxLines = 2) },
-                content = { text(left.layoutString) },
-                secondaryText = { text(labels.heard(state.status).layoutString) },
+                content = { text(left.layoutString, typography = Typography.BODY_SMALL) },
+                // A small watch has room for the portion and the time only.
+                secondaryText = if (deviceConfiguration.screenHeightDp < ROOMY_DP) {
+                    null
+                } else {
+                    { text(labels.heard(state.status).layoutString) }
+                },
                 width = expand(),
                 height = expand(),
                 modifier = LayoutModifier.contentDescription("$portion, $left"),
+                contentPadding = padding(horizontal = CARD_PADDING_DP, vertical = CARD_PADDING_DP),
             )
         },
         bottomSlot = { textEdgeButton(onClick = play) { text(labels.play.layoutString) } },
@@ -69,6 +56,11 @@ fun MaterialScope.khatmTileLayout(
 
 private fun MaterialScope.sentence(labels: KhatmTileLabels, sentence: String, open: Clickable) = primaryLayout(
     titleSlot = { text(labels.name.layoutString) },
-    mainSlot = { text(sentence.layoutString, typography = Typography.BODY_MEDIUM, maxLines = 4) },
+    mainSlot = {
+        text(sentence.layoutString, typography = Typography.BODY_MEDIUM, color = colorScheme.onSurface, maxLines = 4)
+    },
     bottomSlot = { textEdgeButton(onClick = open) { text(labels.open.layoutString) } },
 )
+
+private const val ROOMY_DP = 210
+private const val CARD_PADDING_DP = 10f

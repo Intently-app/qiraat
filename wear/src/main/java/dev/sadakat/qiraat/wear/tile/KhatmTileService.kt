@@ -19,9 +19,9 @@ import dev.sadakat.qiraat.wear.presentation.WearIntents
 import dev.sadakat.qiraat.wear.sync.KhatmSource
 import java.time.Duration
 import java.time.ZonedDateTime
-import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.math.roundToInt
+import kotlin.time.toKotlinDuration
 
 /**
  * Today's portion of the phone's Khatm plan. Playing goes through the app, as for [QuranTileService]:
@@ -53,10 +53,10 @@ class KhatmTileService : Material3TileService(false, QuranTileColorScheme, null)
             ),
         )
         // The next day has a portion of its own.
-        val midnight = now.truncatedTo(ChronoUnit.DAYS).plusDays(1)
+        val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
         return tile(
             timeline = Timeline.fromLayoutElement(layout),
-            freshnessIntervalMillis = Duration.between(now, midnight).toMillis(),
+            freshness = Duration.between(now, midnight).toKotlinDuration(),
         )
     }
 
