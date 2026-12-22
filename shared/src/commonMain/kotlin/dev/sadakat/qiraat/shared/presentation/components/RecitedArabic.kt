@@ -1,7 +1,6 @@
 package dev.sadakat.qiraat.shared.presentation.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,21 +12,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,6 +41,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
@@ -62,8 +68,9 @@ private fun pointerInk(): PointerInk {
 /**
  * An ayah's Arabic with the word pointer: words already recited in full ink, the word being recited
  * on a gold pill, words still to come quieter. While the translation is read the whole Arabic steps
- * back. The pill is drawn behind the text and only colours change, so the text never reflows as the
- * pointer moves.
+ * back. The pill and the word on it are drawn over the text and only colours change, so the text never
+ * reflows as the pointer moves. A mark above the pill, as every pause sign is, keeps the text's own ink:
+ * a pill tall enough for it would cover the line above.
  *
  * With [keepCurrentLineInView], the line holding the current word is scrolled into view by the
  * nearest scrolling parent (long ayahs outgrow the screen).
@@ -81,7 +88,7 @@ fun RecitedArabicText(
     val ink = pointerInk()
     val words = remember(text) { ArabicWords.ranges(text) }
     val currentWord = (pointer as? WordPointer.Reciting)?.let { words.getOrNull(it.word) }
-    val annotated = remember(text, words, pointer, ink.current, ink.upcoming) { pointedText(text, words, pointer, ink) }
+    val annotated = remember(text, words, pointer, ink.upcoming) { pointedText(text, words, pointer, ink) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val requester = remember { BringIntoViewRequester() }
 
@@ -102,14 +109,20 @@ fun RecitedArabicText(
         onTextLayout = { layout = it },
         modifier = modifier
             .bringIntoViewRequester(requester)
-            .drawBehind {
-                val textLayout = layout ?: return@drawBehind
+            .drawWithContent {
+                drawContent()
+                val textLayout = layout ?: return@drawWithContent
                 // A layout of the previous text can outlive it by a frame.
-                val range = currentWord?.takeIf { it.last < textLayout.layoutInput.text.length } ?: return@drawBehind
+                val range = currentWord?.takeIf { it.last < textLayout.layoutInput.text.length }
+                    ?: return@drawWithContent
                 val radius = CornerRadius(PILL_RADIUS_EM * style.fontSize.toPx())
-                for (rect in wordPills(textLayout, range, style.fontSize.toPx())) {
-                    drawRoundRect(color = ink.pill, topLeft = rect.topLeft, size = rect.size, cornerRadius = radius)
+                val pills = Path().apply {
+                    for (rect in wordPills(textLayout, range, style.fontSize.toPx())) {
+                        addRoundRect(RoundRect(rect, radius))
+                    }
                 }
+                drawPath(pills, ink.pill)
+                clipPath(pills) { drawText(textLayout, color = ink.current) }
             },
     )
 }
@@ -142,7 +155,7 @@ private const val PILL_PADDING_EM = 0.18f
 
 /**
  * How far the pill reaches above and below the baseline, in ems: Amiri Quran's letters sit low in
- * the tall line, with marks stacked above them and a kasra below.
+ * the tall line, with marks stacked above them and a kasra below. Pause signs start higher, at 1.3.
  */
 private const val PILL_ASCENT_EM = 1.15f
 private const val PILL_DESCENT_EM = 0.6f
@@ -156,17 +169,8 @@ private fun pointedText(text: String, words: List<IntRange>, pointer: WordPointe
 
         is WordPointer.Reciting -> buildAnnotatedString {
             append(text)
-            words.forEachIndexed { index, range ->
-                val color = when {
-                    index < pointer.word -> return@forEachIndexed
-
-                    // recited: the text's own ink
-                    index == pointer.word -> ink.current
-
-                    else -> ink.upcoming
-                }
-                addStyle(SpanStyle(color = color), range.first, range.last + 1)
-            }
+            // Recited words and the current one: the text's own ink, which the pill is drawn over.
+            words.drop(pointer.word + 1).forEach { addStyle(SpanStyle(color = ink.upcoming), it.first, it.last + 1) }
         }
     }
 
@@ -193,6 +197,7 @@ fun WordByWordText(
     val words = remember(text) { ArabicWords.ranges(text).map { text.substring(it) } }
     val current = (pointer as? WordPointer.Reciting)?.word
     // Right to left like the Arabic itself: the first word starts the row at the right edge.
+    val emToDp = with(LocalDensity.current) { style.fontSize.toDp() }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         FlowRow(
             modifier = modifier,
@@ -200,15 +205,27 @@ fun WordByWordText(
                 Celestial.spacing.xs,
                 if (centred) Alignment.CenterHorizontally else Alignment.Start,
             ),
-            verticalArrangement = Arrangement.spacedBy(Celestial.spacing.sm),
+            // Room for a pill that reaches up over a pause sign, however large the Arabic.
+            verticalArrangement = Arrangement.spacedBy(maxOf(Celestial.spacing.sm, emToDp * PAUSE_SIGN_ROOM_EM)),
         ) {
             words.forEachIndexed { index, word ->
                 val isCurrent = index == current
                 val dimmed = pointer == WordPointer.Translating || (current != null && index > current)
+                var baseline by remember { mutableFloatStateOf(0f) }
                 Column(
                     Modifier
-                        .background(if (isCurrent) ink.pill else ink.pill.copy(alpha = 0f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = Celestial.spacing.xs, vertical = 2.dp)
+                        .drawBehind {
+                            if (!isCurrent) return@drawBehind
+                            val high = if (ArabicWords.hasPauseSign(word)) PAUSE_SIGN_EM * style.fontSize.toPx() else 0f
+                            val above = (high - baseline - WORD_PADDING.toPx()).coerceAtLeast(0f)
+                            drawRoundRect(
+                                color = ink.pill,
+                                topLeft = Offset(0f, -above),
+                                size = Size(size.width, size.height + above),
+                                cornerRadius = CornerRadius(WORD_PILL_RADIUS.toPx()),
+                            )
+                        }
+                        .padding(horizontal = Celestial.spacing.xs, vertical = WORD_PADDING)
                         .then(
                             if (onWordClick == null) {
                                 Modifier
@@ -234,6 +251,7 @@ fun WordByWordText(
                             dimmed -> meaningInk.copy(alpha = ink.upcoming.alpha)
                             else -> meaningInk
                         },
+                        onWordLayout = { baseline = it.firstBaseline },
                     )
                 }
             }
@@ -247,8 +265,19 @@ fun WordByWordText(
  * side ("a punishment (of)"). The room between them is for the marks that hang below the letters.
  */
 @Composable
-internal fun ColumnScope.WordOverMeaning(word: String, meaning: String?, style: TextStyle, meaningInk: Color) {
-    BasicText(word, Modifier.align(Alignment.CenterHorizontally), style = style.copy(textAlign = TextAlign.Center))
+internal fun ColumnScope.WordOverMeaning(
+    word: String,
+    meaning: String?,
+    style: TextStyle,
+    meaningInk: Color,
+    onWordLayout: (TextLayoutResult) -> Unit = {},
+) {
+    BasicText(
+        word,
+        Modifier.align(Alignment.CenterHorizontally),
+        style = style.copy(textAlign = TextAlign.Center),
+        onTextLayout = onWordLayout,
+    )
     if (meaning == null) return
     Spacer(Modifier.height(with(LocalDensity.current) { (style.fontSize * LOW_MARKS_EM).toDp() }))
     BasicText(
@@ -267,3 +296,11 @@ internal fun ColumnScope.WordOverMeaning(word: String, meaning: String?, style: 
  * letters: in Amiri Quran a small meem under a tanwin (as in Al-Baqara 2:29's last word) hangs lowest.
  */
 private const val LOW_MARKS_EM = 0.45f
+
+/** How far above the baseline Amiri Quran's pause signs reach, in ems (1.815), and a little gold over them. */
+private const val PAUSE_SIGN_EM = 1.9f
+
+/** The most a pause sign's pill can reach above its word's own room, in ems. */
+private const val PAUSE_SIGN_ROOM_EM = 0.33f
+private val WORD_PADDING = 2.dp
+private val WORD_PILL_RADIUS = 12.dp
