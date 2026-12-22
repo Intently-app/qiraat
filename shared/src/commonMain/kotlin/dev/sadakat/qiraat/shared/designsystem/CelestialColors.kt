@@ -43,6 +43,8 @@ data class CelestialColors(
     /** The lit end of gold gradients (the play button, progress). */
     val accentBright: Color,
     val accentSoft: Color,
+    /** A word's meaning under its Arabic: gold that reads on [focus] under the arches' light. */
+    val wordMeaning: Color,
     val onAccent: Color,
     val glass: Color,
     val glassStrong: Color,

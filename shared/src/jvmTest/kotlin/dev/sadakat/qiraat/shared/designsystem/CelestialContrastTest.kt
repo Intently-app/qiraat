@@ -13,9 +13,9 @@ import kotlin.math.min
 /**
  * WCAG 2 contrast of the text colours on what they are drawn on, at night and at dawn, over the top and
  * the bottom of the sky, and under its lights, the arches' glow and the drifting nebula: 4.5:1. Not here:
- * Arabic words still to come, quiet on purpose, the light end of dawn's gold (issue 29), stars, and gold
- * on the recited ayah under the glow. `inkFaint` can't be read under the lights;
- * `DesignSystemArchitectureTest` lists where text may use it.
+ * Arabic words still to come, quiet on purpose, the light end of dawn's gold (issue 29), and stars.
+ * Under the glow only `ink` and `wordMeaning` may be on the recited ayah. `inkFaint` can't be read
+ * under the lights; `DesignSystemArchitectureTest` lists where text may use it.
  */
 class CelestialContrastTest {
 
@@ -34,7 +34,10 @@ class CelestialContrastTest {
             mapOf("ink" to c.ink, "inkMuted" to c.inkMuted, "accent" to c.accent) to
                 mapOf("sky" to Color.Transparent, "glass" to c.glass, "chrome" to c.chrome)
         }
-        assertReadable(lit = true) { c -> mapOf("ink" to c.ink) to mapOf("focus" to c.focus) }
+        assertReadable(lit = true) { c ->
+            mapOf("ink" to c.ink, "wordMeaning" to c.wordMeaning) to
+                mapOf("focus" to c.focus)
+        }
     }
 
     /** [lit] repeats the shader's steps, so it can only be trusted while the shader still takes this one. */
