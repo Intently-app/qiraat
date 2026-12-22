@@ -3,6 +3,7 @@ package dev.sadakat.qiraat.shared.presentation.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -18,6 +19,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
+import dev.sadakat.qiraat.core.domain.model.ArabicWords
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.CelestialTheme
@@ -47,6 +49,55 @@ class PauseSignTest {
 
         assertTrue("$word: its sign is drawn", above.any { it.isLight() })
         assertTrue("$word: nothing dark is off the pill", above.none { it.isDark() })
+    }
+
+    /** An-Nisa 4:101 at a phone's width: the kasra of the word above reaches into this word's pill. */
+    @Test
+    fun `no mark of the line above takes the recited word's ink`() {
+        val ayah =
+            "وَإِذَا ضَرَبْتُمْ فِى ٱلْأَرْضِ فَلَيْسَ عَلَيْكُمْ " +
+                "جُنَاحٌ أَن تَقْصُرُوا۟ مِنَ ٱلصَّلَوٰةِ إِنْ " +
+                "خِفْتُمْ أَن يَفْتِنَكُمُ ٱلَّذِينَ كَفَرُوٓا۟ ۚ " +
+                "إِنَّ ٱلْكَٰفِرِينَ كَانُوا۟ لَكُمْ عَدُوًّۭا مُّبِينًۭا"
+        val range = ArabicWords.ranges(ayah)[WORD_UNDER_A_KASRA]
+        val alone = drawn {
+            RecitedArabicText(ayah.substring(range), WordPointer.Reciting(0), recitedInTheReader())
+        }
+        val inTheAyah = drawn {
+            RecitedArabicText(
+                ayah,
+                WordPointer.Reciting(WORD_UNDER_A_KASRA),
+                recitedInTheReader(),
+                Modifier.width(READER_WIDTH),
+            )
+        }
+        val (expected, dark) = listOf(alone, inTheAyah).map { it.rows().flatten().count { ink -> ink.isDark() } }
+
+        assertTrue("the word is drawn", expected > 0)
+        assertEquals("dark pixels", expected.toFloat(), dark.toFloat(), expected * 0.02f)
+    }
+
+    @Composable
+    private fun recitedInTheReader() = Celestial.quran.title.copy(fontSize = Celestial.quran.body.fontSize)
+
+    @Test
+    fun `a pause sign's pill stays clear of the row above, at every size`() {
+        for (size in ArabicTextSize.entries) {
+            val pixels = drawn(size.scale) {
+                val text = "${words[0]} ${words[1]}"
+                // Too narrow for two words in a row.
+                WordByWordText(
+                    text,
+                    listOf("going", "going"),
+                    WordPointer.Reciting(1),
+                    Celestial.quran.title,
+                    Modifier.width(80.dp * size.scale),
+                )
+            }
+            val gap = pixels.rows()[pixels.pillTop() - 2]
+
+            assertTrue("at ${size.scale}: the pill touches the row above", gap.all { it == SKY })
+        }
     }
 
     @Test
@@ -105,5 +156,9 @@ class PauseSignTest {
         /** Blue, which none of the inks has much of alone. */
         val SKY = Color(0f, 0f, 1f)
         const val PILL_WIDTH = 20
+        const val WORD_UNDER_A_KASRA = 7
+
+        /** A 412 dp phone, less the page's margins and the ayah's own. */
+        val READER_WIDTH = 364.dp
     }
 }

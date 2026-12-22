@@ -24,12 +24,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
@@ -68,8 +70,8 @@ private fun pointerInk(): PointerInk {
 /**
  * An ayah's Arabic with the word pointer: words already recited in full ink, the word being recited
  * on a gold pill, words still to come quieter. While the translation is read the whole Arabic steps
- * back. The pill and the word on it are drawn over the text and only colours change, so the text never
- * reflows as the pointer moves. A mark above the pill, as every pause sign is, keeps the text's own ink:
+ * back. The current word is left out of the text and drawn on its pill behind it; only colours change, so
+ * the text never reflows as the pointer moves. A mark above the pill, as every pause sign is, keeps the text's own ink:
  * a pill tall enough for it would cover the line above.
  *
  * With [keepCurrentLineInView], the line holding the current word is scrolled into view by the
@@ -91,6 +93,7 @@ fun RecitedArabicText(
     val annotated = remember(text, words, pointer, ink.upcoming) { pointedText(text, words, pointer, ink) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val requester = remember { BringIntoViewRequester() }
+    val measurer = rememberTextMeasurer(cacheSize = 1)
 
     if (keepCurrentLineInView) {
         LaunchedEffect(pointer, layout, words) {
@@ -109,20 +112,28 @@ fun RecitedArabicText(
         onTextLayout = { layout = it },
         modifier = modifier
             .bringIntoViewRequester(requester)
-            .drawWithContent {
-                drawContent()
-                val textLayout = layout ?: return@drawWithContent
+            .drawWithCache {
+                val textLayout = layout
                 // A layout of the previous text can outlive it by a frame.
-                val range = currentWord?.takeIf { it.last < textLayout.layoutInput.text.length }
-                    ?: return@drawWithContent
+                val range = currentWord?.takeIf { textLayout != null && it.last < textLayout.layoutInput.text.length }
+                if (textLayout == null || range == null) return@drawWithCache onDrawBehind {}
                 val radius = CornerRadius(PILL_RADIUS_EM * style.fontSize.toPx())
                 val pills = Path().apply {
                     for (rect in wordPills(textLayout, range, style.fontSize.toPx())) {
                         addRoundRect(RoundRect(rect, radius))
                     }
                 }
-                drawPath(pills, ink.pill)
-                clipPath(pills) { drawText(textLayout, color = ink.current) }
+                // The word alone, exactly where the text leaves it out: no neighbour's mark may take its ink.
+                val word = measurer.measure(
+                    text = onlyWord(textLayout.layoutInput.text.text, range),
+                    style = textLayout.layoutInput.style,
+                    constraints = textLayout.layoutInput.constraints,
+                )
+                onDrawBehind {
+                    drawPath(pills, ink.pill)
+                    clipPath(pills) { drawText(word, color = ink.current) }
+                    clipPath(pills, ClipOp.Difference) { drawText(word, color = ink.recited) }
+                }
             },
     )
 }
@@ -169,10 +180,27 @@ private fun pointedText(text: String, words: List<IntRange>, pointer: WordPointe
 
         is WordPointer.Reciting -> buildAnnotatedString {
             append(text)
-            // Recited words and the current one: the text's own ink, which the pill is drawn over.
-            words.drop(pointer.word + 1).forEach { addStyle(SpanStyle(color = ink.upcoming), it.first, it.last + 1) }
+            words.forEachIndexed { index, range ->
+                val color = when {
+                    // recited: the text's own ink
+                    index < pointer.word -> return@forEachIndexed
+
+                    // the current one: drawn with its pill
+                    index == pointer.word -> Color.Transparent
+
+                    else -> ink.upcoming
+                }
+                addStyle(SpanStyle(color = color), range.first, range.last + 1)
+            }
         }
     }
+
+/** [text] with all but the word at [range] left out, for the same layout. */
+private fun onlyWord(text: String, range: IntRange): AnnotatedString = buildAnnotatedString {
+    append(text)
+    addStyle(SpanStyle(color = Color.Transparent), 0, range.first)
+    addStyle(SpanStyle(color = Color.Transparent), range.last + 1, text.length)
+}
 
 /**
  * An ayah's Arabic word by word, each word over its meaning, flowing right to left, lit by the
