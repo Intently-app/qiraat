@@ -37,7 +37,7 @@ class WordOverMeaningTest {
     fun `a meaning's brackets keep their place`() {
         for (meaning in listOf("(of) a punishment", "প্রত্যাবর্তন (হবে)", "\"এটা")) {
             val expected = drawn(meaning) {
-                val style = Celestial.type.caption.copy(color = Celestial.colors.accent)
+                val style = Celestial.type.caption.copy(color = Celestial.colors.wordMeaning)
                 BasicText(meaning, style = style.copy(textAlign = TextAlign.Center, textDirection = TextDirection.Ltr))
             }
             val inTheRow = drawn(meaning) { Words("لَا", meaning) { Celestial.quran.label } }
