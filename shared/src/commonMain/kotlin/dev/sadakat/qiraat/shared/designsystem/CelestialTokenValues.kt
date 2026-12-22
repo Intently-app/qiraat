@@ -73,7 +73,7 @@ object CelestialPalette {
         inkMuted = Color(0xFF4A4236),
         inkFaint = Color(0xFF655C4D),
         accent = Color(0xFF7A500C),
-        accentBright = Color(0xFFA87422),
+        accentBright = Color(0xFF98671B),
         accentSoft = Color(0x297A500C),
         wordMeaning = Color(0xFF6B4509),
         onAccent = Color(0xFFFFF8EC),

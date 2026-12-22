@@ -50,7 +50,7 @@ class CelestialContrastTest {
 
     @Test
     fun `text on gold is readable`() = assertReadable { c ->
-        mapOf("onAccent" to c.onAccent) to mapOf("accent" to c.accent)
+        mapOf("onAccent" to c.onAccent) to mapOf("accent" to c.accent, "accentBright" to c.accentBright)
     }
 
     private fun assertReadable(
