@@ -22,6 +22,7 @@ import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,6 +47,9 @@ class ExoQuranPlayerRepeatAndSleepTest {
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var player: ExoQuranPlayer
 
+    /** The player's work, ended with the test so nothing of it reaches the next one. */
+    private val scope = CoroutineScope(Dispatchers.Main)
+
     @Before
     fun setUp() {
         exoPlayer = TestExoPlayerBuilder(context)
@@ -58,13 +62,14 @@ class ExoQuranPlayerRepeatAndSleepTest {
             settings = settings,
             timings = FakeAudioTimings(),
             history = FakeListeningHistory(),
-            scope = CoroutineScope(Dispatchers.Main),
+            scope = scope,
             clock = { now },
         )
     }
 
     @After
     fun tearDown() {
+        scope.cancel()
         exoPlayer.release()
     }
 
