@@ -36,6 +36,7 @@ import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -62,14 +63,18 @@ class ExoQuranPlayerTest {
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var player: ExoQuranPlayer
 
+    /** The player's work, ended with the test so nothing of it reaches the next one. */
+    private val scope = CoroutineScope(Dispatchers.Main)
+
     @Before
     fun setUp() {
         exoPlayer = newPlayer(SeekableFakeMediaSourceFactory())
-        player = ExoQuranPlayer(context, exoPlayer, text, settings, timings, history, CoroutineScope(Dispatchers.Main))
+        player = ExoQuranPlayer(context, exoPlayer, text, settings, timings, history, scope)
     }
 
     @After
     fun tearDown() {
+        scope.cancel()
         players.forEach(ExoPlayer::release)
     }
 
@@ -418,7 +423,7 @@ class ExoQuranPlayerTest {
     fun `a playback error is reported until the next play clears it`() {
         val failing = newPlayer(FailingOnceMediaSourceFactory())
         val failingPlayer =
-            ExoQuranPlayer(context, failing, text, settings, timings, history, CoroutineScope(Dispatchers.Main))
+            ExoQuranPlayer(context, failing, text, settings, timings, history, scope)
 
         failingPlayer.play(2, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY)
 
@@ -435,7 +440,7 @@ class ExoQuranPlayerTest {
     fun `retry re-arms the failed queue where it stopped`() {
         val failing = newPlayer(FailingOnceMediaSourceFactory())
         val failingPlayer =
-            ExoQuranPlayer(context, failing, text, settings, timings, history, CoroutineScope(Dispatchers.Main))
+            ExoQuranPlayer(context, failing, text, settings, timings, history, scope)
         failingPlayer.play(2, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY)
         runUntil(failing) { failingPlayer.error.value != null }
         val stoppedAt = failing.currentMediaItemIndex
@@ -459,7 +464,7 @@ class ExoQuranPlayerTest {
     fun `retrying with play-pause after an error clears it so a repeat failure is reported again`() {
         val failing = newPlayer(FailingOnceMediaSourceFactory())
         val failingPlayer =
-            ExoQuranPlayer(context, failing, text, settings, timings, history, CoroutineScope(Dispatchers.Main))
+            ExoQuranPlayer(context, failing, text, settings, timings, history, scope)
         failingPlayer.play(2, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY)
         runUntil(failing) { failingPlayer.error.value != null }
 

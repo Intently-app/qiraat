@@ -26,6 +26,7 @@ import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -45,6 +46,9 @@ class ExoQuranPlayerListeningTest {
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var player: ExoQuranPlayer
 
+    /** The player's work, ended with the test so nothing of it reaches the next one. */
+    private val scope = CoroutineScope(Dispatchers.Main)
+
     @Before
     fun setUp() {
         exoPlayer = TestExoPlayerBuilder(context).setMediaSourceFactory(TwoSecondSources()).build()
@@ -55,7 +59,7 @@ class ExoQuranPlayerListeningTest {
             settings = FakeQuranSettings(),
             timings = timings,
             history = history,
-            scope = CoroutineScope(Dispatchers.Main),
+            scope = scope,
             clock = { now },
             wallClock = { WALL_CLOCK_MS },
         )
@@ -63,6 +67,7 @@ class ExoQuranPlayerListeningTest {
 
     @After
     fun tearDown() {
+        scope.cancel()
         exoPlayer.release()
     }
 
