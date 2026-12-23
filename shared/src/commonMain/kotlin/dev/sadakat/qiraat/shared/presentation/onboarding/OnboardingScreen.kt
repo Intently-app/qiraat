@@ -175,11 +175,11 @@ fun OnboardingRoute(
     }
 }
 
-/** Dark sky for night, or the phone's dark mode on Auto; dawn for the rest (sepia included). */
+/** Dark sky for night, or the phone's dark mode on Auto; dawn for the rest. */
 fun ThemeMode.isNight(systemDark: Boolean): Boolean = when (this) {
     ThemeMode.SYSTEM -> systemDark
     ThemeMode.DARK -> true
-    ThemeMode.LIGHT, ThemeMode.SEPIA -> false
+    ThemeMode.LIGHT -> false
 }
 
 internal const val ONBOARDING_PAGES = 5
@@ -529,7 +529,7 @@ private fun ColumnScope.LookPage(choices: OnboardingChoices, actions: Onboarding
     )
     PillTabs(
         options = themes.keys.toList(),
-        selected = if (choices.themeMode == ThemeMode.SEPIA) ThemeMode.LIGHT else choices.themeMode,
+        selected = choices.themeMode,
         onSelect = actions.onThemeModeChange,
         label = { stringResource(themes.getValue(it)) },
         modifier = Modifier.fillMaxWidth(),

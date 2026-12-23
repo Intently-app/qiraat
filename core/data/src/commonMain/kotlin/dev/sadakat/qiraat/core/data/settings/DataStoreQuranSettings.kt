@@ -187,7 +187,7 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
             showTranslation = this[SHOW_TRANSLATION] ?: defaults.showTranslation,
             followAlong = this[FOLLOW_ALONG] ?: defaults.followAlong,
             wordByWord = this[WORD_BY_WORD]?.let { enumOrNull<WordByWord>(it) } ?: defaults.wordByWord,
-            themeMode = this[THEME_MODE]?.let { enumOrNull<ThemeMode>(it) } ?: defaults.themeMode,
+            themeMode = this[THEME_MODE]?.let(::themeMode) ?: defaults.themeMode,
             dynamicColor = this[DYNAMIC_COLOR] ?: defaults.dynamicColor,
             uiStyle = this[UI_STYLE]?.let { enumOrNull<UiStyle>(it) } ?: defaults.uiStyle,
             reduceMotion = this[REDUCE_MOTION] ?: defaults.reduceMotion,
@@ -226,6 +226,9 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
 
 /** The stored enum name, or null when no [RecitationMode] has that name (an older app wrote it). */
 private fun String.toMode(): RecitationMode? = enumOrNull<RecitationMode>(this)
+
+/** The [ThemeMode] saved as [name]. Until 1.1 there was a SEPIA too, never offered, that looked as LIGHT does. */
+internal fun themeMode(name: String): ThemeMode? = if (name == "SEPIA") ThemeMode.LIGHT else enumOrNull<ThemeMode>(name)
 
 /** The [E] named [name], or null for a name this version doesn't know. */
 private inline fun <reified E : Enum<E>> enumOrNull(name: String): E? = enumValues<E>().firstOrNull { it.name == name }
