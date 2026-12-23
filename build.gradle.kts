@@ -44,6 +44,29 @@ val uploadSigning: Map<String, String>? = run {
 }
 extra["uploadSigning"] = uploadSigning
 
+/**
+ * The Android runtime of the Robolectric tests. Left alone, Robolectric downloads it while they run, and a
+ * network blip fails every one of them; Gradle resolves and caches it instead, before they start.
+ */
+val robolectricAndroid: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+dependencies {
+    robolectricAndroid(libs.robolectric.android)
+}
+
+/** Tells Robolectric to look for its runtime where Gradle put it, and nowhere else. */
+class RobolectricOffline(@get:Classpath val runtime: FileCollection) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> = listOf(
+        "-Drobolectric.offline=true",
+        "-Drobolectric.dependency.dir=${runtime.singleFile.parent}",
+    )
+}
+
+/** The modules whose tests run on Robolectric. */
+val robolectricModules = setOf(":app", ":wear", ":core:data", ":core:designsystem")
+
 subprojects {
     apply(plugin = "com.diffplug.spotless")
     apply(plugin = "io.gitlab.arturbosch.detekt")
@@ -101,6 +124,9 @@ subprojects {
     // through jdk.internal.access, which java.base doesn't export to the classpath by default.
     tasks.withType<Test>().configureEach {
         jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")
+        if (project.path in robolectricModules) {
+            jvmArgumentProviders.add(RobolectricOffline(robolectricAndroid))
+        }
     }
 
     // One coverage setup for every module that measures coverage: the same exclusions everywhere
