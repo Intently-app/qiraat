@@ -26,6 +26,9 @@ wearTiles = "1.6.2"
 wearProtolayout = "1.4.2"
 turbine = "1.2.1"
 robolectric = "4.18.1"
+# The Android the Robolectric tests run on (sdk 36), as this Robolectric names it: when that moves, a test
+# fails naming the version it wants.
+robolectricAndroid = "16-robolectric-13921718-2-i7"
 glance = "1.2.0"
 androidxTestCore = "1.7.0"
 
@@ -133,6 +136,7 @@ glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", versi
 # Testing
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+robolectric-android = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricAndroid" }
 androidx-test-core-ktx = { group = "androidx.test", name = "core-ktx", version.ref = "androidxTestCore" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 media3-test-utils = { group = "androidx.media3", name = "media3-test-utils", version.ref = "media3" }

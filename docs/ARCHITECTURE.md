@@ -498,7 +498,8 @@ rising/falling edges so the request isn't churned); it releases the network when
   with `:shared:verifyRoborazziJvm`. `ArchesFramesRecorderTest` writes the sky and arches' frames for
   reviewing the motion as a video (only with `ARCHES_FRAMES` set).
 - **Robolectric** for everything touching Android (sdk 36, pinned per module in
-  `src/test/resources/robolectric.properties`): `:app`'s activity, services and watch sync, the
+  `src/test/resources/robolectric.properties`; its Android runtime is a Gradle dependency, so the tests
+  need no network): `:app`'s activity, services and watch sync, the
   adapters, and the watch's screens (Compose UI tests).
 - **Android screenshot tests** — Roborazzi on Robolectric for the watch (every screen at both round
   sizes) and `:core:designsystem`'s specimens. Goldens live in `<module>/src/test/screenshots/` and
