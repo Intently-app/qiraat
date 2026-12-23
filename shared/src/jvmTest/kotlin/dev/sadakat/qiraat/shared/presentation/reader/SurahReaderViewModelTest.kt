@@ -112,6 +112,35 @@ class SurahReaderViewModelTest {
     }
 
     @Test
+    fun `it goes along as the recitation plays on from this surah, however far, until another is chosen`() = runTest {
+        player.play(2, 286, RecitationMode.ARABIC_ONLY)
+        viewModel().uiState.test {
+            assertNull(awaitWhere { it.surah != null && it.playingAyah == 286 }.recitingOn)
+            player.playOn()
+            assertEquals(3, awaitWhere { it.recitingOn != null }.recitingOn?.number)
+            player.playOn()
+            assertEquals(4, awaitWhere { it.recitingOn?.number != 3 }.recitingOn?.number)
+            player.play(18, 1, RecitationMode.ARABIC_ONLY)
+            assertNull(awaitWhere { it.recitingOn?.number != 4 }.recitingOn)
+            // From there on it is another recitation's way.
+            player.playOn()
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `it stays when a surah that isn't this one plays on`() = runTest {
+        player.play(18, 110, RecitationMode.ARABIC_ONLY)
+        viewModel().uiState.test {
+            awaitWhere { it.surah != null }
+            player.playOn()
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `highlights the playing ayah only while this surah plays`() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.test {

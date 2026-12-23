@@ -10,6 +10,8 @@
     <string name="retry_download">Retry download</string>
     <string name="send_to_watch">Send to watch</string>
     <string name="jump_to_reciting_ayah">Jump to reciting ayah</string>
+    <!-- The recitation went on to the next surah while this one was scrolled elsewhere. %1$s: that surah's name. -->
+    <string name="reciting_next_surah">Now reciting %1$s</string>
     <string name="reciting_ayah_state">Reciting</string>
     <string name="mode_arabic">Arabic</string>
     <string name="mode_english">+ English</string>

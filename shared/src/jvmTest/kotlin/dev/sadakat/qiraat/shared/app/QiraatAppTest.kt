@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import dev.sadakat.qiraat.core.domain.audio.WordTimings
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
@@ -270,6 +271,61 @@ class QiraatAppTest {
         assertEquals(5, graph.player.playPassageCalls.first().times)
         assertEquals(1, graph.settings.hifzPlan.value!!.records.size)
         assertTrue(graph.player.restoreCalls >= 1)
+    }
+
+    @Test
+    fun `the reader turns to the next surah with the recitation, and back still returns to the tabs`() {
+        val graph = TestGraph()
+        app(graph) {
+            openSurahOne()
+            tap(onNodeWithTag("ayah_1"))
+            graph.player.playOn()
+            settle()
+            settle()
+            onNodeWithText("Al-Fatiha").assertDoesNotExist()
+            onNodeWithTag("turn_to_reciting").assertDoesNotExist()
+            tap(onNodeWithContentDescription("Back"))
+            settle()
+            onNodeWithTag("reader").assertDoesNotExist()
+            onNodeWithTag("tab_bar").assertExists()
+        }
+    }
+
+    @Test
+    fun `scrolled away, the reader stays and offers the surah being recited`() {
+        val graph = TestGraph()
+        app(graph) {
+            openSurahOne()
+            tap(onNodeWithTag("ayah_1"))
+            onNodeWithTag("ayah_list").performTouchInput { swipeUp() }
+            settle()
+            graph.player.playOn()
+            settle()
+            onNodeWithTag("ayah_list").assertExists()
+            onNodeWithText("Now reciting Al-Baqara").assertExists()
+            tap(onNodeWithTag("turn_to_reciting"))
+            settle()
+            onNodeWithTag("turn_to_reciting").assertDoesNotExist()
+            onNodeWithTag("reader").assertExists()
+        }
+    }
+
+    @Test
+    fun `scrolled away, the reader still stays after a visit to the full player`() {
+        val graph = TestGraph()
+        app(graph) {
+            openSurahOne()
+            tap(onNodeWithTag("ayah_1"))
+            onNodeWithTag("ayah_list").performTouchInput { swipeUp() }
+            settle()
+            graph.player.playOn()
+            settle()
+            tap(onNodeWithTag("mini_player"))
+            settle()
+            tap(onNodeWithContentDescription("Close player"))
+            settle()
+            onNodeWithText("Now reciting Al-Baqara").assertExists()
+        }
     }
 
     @Test

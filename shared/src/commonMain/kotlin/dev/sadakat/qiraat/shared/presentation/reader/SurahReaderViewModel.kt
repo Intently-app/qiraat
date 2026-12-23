@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -87,6 +88,8 @@ data class SurahReaderUiState(
     val sayableAyahs: Set<Int> = emptySet(),
     /** The tapped word being said, if any. */
     val saying: QuranWord? = null,
+    /** The surah the recitation has gone on to from this one; null while it hasn't, or once another is chosen. */
+    val recitingOn: Surah? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: drop the meanings of a language switched away from.
@@ -149,6 +152,26 @@ class SurahReaderViewModel(
             player.nowPlaying.map { it?.isPlaying == true }.distinctUntilChanged().collect { if (it) wordAudio.stop() }
         }
     }
+
+    /** Where the recitation is once it has played on from this surah, on its own, to a later one. */
+    private val recitingOn = player.nowPlaying
+        .map { it?.surah to (it?.playedOn == true) }
+        .distinctUntilChanged()
+        .scan(RecitedOn()) { was, (surah, playedOn) ->
+            when {
+                surah == surahNumber -> RecitedOn(here = true)
+                surah != null && playedOn && (was.here || was.surah != null) -> RecitedOn(surah = surah)
+                else -> RecitedOn()
+            }
+        }
+        .map { it.surah }
+        .distinctUntilChanged()
+        .map { number -> number?.let { quranText.surah(it) } }
+        // From the start, not only while the reader is on screen: it may turn while the phone is locked.
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The recitation is [here], on this surah, or has gone on from it to [surah]. */
+    private data class RecitedOn(val here: Boolean = false, val surah: Int? = null)
 
     private data class Heard(val perAyah: List<Int>, val listening: SurahListening?)
 
@@ -217,8 +240,8 @@ class SurahReaderViewModel(
         combine(player.nowPlaying, message, actions) { nowPlaying, message, actions ->
             Triple(nowPlaying, message, actions)
         },
-        combine(sayable, wordAudio.saying, ::Pair),
-    ) { load, reading, (states, heard), (nowPlaying, message, actions), (sayable, saying) ->
+        combine(sayable, wordAudio.saying, recitingOn, ::Triple),
+    ) { load, reading, (states, heard), (nowPlaying, message, actions), (sayable, saying, recitingOn) ->
         SurahReaderUiState(
             surah = load.surah,
             ayahs = load.ayahs,
@@ -237,6 +260,7 @@ class SurahReaderViewModel(
             ayahActions = actionsOf(load, actions),
             sayableAyahs = sayable,
             saying = saying?.takeIf { it.surah == surahNumber },
+            recitingOn = recitingOn,
         )
     }.stateIn(
         viewModelScope,
