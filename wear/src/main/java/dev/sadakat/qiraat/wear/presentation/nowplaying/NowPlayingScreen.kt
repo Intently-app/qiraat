@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -53,6 +54,7 @@ import dev.sadakat.qiraat.core.designsystem.QiraatTheme
 import dev.sadakat.qiraat.core.designsystem.component.WearTokens
 import dev.sadakat.qiraat.core.domain.player.PlaybackError
 import dev.sadakat.qiraat.wear.R
+import dev.sadakat.qiraat.wear.presentation.ScreenMessage
 import kotlinx.coroutines.delay
 
 private const val PAGES = 2
@@ -169,69 +171,30 @@ private fun ControlsPage(
                 strokeWidth = WearTokens.ProgressRingStroke,
                 colors = ProgressIndicatorDefaults.colors(trackColor = QiraatTheme.colors.progressTrack),
             )
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                val surahNumber = uiState.surahNumber
-                if (surahNumber == null) {
-                    Text(
-                        text = stringResource(R.string.nothing_playing),
-                        style = MaterialTheme.typography.titleSmall,
-                        textAlign = TextAlign.Center,
-                    )
-                } else {
-                    Text(
-                        text = uiState.surahName.orEmpty(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = if (uiState.ayah == 0) {
-                            stringResource(R.string.bismillah)
-                        } else {
-                            stringResource(R.string.ayah_position, surahNumber, uiState.ayah)
-                        },
-                        // Compact enough that the column fits under the clock on small round screens.
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    if (uiState.isBuffering) {
-                        CircularProgressIndicator(
-                            strokeWidth = QiraatTheme.sizes.strokeThin,
-                            modifier = Modifier.padding(vertical = QiraatTheme.spacing.xs),
-                        )
-                    }
-                    uiState.error?.let { error ->
-                        Text(
-                            text = stringResource(
-                                when (error) {
-                                    PlaybackError.NETWORK -> R.string.playback_error_network
-                                    PlaybackError.FAILED -> R.string.playback_error_failed
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = QiraatTheme.spacing.xl),
-                        )
+            if (uiState.surahNumber == null) {
+                ScreenMessage(stringResource(R.string.nothing_playing))
+            } else {
+                // The widest row is on the widest line; the words above and the button below share the rest.
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+                        PlayingLabel(uiState, uiState.surahNumber)
                     }
                     ControlsRow(
                         isPlaying = uiState.isPlaying,
+                        isBuffering = uiState.isBuffering,
                         onPrevious = onPrevious,
                         onTogglePlayPause = onTogglePlayPause,
                         onNext = onNext,
                     )
-                    FilledIconButton(
-                        onClick = onOpenOptions,
-                        modifier = Modifier
-                            .padding(top = QiraatTheme.spacing.xs)
-                            .touchTargetAwareSize(IconButtonDefaults.SmallButtonSize),
-                    ) {
-                        Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.cd_options))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                        FilledIconButton(
+                            onClick = onOpenOptions,
+                            modifier = Modifier
+                                .padding(top = QiraatTheme.spacing.xs)
+                                .touchTargetAwareSize(IconButtonDefaults.SmallButtonSize),
+                        ) {
+                            Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.cd_options))
+                        }
                     }
                 }
             }
@@ -248,18 +211,50 @@ private fun ControlsPage(
     }
 }
 
+/**
+ * The ayah and its surah, the longer of the two lower, where the display is wider. An error takes the
+ * surah's line, so nothing is pushed up under the clock.
+ */
+@Composable
+private fun PlayingLabel(uiState: WearNowPlayingUiState, surahNumber: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = if (uiState.ayah == 0) {
+                stringResource(R.string.bismillah)
+            } else {
+                stringResource(R.string.ayah_position, surahNumber, uiState.ayah)
+            },
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+        )
+        val error = when (uiState.error) {
+            PlaybackError.NETWORK -> stringResource(R.string.playback_error_network)
+            PlaybackError.FAILED -> stringResource(R.string.playback_error_failed)
+            null -> null
+        }
+        Text(
+            text = error ?: uiState.surahName.orEmpty(),
+            style = MaterialTheme.typography.labelMedium,
+            color = with(MaterialTheme.colorScheme) { if (error == null) onSurfaceVariant else this.error },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @Composable
 private fun ControlsRow(
     isPlaying: Boolean,
+    isBuffering: Boolean,
     onPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(QiraatTheme.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(QiraatTheme.spacing.xs),
     ) {
-        val sideSize = Modifier.touchTargetAwareSize(IconButtonDefaults.DefaultButtonSize)
+        val sideSize = Modifier.touchTargetAwareSize(IconButtonDefaults.SmallButtonSize)
         FilledIconButton(onClick = onPrevious, modifier = sideSize) {
             Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.previous_ayah))
         }
@@ -267,12 +262,18 @@ private fun ControlsRow(
             onClick = onTogglePlayPause,
             modifier = Modifier.touchTargetAwareSize(IconButtonDefaults.LargeButtonSize),
         ) {
-            Icon(
-                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                contentDescription = stringResource(
-                    if (isPlaying) R.string.pause else R.string.play_pause,
-                ),
-            )
+            val action = stringResource(if (isPlaying) R.string.pause else R.string.play_pause)
+            if (isBuffering) {
+                CircularProgressIndicator(
+                    strokeWidth = QiraatTheme.sizes.strokeThin,
+                    colors = ProgressIndicatorDefaults.colors(
+                        indicatorColor = MaterialTheme.colorScheme.onPrimary,
+                        trackColor = MaterialTheme.colorScheme.primaryDim,
+                    ),
+                    modifier = Modifier.size(QiraatTheme.sizes.touchTarget),
+                )
+            }
+            Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = action)
         }
         FilledIconButton(onClick = onNext, modifier = sideSize) {
             Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next_ayah))
@@ -285,46 +286,39 @@ private fun ControlsRow(
 internal fun TextPage(uiState: WearNowPlayingUiState) {
     val listState = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = listState) { contentPadding ->
+        if (uiState.surahNumber == null) {
+            ScreenMessage(stringResource(R.string.nothing_playing))
+            return@ScreenScaffold
+        }
         TransformingLazyColumn(
             state = listState,
             contentPadding = contentPadding,
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (uiState.surahNumber == null) {
-                item(key = "nothing") {
+            item(key = "arabic") {
+                // No maxLines here: the whole ayah, however long, reads in place.
+                Text(
+                    text = uiState.ayahText ?: stringResource(R.string.bismillah_arabic),
+                    style = QiraatTheme.arabic.watchBody,
+                    color = QiraatTheme.colors.arabicText,
+                    textAlign = TextAlign.Center,
+                    // Inset from the round edge, where the first lines would otherwise clip.
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = QiraatTheme.spacing.xl),
+                )
+            }
+            uiState.translation?.let { translation ->
+                item(key = "translation") {
                     Text(
-                        text = stringResource(R.string.nothing_playing),
-                        style = MaterialTheme.typography.titleSmall,
+                        text = translation,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = QiraatTheme.colors.translationText,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            } else {
-                item(key = "arabic") {
-                    // No maxLines here: the whole ayah, however long, reads in place.
-                    Text(
-                        text = uiState.ayahText ?: stringResource(R.string.bismillah_arabic),
-                        style = QiraatTheme.arabic.watchBody,
-                        color = QiraatTheme.colors.arabicText,
-                        textAlign = TextAlign.Center,
-                        // Inset from the round edge, where the first lines would otherwise clip.
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = QiraatTheme.spacing.xl),
+                            .padding(horizontal = QiraatTheme.spacing.xl, vertical = QiraatTheme.spacing.sm),
                     )
-                }
-                uiState.translation?.let { translation ->
-                    item(key = "translation") {
-                        Text(
-                            text = translation,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = QiraatTheme.colors.translationText,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = QiraatTheme.spacing.xl, vertical = QiraatTheme.spacing.sm),
-                        )
-                    }
                 }
             }
         }

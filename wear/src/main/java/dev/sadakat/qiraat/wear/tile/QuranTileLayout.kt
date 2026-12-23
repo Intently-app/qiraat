@@ -3,6 +3,7 @@ package dev.sadakat.qiraat.wear.tile
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
 import androidx.wear.protolayout.ModifiersBuilders.Clickable
+import androidx.wear.protolayout.material3.DataCardStyle
 import androidx.wear.protolayout.material3.MaterialScope
 import androidx.wear.protolayout.material3.Typography
 import androidx.wear.protolayout.material3.primaryLayout
@@ -38,7 +39,14 @@ fun MaterialScope.quranTileLayout(state: TileState, labels: TileLabels, clicks: 
     when (state) {
         TileState.NothingYet -> primaryLayout(
             titleSlot = { text(labels.appName.layoutString) },
-            mainSlot = { text(labels.nothingYet.layoutString, typography = Typography.BODY_MEDIUM, maxLines = 3) },
+            mainSlot = {
+                text(
+                    labels.nothingYet.layoutString,
+                    typography = Typography.BODY_MEDIUM,
+                    color = colorScheme.onSurface,
+                    maxLines = 3,
+                )
+            },
             bottomSlot = { textEdgeButton(onClick = clicks.open) { text(labels.open.layoutString) } },
         )
 
@@ -74,6 +82,8 @@ private fun MaterialScope.listeningLayout(
             content = { text(progress.layoutString) },
             width = expand(),
             height = expand(),
+            // The bigger styles push the second line out of the card on a small watch.
+            style = DataCardStyle.smallDataCardStyle(),
             modifier = LayoutModifier.contentDescription("$surahName $position"),
         )
     },

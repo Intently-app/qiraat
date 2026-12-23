@@ -1,33 +1,23 @@
 package dev.sadakat.qiraat.wear.tile
 
-import android.app.Activity
 import android.app.Application
-import android.graphics.Color
-import android.os.Looper
-import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.wear.protolayout.DeviceParametersBuilders
-import androidx.wear.protolayout.LayoutElementBuilders.Layout
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
-import androidx.wear.protolayout.ResourceBuilders.Resources
 import androidx.wear.protolayout.expression.VersionBuilders.VersionInfo
 import androidx.wear.protolayout.material3.materialScope
 import androidx.wear.protolayout.modifiers.clickable
-import androidx.wear.tiles.renderer.TileRenderer
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
-import com.github.takahirom.roborazzi.RoborazziOptions
-import com.github.takahirom.roborazzi.captureRoboImage
 import dev.sadakat.qiraat.core.data.link.KhatmMessage
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPiece
 import dev.sadakat.qiraat.core.domain.khatm.KhatmStatus
+import dev.sadakat.qiraat.wear.testing.tileSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -136,25 +126,8 @@ class KhatmTileTest {
         }
     }
 
-    /** The tile as the watch's own renderer draws it. */
-    private fun snapshot(name: String, state: KhatmTileState, sizeDp: Int = LARGE_DP) {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val root = FrameLayout(activity).apply { setBackgroundColor(Color.BLACK) }
-        activity.setContentView(root)
-        val tile = TileRenderer(activity, { it.run() }) {}.inflateAsync(
-            Layout.fromLayoutElement(layout(state, sizeDp)),
-            Resources.Builder().setVersion("1").build(),
-            root,
-        )
-        shadowOf(Looper.getMainLooper()).idle()
-        assertTrue(tile.isDone)
-        root.captureRoboImage(
-            "src/test/screenshots/$name.png",
-            roborazziOptions = RoborazziOptions(
-                compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f),
-            ),
-        )
-    }
+    private fun snapshot(name: String, state: KhatmTileState, sizeDp: Int = LARGE_DP) =
+        tileSnapshot(name, layout(state, sizeDp))
 
     private companion object {
         const val TODAY = 20_000L

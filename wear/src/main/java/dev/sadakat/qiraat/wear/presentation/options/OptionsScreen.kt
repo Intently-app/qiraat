@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
@@ -120,6 +121,7 @@ private fun TransformingLazyColumnItemScope.OptionRow(label: String, selected: B
         selected = selected,
         onSelect = onSelect,
         modifier = Modifier
+            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
             .fillMaxWidth()
             .transformedHeight(this, transformationSpec),
         transformation = SurfaceTransformation(transformationSpec),

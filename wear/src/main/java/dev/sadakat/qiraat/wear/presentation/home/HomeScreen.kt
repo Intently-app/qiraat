@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -25,6 +26,7 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
@@ -32,6 +34,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import dev.sadakat.qiraat.wear.R
 import dev.sadakat.qiraat.wear.presentation.ScreenHeader
+import dev.sadakat.qiraat.wear.presentation.ScreenMessage
 
 @Composable
 fun HomeRoute(
@@ -85,60 +88,64 @@ fun HomeScreen(
             )
             when {
                 uiState.isQueued -> EdgeButton(onClick = onNowPlayingClick, modifier = scrollable) {
-                    Text(stringResource(R.string.now_playing))
+                    EdgeLabel(stringResource(R.string.now_playing))
                 }
 
                 uiState.continuePosition != null -> EdgeButton(onClick = onContinueClick, modifier = scrollable) {
-                    Text(stringResource(R.string.continue_chip, uiState.continuePosition))
+                    EdgeLabel(stringResource(R.string.continue_chip, uiState.continuePosition))
                 }
             }
         },
     ) { contentPadding ->
+        if (!uiState.loaded) {
+            ScreenMessage(stringResource(R.string.loading))
+            return@ScreenScaffold
+        }
         TransformingLazyColumn(
             state = listState,
             contentPadding = contentPadding,
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (!uiState.loaded) {
-                item(key = "loading") {
-                    Text(stringResource(R.string.loading), modifier = Modifier.fillMaxWidth())
-                }
-            } else {
-                item(key = "title") { ScreenHeader(stringResource(R.string.home_title)) }
-                item(key = "surahs") {
+            item(key = "title") { ScreenHeader(stringResource(R.string.home_title)) }
+            item(key = "surahs") {
+                HubRow(
+                    label = stringResource(R.string.surahs),
+                    icon = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null) },
+                    onClick = onSurahsClick,
+                )
+            }
+            item(key = "juz") {
+                HubRow(
+                    label = stringResource(R.string.by_juz),
+                    icon = { Icon(Icons.Filled.FormatListNumbered, contentDescription = null) },
+                    onClick = onJuzClick,
+                )
+            }
+            // No downloads yet: the row would only repeat its empty destination.
+            if (uiState.downloadedCount > 0) {
+                item(key = "downloaded") {
                     HubRow(
-                        label = stringResource(R.string.surahs),
-                        icon = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null) },
-                        onClick = onSurahsClick,
-                    )
-                }
-                item(key = "juz") {
-                    HubRow(
-                        label = stringResource(R.string.by_juz),
-                        icon = { Icon(Icons.Filled.FormatListNumbered, contentDescription = null) },
-                        onClick = onJuzClick,
-                    )
-                }
-                // No downloads yet: the row would only repeat its empty destination.
-                if (uiState.downloadedCount > 0) {
-                    item(key = "downloaded") {
-                        HubRow(
-                            label = stringResource(R.string.downloaded_surahs, uiState.downloadedCount),
-                            icon = { Icon(Icons.Filled.DownloadDone, contentDescription = null) },
-                            onClick = onDownloadedClick,
-                        )
-                    }
-                }
-                item(key = "mode") {
-                    HubRow(
-                        label = stringResource(R.string.recitation, uiState.mode.label),
-                        icon = { Icon(Icons.Filled.Audiotrack, contentDescription = null) },
-                        onClick = onModeClick,
+                        label = stringResource(R.string.downloaded_surahs, uiState.downloadedCount),
+                        icon = { Icon(Icons.Filled.DownloadDone, contentDescription = null) },
+                        onClick = onDownloadedClick,
                     )
                 }
             }
+            item(key = "mode") {
+                HubRow(
+                    label = stringResource(R.string.recitation, uiState.mode.label),
+                    icon = { Icon(Icons.Filled.Audiotrack, contentDescription = null) },
+                    onClick = onModeClick,
+                )
+            }
         }
     }
+}
+
+/** Small enough that two lines fit the button on the smallest watch, with large text too. */
+@Composable
+private fun EdgeLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
 }
 
 /** One hub row, with the edge-morphing treatment Wear Material 3 gives list buttons. */

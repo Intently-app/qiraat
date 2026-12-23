@@ -126,7 +126,7 @@ class SurahScreenTest {
         assertTrue(!removeClicked)
         assertTrue(!downloadClicked)
 
-        composeRule.onNodeWithText("Remove").performClick()
+        composeRule.onNodeWithContentDescription("Remove").performClick()
         assertTrue(removeClicked)
         composeRule.onNodeWithText("Remove download?").assertDoesNotExist()
     }
