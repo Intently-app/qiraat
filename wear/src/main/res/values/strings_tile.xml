@@ -11,4 +11,24 @@
     <string name="tile_position">%1$d:%2$d</string>
     <string name="tile_progress">Ayah %1$d of %2$d</string>
     <string name="tile_surah_fallback">Surah %1$d</string>
+
+    <!-- The Khatm tile (Khatm: hearing or reading the Quran from beginning to end) -->
+    <string name="khatm_tile_label">Khatm</string>
+    <string name="khatm_tile_description">Today’s portion of your Khatm plan</string>
+    <string name="khatm_tile_no_plan">Plan a Khatm in Qira’at on your phone</string>
+    <string name="khatm_tile_out_of_touch">Open Qira’at on your phone for today’s portion</string>
+    <string name="khatm_tile_portion_heard">Today’s portion is heard. The next one comes tomorrow</string>
+    <string name="khatm_tile_goal_heard">You’ve heard it all. Alhamdulillah</string>
+    <string name="khatm_tile_play">Play</string>
+    <string name="khatm_tile_day">Day %1$d of %2$d</string>
+    <string name="khatm_tile_day_late">Day %1$d</string>
+    <string name="khatm_tile_one_surah">%1$s %2$d–%3$d</string>
+    <string name="khatm_tile_surahs">%1$s %2$d – %3$s %4$d</string>
+    <plurals name="khatm_tile_apart">
+        <item quantity="one">%1$s and %2$d more surah</item>
+        <item quantity="other">%1$s and %2$d more surahs</item>
+    </plurals>
+    <string name="khatm_tile_minutes_left">%1$d min left</string>
+    <string name="khatm_tile_hours_left">%1$d h %2$d min left</string>
+    <string name="khatm_tile_heard">%1$d%% heard</string>
 </resources>

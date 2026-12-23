@@ -85,7 +85,8 @@ Few features, each one made for listening:
   and speed / repeat / sleep options. The phone's reader can send a surah download to the watch.
 - **Home-screen widgets** (Android) — continue listening with play/pause, an ayah for each day with its
   meaning, and how much of the Quran you have heard.
-- **Wear OS tile** — continue listening, or see the ayah and pause, one swipe from the watch face.
+- **Wear OS tiles** — continue listening, or see the ayah and pause, one swipe from the watch face; and
+  today's portion of your Khatm plan, played with one tap.
 
 The phone has one look, **Celestial**: a night sky of indigo and deep green (or the same sky at
 dawn) with drifting star dust, and the voice arches: a voice glowing at the foot of three pointed
@@ -257,7 +258,7 @@ python3 -m unittest scripts/test_build_quran_text.py scripts/test_build_audio_ti
 | `:shared` | Kotlin Multiplatform library (Compose Multiplatform: Android, iOS, JVM for tests) | The phone UI, written once for Android and iOS ([docs/REDESIGN_PLAN.md](docs/REDESIGN_PLAN.md)): the Celestial design system (tokens, sky shader, voice arches, glass kit), every screen and its ViewModel (onboarding, Home, Quran, Reels, You, Progress, Saved, reader, player, About), navigation (`QiraatApp`), the ports it needs (`QiraatGraph`), strings and fonts in `composeResources`; ViewModel tests and desktop screenshot tests |
 | `:core:testing` | pure Kotlin/JVM | Test fakes (`FakeQuranText`, `FakeSurahDownloads`, `FakeQuranSettings`, `FakeQuranPlayer`, `FakeAudioTimings`, `FakeListeningHistory`), sample data (`TestQuran`), `MainDispatcherRule` |
 | `:app` | Android application | The phone's Android shell: `MainActivity` hosts `:shared`'s `QiraatApp`; Hilt DI (`AndroidQiraatGraph`); `QuranPlaybackService`; the watch link and listening sync |
-| `:wear` | Android application (Wear OS) | Watch UI (Compose for Wear OS, Material 3): hub, surah/juz lists, surah, now playing, options; the tile; Hilt DI; playback + message services; Wi-Fi binding for downloads |
+| `:wear` | Android application (Wear OS) | Watch UI (Compose for Wear OS, Material 3): hub, surah/juz lists, surah, now playing, options; the two tiles; Hilt DI; playback + message services; Wi-Fi binding for downloads |
 | `:architecture-test` | pure Kotlin/JVM | Konsist rules that enforce the architecture (domain purity, presentation isolation, ViewModel shape, design-token use, Wear Material 3 only on the watch) |
 | `:baselineprofile` | Android test module | Generates the phone app's baseline profile and benchmarks its cold start on a connected device (`BaselineProfileGenerator`, `StartupBenchmark`) |
 

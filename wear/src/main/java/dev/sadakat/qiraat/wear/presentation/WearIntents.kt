@@ -10,4 +10,7 @@ object WearIntents {
 
     /** Boolean extra: also resume listening (the tile's Continue / Resume action). */
     const val EXTRA_RESUME_PLAYBACK = "dev.sadakat.qandeel.wear.extra.RESUME_PLAYBACK"
+
+    /** Boolean extra: play today's portion of the Khatm plan (the Khatm tile's Play). */
+    const val EXTRA_PLAY_KHATM = "dev.sadakat.qandeel.wear.extra.PLAY_KHATM"
 }

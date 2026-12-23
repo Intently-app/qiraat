@@ -146,6 +146,18 @@ class KhatmListeningTest {
     }
 
     @Test
+    fun `yesterday's paused share is not gone on with, even where today's begins at the same place`() = runTest {
+        val listening = KhatmListening(player, backgroundScope)
+        val yesterday = listOf(KhatmPiece(2, 0, 20))
+        val today = listOf(KhatmPiece(2, 0, 40))
+        resume(listening, status(yesterday))
+        player.togglePlayPause()
+        resume(listening, status(today))
+
+        assertEquals(yesterday + today, played())
+    }
+
+    @Test
     fun `with nothing left there is nothing to play`() = runTest {
         resume(KhatmListening(player, backgroundScope), status(emptyList()))
         assertTrue(played().isEmpty())

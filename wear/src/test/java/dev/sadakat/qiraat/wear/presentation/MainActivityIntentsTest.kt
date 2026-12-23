@@ -40,6 +40,13 @@ class MainActivityIntentsTest {
     }
 
     @Test
+    fun `the Khatm tile's extra asks for the portion`() {
+        assertTrue(wantsKhatm(Bundle().apply { putBoolean(WearIntents.EXTRA_PLAY_KHATM, true) }))
+        assertFalse(wantsKhatm(Bundle()))
+        assertFalse(wantsKhatm(null))
+    }
+
+    @Test
     fun `resuming re-queues the saved position when nothing is queued`() {
         val player = FakeQuranPlayer()
 
