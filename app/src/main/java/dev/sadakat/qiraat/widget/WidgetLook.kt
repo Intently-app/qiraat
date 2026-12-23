@@ -62,7 +62,7 @@ internal val PanelPadding: Dp = Space.lg
 
 /** A widget one row high keeps its room for what it shows. */
 internal val Low: Dp = CelestialShapes().touchTarget * 2
-private val LowPadding: Dp = Space.sm
+private val LowPadding: Dp = Space.xs
 
 /** A widget's panel, the colour of the sky's top; a tap anywhere on it does [onClick]. */
 @Composable
