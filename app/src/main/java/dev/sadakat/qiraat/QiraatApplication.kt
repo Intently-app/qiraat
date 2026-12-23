@@ -3,6 +3,7 @@ package dev.sadakat.qiraat
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 import dev.sadakat.qiraat.watch.BanglaVoiceSync
+import dev.sadakat.qiraat.watch.KhatmSync
 import dev.sadakat.qiraat.watch.ListeningSync
 import dev.sadakat.qiraat.widget.WidgetUpdater
 import javax.inject.Inject
@@ -19,10 +20,14 @@ class QiraatApplication : Application() {
     @Inject
     lateinit var widgetUpdater: WidgetUpdater
 
+    @Inject
+    lateinit var khatmSync: KhatmSync
+
     override fun onCreate() {
         super.onCreate()
         listeningSync.start()
         banglaVoiceSync.start()
         widgetUpdater.start()
+        khatmSync.start()
     }
 }

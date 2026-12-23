@@ -3,6 +3,7 @@ package dev.sadakat.qiraat.shared.app
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.sadakat.qiraat.core.domain.khatm.KhatmTracker
 import dev.sadakat.qiraat.shared.presentation.home.HomeViewModel
 import dev.sadakat.qiraat.shared.presentation.khatm.KhatmViewModel
 import dev.sadakat.qiraat.shared.presentation.onboarding.OnboardingViewModel
@@ -28,13 +29,11 @@ internal fun QiraatGraph.progressViewModel(): ProgressViewModel =
 internal fun QiraatGraph.khatmViewModel(): KhatmViewModel = viewModel {
     KhatmViewModel(
         settings,
-        history,
-        timings,
+        KhatmTracker(settings, history, timings, today = ::today, background = background),
         quranText,
         player,
         khatmListening,
         now = ::now,
-        today = ::today,
         background = background,
     )
 }

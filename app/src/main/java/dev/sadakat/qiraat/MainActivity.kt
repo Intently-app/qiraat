@@ -64,8 +64,9 @@ class MainActivity :
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Made anew (after a rotation, say), it is where it was: its intent has been opened already.
-        if (savedInstanceState == null) openingOf(intent)?.let(openings::trySend)
+        // Made anew (after a rotation, or from the recent apps), it was opened by its intent already.
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromHistory) openingOf(intent)?.let(openings::trySend)
 
         val settings = graph.settings
         val prefs = runBlocking { settings.readingPrefs.first() }

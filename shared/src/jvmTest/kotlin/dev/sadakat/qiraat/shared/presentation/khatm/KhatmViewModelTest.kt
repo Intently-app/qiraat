@@ -3,6 +3,7 @@ package dev.sadakat.qiraat.shared.presentation.khatm
 import app.cash.turbine.test
 import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
+import dev.sadakat.qiraat.core.domain.khatm.KhatmTracker
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.testing.FakeAudioTimings
@@ -37,13 +38,17 @@ class KhatmViewModelTest {
     /** Every recording takes half a minute, so an ayah with its translation takes one. */
     private fun TestScope.viewModel() = KhatmViewModel(
         settings,
-        history,
-        FakeAudioTimings(defaultDurationMs = 30_000),
+        KhatmTracker(
+            settings,
+            history,
+            FakeAudioTimings(defaultDurationMs = 30_000),
+            today = { today },
+            background = EmptyCoroutineContext,
+        ),
         FakeQuranText(),
         player,
         KhatmListening(player, backgroundScope),
         now = { now },
-        today = { today },
         background = EmptyCoroutineContext,
     )
 

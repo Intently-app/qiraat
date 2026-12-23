@@ -1,6 +1,7 @@
 package dev.sadakat.qiraat.wear.service
 
 import android.util.Log
+import androidx.wear.tiles.TileService
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataEvent
@@ -19,6 +20,7 @@ import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.wear.tile.KhatmTileService
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -48,6 +50,10 @@ class QuranMessageService : WearableListenerService() {
         for (event in dataEvents) {
             resetIfSent(dataClient, event)
             voiceIfSent(event)
+        }
+        // Deleted or changed alike: the tile reads the item itself.
+        if (dataEvents.any { it.dataItem.uri.path == WearPaths.KHATM }) {
+            TileService.getUpdater(this).requestUpdate(KhatmTileService::class.java)
         }
     }
 

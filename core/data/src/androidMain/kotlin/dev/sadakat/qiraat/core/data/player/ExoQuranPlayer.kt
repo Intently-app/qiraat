@@ -202,7 +202,13 @@ class ExoQuranPlayer(
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) onBoundary()
+            if (!playWhenReady &&
+                reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM
+            ) {
+                onBoundary()
+            } else {
+                publish()
+            }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -609,7 +615,7 @@ class ExoQuranPlayer(
             track = id.track,
             mode = mode,
             isPlaying = exoPlayer.isPlaying || crossingBoundary,
-            isBuffering = exoPlayer.playbackState == Player.STATE_BUFFERING,
+            isBuffering = exoPlayer.playWhenReady && exoPlayer.playbackState == Player.STATE_BUFFERING,
             speed = speed,
             repeat = repeat,
             voice = voice,
