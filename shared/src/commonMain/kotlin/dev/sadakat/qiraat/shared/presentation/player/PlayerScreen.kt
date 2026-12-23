@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -240,9 +241,11 @@ private fun Options(state: PlayerUiState, onOpen: (PlayerSheet) -> Unit) {
         RecitationMode.ARABIC_ENGLISH -> modeName(nowPlaying.mode)
         RecitationMode.ARABIC_BANGLA -> banglaVoiceName(state.voices.bangla)
     }
-    Row(
+    // On a narrow screen, or with large text, they go on in a second line rather than be cut.
+    FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Celestial.spacing.sm, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(Celestial.spacing.sm),
     ) {
         OptionPill(recitation, active = false, tag = "player_mode") { onOpen(PlayerSheet.RECITATION) }
         OptionPill(
