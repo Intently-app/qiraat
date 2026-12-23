@@ -30,7 +30,8 @@ data class HifzUiState(
 }
 
 /** The memorising plan on Home: what today asks for, and making, changing or ending the plan. */
-class HifzViewModel(private val tracker: HifzTracker, quranText: QuranText) : ViewModel() {
+class HifzViewModel(private val tracker: HifzTracker, quranText: QuranText, private val now: () -> Long) :
+    ViewModel() {
 
     private val surahs = flow { emit(quranText.surahs()) }.catch { emit(emptyList()) }
 
@@ -45,7 +46,7 @@ class HifzViewModel(private val tracker: HifzTracker, quranText: QuranText) : Vi
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HifzUiState())
 
     fun save(goal: KhatmGoal, newPerDay: Int, repeats: Int, lastSurahFirst: Boolean) {
-        viewModelScope.launch { tracker.save(goal, newPerDay, repeats, lastSurahFirst) }
+        viewModelScope.launch { tracker.save(goal, newPerDay, repeats, lastSurahFirst, now()) }
     }
 
     fun end() {

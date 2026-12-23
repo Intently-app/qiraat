@@ -24,6 +24,9 @@ import dev.sadakat.qiraat.wear.presentation.nowplaying.WearNowPlayingUiState
 import dev.sadakat.qiraat.wear.presentation.options.OptionsScreen
 import dev.sadakat.qiraat.wear.presentation.options.RepeatSelection
 import dev.sadakat.qiraat.wear.presentation.options.WearOptionsUiState
+import dev.sadakat.qiraat.wear.presentation.revision.RevisionAyah
+import dev.sadakat.qiraat.wear.presentation.revision.RevisionScreen
+import dev.sadakat.qiraat.wear.presentation.revision.RevisionUiState
 import dev.sadakat.qiraat.wear.presentation.surah.SurahScreen
 import dev.sadakat.qiraat.wear.presentation.surah.WearSurahUiState
 import dev.sadakat.qiraat.wear.presentation.surahlist.SurahListScreen
@@ -67,6 +70,12 @@ class WearScreensLargeRoundScreenshotTest {
     fun options() = composeRule.wearSnapshot("wear_options_large") { OptionsGolden() }
 
     @Test
+    fun revision() = composeRule.wearSnapshot("wear_revision_large") { RevisionGolden() }
+
+    @Test
+    fun revisionShown() = composeRule.wearSnapshot("wear_revision_shown_large") { RevisionGolden(shown = true) }
+
+    @Test
     fun mode() = composeRule.wearSnapshot("wear_mode_large") { ModeGolden() }
 }
 
@@ -101,6 +110,12 @@ class WearScreensSmallRoundScreenshotTest {
     fun options() = composeRule.wearSnapshot("wear_options_small") { OptionsGolden() }
 
     @Test
+    fun revision() = composeRule.wearSnapshot("wear_revision_small") { RevisionGolden() }
+
+    @Test
+    fun revisionShown() = composeRule.wearSnapshot("wear_revision_shown_small") { RevisionGolden(shown = true) }
+
+    @Test
     fun mode() = composeRule.wearSnapshot("wear_mode_small") { ModeGolden() }
 }
 
@@ -112,6 +127,7 @@ private fun HomeGolden() {
     AppScaffold {
         HomeScreen(
             uiState = WearHomeUiState(loaded = true, downloadedCount = 4, isQueued = true),
+            onReviseClick = {},
             onSurahsClick = {},
             onJuzClick = {},
             onDownloadedClick = {},
@@ -227,5 +243,16 @@ private fun OptionsGolden() {
 private fun ModeGolden() {
     AppScaffold {
         ModeScreen(uiState = WearModeUiState(RecitationMode.ARABIC_BANGLA), onSelect = {})
+    }
+}
+
+@Composable
+private fun RevisionGolden(shown: Boolean = false) {
+    val ayah =
+        RevisionAyah(AyahRef(112, 2), "Al-Ikhlas", arabic = "ٱللَّهُ ٱلصَّمَدُ", before = "قُلْ هُوَ ٱللَّهُ أَحَدٌ")
+    AppScaffold {
+        // Shown, it stands at its answers, the button at full size.
+        val state = RevisionUiState(loaded = true, ayah, shown, number = 2, count = 5)
+        RevisionScreen(state, {}, {}, {}, {}, firstItem = if (shown) 5 else 0)
     }
 }

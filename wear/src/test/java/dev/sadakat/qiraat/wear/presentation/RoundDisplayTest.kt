@@ -51,6 +51,9 @@ import dev.sadakat.qiraat.wear.presentation.nowplaying.WearNowPlayingUiState
 import dev.sadakat.qiraat.wear.presentation.options.OptionsScreen
 import dev.sadakat.qiraat.wear.presentation.options.RepeatSelection
 import dev.sadakat.qiraat.wear.presentation.options.WearOptionsUiState
+import dev.sadakat.qiraat.wear.presentation.revision.RevisionAyah
+import dev.sadakat.qiraat.wear.presentation.revision.RevisionScreen
+import dev.sadakat.qiraat.wear.presentation.revision.RevisionUiState
 import dev.sadakat.qiraat.wear.presentation.surah.SurahScreen
 import dev.sadakat.qiraat.wear.presentation.surah.WearSurahUiState
 import dev.sadakat.qiraat.wear.presentation.surahlist.SurahListScreen
@@ -265,7 +268,16 @@ abstract class RoundDisplayTest(private val size: String, private val fontScale:
             volume = 0.6f,
         )
 
-        fun home(name: String, state: WearHomeUiState) = Case(name) { HomeScreen(state, {}, {}, {}, {}, {}, {}) }
+        val REVISION = RevisionUiState(
+            loaded = true,
+            ayah = RevisionAyah(AyahRef(63, 11), "Al-Munaafiqoon", arabic = AYAH, before = AYAH),
+            number = 12,
+            count = 40,
+        )
+
+        fun revision(name: String, state: RevisionUiState) = Case(name) { RevisionScreen(state, {}, {}, {}, {}) }
+
+        fun home(name: String, state: WearHomeUiState) = Case(name) { HomeScreen(state, {}, {}, {}, {}, {}, {}, {}) }
 
         fun player(name: String, state: WearNowPlayingUiState) = Case(name, scrolls = false, edge = 7) {
             NowPlayingScreen(state, {}, {}, {}, {}, {})
@@ -278,6 +290,12 @@ abstract class RoundDisplayTest(private val size: String, private val fontScale:
             home("home_continue", WearHomeUiState(loaded = true, continuePosition = "63:11")),
             home("home_new", WearHomeUiState(loaded = true)),
             home("home_loading", WearHomeUiState()),
+            home("home_revise", WearHomeUiState(loaded = true, toRevise = 40)),
+            revision("revise", REVISION),
+            revision("revise_first", REVISION.copy(ayah = REVISION.ayah!!.copy(before = null))),
+            revision("revise_shown", REVISION.copy(shown = true)),
+            revision("revise_done", REVISION.copy(ayah = null, newWaiting = true)),
+            revision("revise_loading", RevisionUiState()),
             Case("surahs") {
                 val rows = listOf(
                     SurahRowUiModel(TestQuran.surah(2), SurahDownloadState.Downloading(123, 286)),

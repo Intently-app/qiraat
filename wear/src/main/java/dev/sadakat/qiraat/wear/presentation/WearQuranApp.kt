@@ -16,6 +16,7 @@ import dev.sadakat.qiraat.wear.presentation.juz.JuzRoute
 import dev.sadakat.qiraat.wear.presentation.mode.ModeRoute
 import dev.sadakat.qiraat.wear.presentation.nowplaying.NowPlayingRoute
 import dev.sadakat.qiraat.wear.presentation.options.OptionsRoute
+import dev.sadakat.qiraat.wear.presentation.revision.RevisionRoute
 import dev.sadakat.qiraat.wear.presentation.surah.SurahRoute
 import dev.sadakat.qiraat.wear.presentation.surahlist.SurahListRoute
 import dev.sadakat.qiraat.wear.presentation.theme.QiraatWearTheme
@@ -27,6 +28,7 @@ private const val ROUTE_SURAH = "surah/{number}?from={from}"
 private const val ROUTE_NOW_PLAYING = "nowplaying"
 private const val ROUTE_MODE = "mode"
 private const val ROUTE_OPTIONS = "options"
+private const val ROUTE_REVISION = "revision"
 
 private fun surahsRoute(downloaded: Boolean) = "surahs?downloaded=$downloaded"
 private fun surahRoute(number: Int, from: Int = 0) = "surah/$number?from=$from"
@@ -79,6 +81,7 @@ fun WearQuranApp(
             ) {
                 composable(ROUTE_HOME) {
                     HomeRoute(
+                        onReviseClick = { navController.navigate(ROUTE_REVISION) },
                         onSurahsClick = { navController.navigate(surahsRoute(downloaded = false)) },
                         onJuzClick = { navController.navigate(ROUTE_JUZ) },
                         onDownloadedClick = { navController.navigate(surahsRoute(downloaded = true)) },
@@ -106,6 +109,9 @@ fun WearQuranApp(
                 composable(ROUTE_MODE) {
                     // A choice is a commit: pick, persist, and land back where the picker was opened.
                     ModeRoute(onDismiss = { navController.popBackStack() })
+                }
+                composable(ROUTE_REVISION) {
+                    RevisionRoute(onDone = { navController.popBackStack() })
                 }
                 composable(ROUTE_OPTIONS) {
                     OptionsRoute()

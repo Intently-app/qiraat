@@ -44,7 +44,9 @@ internal fun QiraatGraph.khatmViewModel(): KhatmViewModel = viewModel {
 private fun QiraatGraph.hifzTracker() = HifzTracker(settings, today = ::today, background = background)
 
 @Composable
-internal fun QiraatGraph.hifzViewModel(): HifzViewModel = viewModel { HifzViewModel(hifzTracker(), quranText) }
+internal fun QiraatGraph.hifzViewModel(): HifzViewModel = viewModel {
+    HifzViewModel(hifzTracker(), quranText, now = ::now)
+}
 
 @Composable
 internal fun QiraatGraph.hifzSessionViewModel(): HifzSessionViewModel =

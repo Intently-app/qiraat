@@ -486,6 +486,14 @@ after (each as it is if nothing more is heard) as one data item at `/quran/khatm
 an asset) when the plan, the day or what has been heard changes. So a new day is right on the watch
 without the phone's app being opened. The watch only shows it; what it hears goes back as listening.
 
+**Memorising plan, phone ↔ watch.** `HifzSync` (`:core:data`, one instance on each side) sends the device's
+own copy of the plan as one data item on every change: the phone's at `/quran/hifz`, each watch's at
+`/quran/hifz/watch` (`HifzMessage`, JSON in an asset). A device marks its own copy, also away from the other,
+and merges what comes (`HifzPlan.mergedWith`): for each ayah the later recitation counts, and on one day the
+mark that brings it back sooner, so the order of arrival doesn't matter. Only the phone makes, changes or ends
+a plan; `startedAt` keeps marks of an ended plan out of the next. The watch revises (`presentation/revision`);
+new ayahs are learnt on the phone.
+
 **Listening, watch → phone.** Each device records what it hears into its own `ListeningHistory`
 (the player records wherever it plays). The watch's `sync/ListeningPublisher` keeps one Wearable
 **data item** at `/quran/listening` up to date with its own snapshot (`ListeningSnapshotMessage`

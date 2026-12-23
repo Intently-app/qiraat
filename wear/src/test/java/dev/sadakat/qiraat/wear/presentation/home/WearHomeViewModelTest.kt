@@ -2,6 +2,10 @@ package dev.sadakat.qiraat.wear.presentation.home
 
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
+import dev.sadakat.qiraat.core.domain.hifz.HifzPlan
+import dev.sadakat.qiraat.core.domain.hifz.HifzRecord
+import dev.sadakat.qiraat.core.domain.hifz.HifzTracker
+import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
@@ -25,6 +29,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WearHomeViewModelTest {
@@ -37,7 +42,9 @@ class WearHomeViewModelTest {
     private val downloads = FakeSurahDownloads()
     private val player = FakeQuranPlayer()
 
-    private fun viewModel() = WearHomeViewModel(text, settings, downloads, player)
+    private val hifz = HifzTracker(settings, today = { 20_000 }, background = EmptyCoroutineContext)
+
+    private fun viewModel() = WearHomeViewModel(text, settings, downloads, player, hifz)
 
     /**
      * Waits for the first upstream result. Under the unconfined test dispatcher the initial
@@ -58,6 +65,18 @@ class WearHomeViewModelTest {
             // 112 needs Bangla too in ARABIC_BANGLA; only 114 is fully downloaded.
             assertEquals(1, state.downloadedCount)
             assertTrue(state.loaded)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the plan's ayahs due today are counted`() = runTest {
+        val due = HifzRecord(ayah = 8, step = 0, learnedDay = 19_999, reviewedDay = 19_999, dueDay = 20_000)
+        settings.hifzPlan.value =
+            HifzPlan(KhatmGoal.Surahs(setOf(2)), 3, 5, lastSurahFirst = false, mapOf(8 to due))
+
+        viewModel().uiState.test {
+            assertEquals(1, awaitLoaded().toRevise)
             cancelAndIgnoreRemainingEvents()
         }
     }

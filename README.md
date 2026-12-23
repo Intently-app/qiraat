@@ -46,7 +46,8 @@ Few features, each one made for listening:
 - **Memorise with a plan** — choose a juz or some surahs, how many new ayahs a day and how often to hear
   each. A day's session goes ayah by ayah: listen with the words lit, hide them and recite, then mark it
   solid or shaky. Solid ayahs come back after longer and longer breaks, shaky ones the next day; after days
-  missed, nothing new is added until the revision has caught up.
+  missed, nothing new is added until the revision has caught up. The watch revises too: Home
+  shows how many are due, and the marks made there reach the phone, also after a while apart.
 - **Reader** — Uthmani Arabic with Saheeh International (English) and Muhiuddin Khan (Bangla) text;
   tap an ayah to play from there, or an Arabic word to hear that word alone, as often as you need. While the surah plays the reader turns to **lyrics mode**: the
   reciting ayah is lit on a line in the upper third and the others fade back, with a

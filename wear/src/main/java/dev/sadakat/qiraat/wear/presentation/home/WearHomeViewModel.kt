@@ -3,6 +3,7 @@ package dev.sadakat.qiraat.wear.presentation.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.sadakat.qiraat.core.domain.hifz.HifzTracker
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
@@ -28,6 +29,8 @@ data class WearHomeUiState(
     val isQueued: Boolean = false,
     /** "18:23" of the last saved position; null when nothing was saved or something is queued. */
     val continuePosition: String? = null,
+    /** Ayahs the phone's memorising plan asks to revise today; the row hides at zero. */
+    val toRevise: Int = 0,
 )
 
 /** Home: a small hub (surahs, juz, downloads, recitation) over the shared player state. */
@@ -37,6 +40,7 @@ class WearHomeViewModel @Inject constructor(
     settings: QuranSettings,
     surahDownloads: SurahDownloads,
     private val player: QuranPlayer,
+    hifz: HifzTracker,
 ) : ViewModel() {
 
     private val surahsFlow = flow { emit(runCatching { quranText.surahs() }.getOrDefault(emptyList())) }
@@ -46,7 +50,7 @@ class WearHomeViewModel @Inject constructor(
 
     private val recitation = combine(settings.mode, settings.banglaVoice, ::Recitation)
 
-    val uiState: StateFlow<WearHomeUiState> = combine(
+    private val hub = combine(
         surahsFlow,
         recitation,
         surahDownloads.states,
@@ -62,6 +66,10 @@ class WearHomeViewModel @Inject constructor(
             isQueued = nowPlaying != null,
             continuePosition = if (nowPlaying == null) lastPosition?.let { "${it.ref.surah}:${it.ref.ayah}" } else null,
         )
+    }
+
+    val uiState: StateFlow<WearHomeUiState> = combine(hub, hifz.standing) { hub, standing ->
+        hub.copy(toRevise = standing?.day?.review?.size ?: 0)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WearHomeUiState())
 
     /** Queues the last saved position so Continue picks up where the user left off. */

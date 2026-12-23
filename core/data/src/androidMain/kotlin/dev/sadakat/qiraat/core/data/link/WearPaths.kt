@@ -28,6 +28,16 @@ object WearPaths {
     /** The asset key holding the Khatm item's payload. */
     const val KHATM_ASSET = "payload"
 
+    /**
+     * Phone → watch data item: the memorising plan with every ayah's record ([HifzMessage] JSON in the
+     * [HIFZ_ASSET] asset), and watch → phone the same with what was revised on the watch, one item per watch.
+     */
+    const val HIFZ = "/quran/hifz"
+    const val HIFZ_WATCH = "/quran/hifz/watch"
+
+    /** The asset key holding the memorising items' payload. */
+    const val HIFZ_ASSET = "payload"
+
     /** The asset key holding a listening item's payload (assets have no size limit, unlike data maps). */
     const val LISTENING_ASSET = "payload"
 

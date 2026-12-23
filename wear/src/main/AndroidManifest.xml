@@ -102,6 +102,11 @@
                     android:scheme="wear"
                     android:host="*"
                     android:path="/quran/khatm" />
+                <!-- The phone's memorising plan (WearPaths.HIFZ). -->
+                <data
+                    android:scheme="wear"
+                    android:host="*"
+                    android:path="/quran/hifz" />
             </intent-filter>
         </service>
 

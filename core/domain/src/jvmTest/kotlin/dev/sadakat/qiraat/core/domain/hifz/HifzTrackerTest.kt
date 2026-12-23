@@ -21,7 +21,7 @@ class HifzTrackerTest {
         tracker.standing.test {
             assertNull(awaitItem())
 
-            tracker.save(KhatmGoal.Surahs(setOf(114)), newPerDay = 2, repeats = 3, lastSurahFirst = false)
+            tracker.save(KhatmGoal.Surahs(setOf(114)), newPerDay = 2, repeats = 3, lastSurahFirst = false, nowMs = 7)
             val first = awaitItem()!!
             assertEquals(2, first.day.new.size)
 
@@ -41,9 +41,9 @@ class HifzTrackerTest {
 
     @Test
     fun `changing the plan keeps what was memorised`() = runTest {
-        tracker.save(KhatmGoal.Surahs(setOf(114)), newPerDay = 2, repeats = 3, lastSurahFirst = false)
+        tracker.save(KhatmGoal.Surahs(setOf(114)), newPerDay = 2, repeats = 3, lastSurahFirst = false, nowMs = 7)
         tracker.mark(6236, HifzMark.SOLID)
-        tracker.save(KhatmGoal.JuzRange(30, 30), newPerDay = 5, repeats = 10, lastSurahFirst = true)
+        tracker.save(KhatmGoal.JuzRange(30, 30), newPerDay = 5, repeats = 10, lastSurahFirst = true, nowMs = 8)
         assertTrue(6236 in settings.hifzPlan.value!!.records)
         assertEquals(10, settings.hifzPlan.value!!.repeats)
     }

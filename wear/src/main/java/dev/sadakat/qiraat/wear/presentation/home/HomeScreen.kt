@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -38,6 +39,7 @@ import dev.sadakat.qiraat.wear.presentation.ScreenMessage
 
 @Composable
 fun HomeRoute(
+    onReviseClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onJuzClick: () -> Unit,
     onDownloadedClick: () -> Unit,
@@ -49,6 +51,7 @@ fun HomeRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
         uiState = uiState,
+        onReviseClick = onReviseClick,
         onSurahsClick = onSurahsClick,
         onJuzClick = onJuzClick,
         onDownloadedClick = onDownloadedClick,
@@ -66,6 +69,7 @@ fun HomeRoute(
 @Composable
 fun HomeScreen(
     uiState: WearHomeUiState,
+    onReviseClick: () -> Unit,
     onSurahsClick: () -> Unit,
     onJuzClick: () -> Unit,
     onDownloadedClick: () -> Unit,
@@ -107,6 +111,16 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "title") { ScreenHeader(stringResource(R.string.home_title)) }
+            // First, because it is today's; gone once it is done.
+            if (uiState.toRevise > 0) {
+                item(key = "revise") {
+                    HubRow(
+                        label = stringResource(R.string.revise_row, uiState.toRevise),
+                        icon = { Icon(Icons.Filled.Replay, contentDescription = null) },
+                        onClick = onReviseClick,
+                    )
+                }
+            }
             item(key = "surahs") {
                 HubRow(
                     label = stringResource(R.string.surahs),

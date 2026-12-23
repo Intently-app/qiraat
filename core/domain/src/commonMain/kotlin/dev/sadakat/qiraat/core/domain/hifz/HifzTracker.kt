@@ -34,10 +34,11 @@ class HifzTracker(
         plan?.let { HifzStanding(it, day, HifzSchedule.day(it, day)) }
     }.flowOn(background)
 
-    /** Starts a plan, or changes the one there is: what was memorised stays, also outside the new goal. */
-    suspend fun save(goal: KhatmGoal, newPerDay: Int, repeats: Int, lastSurahFirst: Boolean) {
-        val records = settings.hifzPlan.first()?.records.orEmpty()
-        settings.setHifzPlan(HifzPlan(goal, newPerDay, repeats, lastSurahFirst, records))
+    /** Starts a plan [nowMs], or changes the one there is: what was memorised stays, also outside the new goal. */
+    suspend fun save(goal: KhatmGoal, newPerDay: Int, repeats: Int, lastSurahFirst: Boolean, nowMs: Long) {
+        val old = settings.hifzPlan.first()
+        val startedAt = old?.startedAt ?: nowMs
+        settings.setHifzPlan(HifzPlan(goal, newPerDay, repeats, lastSurahFirst, old?.records.orEmpty(), startedAt))
     }
 
     /** Notes how [ayah] (by global number) went just now. */
