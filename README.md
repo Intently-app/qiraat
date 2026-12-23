@@ -84,6 +84,7 @@ Few features, each one made for listening:
   download and play, Now playing with an ayah-progress ring and crown volume, the whole ayah text,
   and speed / repeat / sleep options. The phone's reader can send a surah download to the watch.
 - **Share an ayah as a link** — it opens in the app at that ayah, or on the website without the app.
+- **Ask for it by voice** (Android) — "Play surah Yaseen on Qira'at", said to an assistant that plays from apps.
 - **Home-screen widgets** (Android) — continue listening with play/pause, an ayah for each day with its
   meaning, and how much of the Quran you have heard.
 - **Wear OS tiles** — continue listening, or see the ayah and pause, one swipe from the watch face; and

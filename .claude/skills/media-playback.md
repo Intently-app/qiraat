@@ -47,8 +47,8 @@ foreground `DownloadService` (channel `quran_downloads`, progress notification) 
 `:core:data` manifest and merged into both apps.
 
 ## MediaSession services
-- Phone: `app/.../service/QuranPlaybackService.kt` — `MediaSessionService` returning the singleton
-  `MediaSession` injected from `di/MediaModule.kt` (built over `ExoQuranPlayer.sessionPlayer`).
+- Phone: `app/.../service/QuranPlaybackService.kt` — `MediaLibraryService` returning the singleton
+  `MediaLibrarySession` injected from `di/MediaModule.kt` (built over `ExoQuranPlayer.sessionPlayer`).
 - Watch: `wear/.../service/QuranPlaybackService.kt` — builds the same kind of session over its own
   player in `onCreate`, releases it in `onDestroy`.
 

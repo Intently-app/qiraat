@@ -50,7 +50,7 @@ Manifest (merged into both apps): `core/data/src/main/AndroidManifest.xml`.
 | `designsystem/kit/` | `Glass`, `Octagram`, `Controls`, `FloatingBars`, `Inputs`, `Choices`, `CelestialIcons`, `Sheet` (`CelestialSheet`, `SheetAction`), `Toast` |
 | `presentation/onboarding/` | `OnboardingScreen` (+`OnboardingRoute`), `OnboardingViewModel` |
 | `presentation/main/MainTabs.kt` | the tabs + floating `MiniPlayerBar` |
-| `presentation/home/` | `HomeTab`, `QuranTab`, `HomeViewModel`, `SurahSearch` |
+| `presentation/home/` | `HomeTab`, `QuranTab`, `HomeViewModel` |
 | `presentation/you/` | `YouTab`, `SettingsViewModel` |
 | `presentation/progress/` | `ProgressScreen`, `ProgressViewModel` |
 | `presentation/reader/` | `ReaderScreen`, `ReaderSheets`, `SurahReaderViewModel`, `FollowAlong`, `AyahShareText` |
@@ -70,7 +70,8 @@ Strings: `shared/src/commonMain/composeResources/values/strings*.xml` (`Res.stri
 | `MainActivity.kt` | hosts `QiraatApp`, implements `QiraatPlatform` |
 | `AndroidQiraatGraph.kt` | Hilt `@Singleton` implementing `QiraatGraph` |
 | `di/QuranModule.kt`, `di/MediaModule.kt`, `di/WatchModule.kt` | Hilt |
-| `service/QuranPlaybackService.kt` | `MediaSessionService` |
+| `service/QuranPlaybackService.kt` | `MediaLibraryService` |
+| `car/` | `ListeningLibrary`, `LibraryCallback`: what a car or an assistant finds and plays |
 | `watch/WatchLink.kt` | `WatchConnection` over the Wearable Data Layer |
 | `watch/ListeningSync.kt`, `watch/ListeningSyncService.kt`, `watch/BanglaVoiceSync.kt`, `watch/KhatmSync.kt` | sync with the watch |
 

@@ -270,7 +270,7 @@ delegate to `nextAyah()`/`previousAyah()`. So the notification's skip buttons mo
 track. Its duration, positions and `seekTo(positionMs)` are the whole surah's (Media3's platform
 session reads them through `PlayerWrapper`), so the system seek bar runs through the surah
 instead of restarting with every file, and dragging it moves across ayahs. It also hides Media3's repeat and shuffle from system controls: Media3's repeat would loop a
-single track (only the Arabic, or only the translation), and shuffle means nothing for a surah. The phone's `service/QuranPlaybackService` (`MediaSessionService`) injects the singleton
+single track (only the Arabic, or only the translation), and shuffle means nothing for a surah. The phone's `service/QuranPlaybackService` (`MediaLibraryService`) injects the singleton
 `MediaSession` built in `di/MediaModule.kt`; the watch's `service/QuranPlaybackService` builds the
 same kind of session over its own player instance.
 
@@ -362,6 +362,12 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
 `:app` is the shell around it: `MainActivity` hosts `QiraatApp` and paints the window with the
 sky's top colour before the first frame; the playback service, the Hilt graph and the watch link
 stay Android code.
+
+**Cars and assistants** (`:app`, `car/`). The playback service is a `MediaLibraryService`: `ListeningLibrary`
+makes its lists (Recent, Surahs, Downloaded) and finds the surah spoken words name; `LibraryCallback` answers
+the session. A chosen item becomes the player's own queue (`ExoQuranPlayer.queueFor`), so a car plays what the
+app would, ayah by ayah. What was heard or downloaded is given only to the car, the system and this app.
+Android Auto shows the app only if the manifest declares it, for now in the debug build alone (#37).
 
 **Widgets** (`:app`, `widget/`, Glance): continue listening, the ayah of the day and the Quran heard.
 `WidgetStates` makes what they show from the domain's ports; `WidgetUpdater` redraws them while the app runs,

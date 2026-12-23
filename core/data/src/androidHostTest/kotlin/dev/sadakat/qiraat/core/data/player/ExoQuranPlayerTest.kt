@@ -38,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -374,6 +375,25 @@ class ExoQuranPlayerTest {
 
         player.sessionPlayer.seekToPrevious()
         runMainLooperUntil { exoPlayer.currentMediaItem?.mediaId == "2:255:ar" }
+    }
+
+    @Test
+    fun `a car's queue plays as the app's own does, and takes effect only with its items`() {
+        player.play(2, fromAyah = 255, mode = RecitationMode.ARABIC_ENGLISH)
+        runMainLooperUntil { player.nowPlaying.value?.ayah == 255 }
+        player.setRepeat(RepeatSetting.Range(255, 256, null))
+
+        val queue = runBlocking { player.queueFor(18, fromAyah = 0, mode = RecitationMode.ARABIC_ONLY) }
+        assertEquals(2, player.nowPlaying.value?.surah)
+        assertEquals(RecitationMode.ARABIC_ENGLISH, player.nowPlaying.value?.mode)
+
+        player.sessionPlayer.setMediaItems(queue.items, queue.startIndex, C.TIME_UNSET)
+        player.sessionPlayer.prepare()
+        player.sessionPlayer.play()
+        runMainLooperUntil { player.nowPlaying.value?.surah == 18 }
+        assertEquals(RecitationMode.ARABIC_ONLY, player.nowPlaying.value?.mode)
+        assertEquals(RepeatSetting.Off, player.nowPlaying.value?.repeat)
+        runMainLooperUntil { settings.lastPosition.value?.ref?.surah == 18 }
     }
 
     @Test

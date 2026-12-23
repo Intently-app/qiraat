@@ -7,16 +7,26 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.sadakat.qiraat.car.LibraryCallback
+import dev.sadakat.qiraat.car.ListeningLibrary
 import dev.sadakat.qiraat.core.data.audio.QuranCache
 import dev.sadakat.qiraat.core.data.player.ExoQuranPlayer
 import dev.sadakat.qiraat.core.data.player.ExoWordAudio
 import dev.sadakat.qiraat.core.domain.player.WordAudio
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import javax.inject.Singleton
 
 @OptIn(UnstableApi::class)
@@ -51,9 +61,25 @@ object MediaModule {
             .build()
     }
 
-    /** Session over [ExoQuranPlayer.sessionPlayer] so notification next/previous move by ayah. */
+    /**
+     * Session over [ExoQuranPlayer.sessionPlayer] so notification next/previous move by ayah, with the
+     * [library] a car chooses from.
+     */
     @Provides
     @Singleton
-    fun provideMediaSession(@ApplicationContext context: Context, quranPlayer: ExoQuranPlayer): MediaSession =
-        MediaSession.Builder(context, quranPlayer.sessionPlayer).build()
+    fun provideMediaSession(
+        @ApplicationContext context: Context,
+        quranPlayer: ExoQuranPlayer,
+        library: ListeningLibrary,
+    ): MediaLibrarySession {
+        // The player is the main thread's, and lives as long as the app.
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val callback = LibraryCallback(library, quranPlayer, scope)
+        val session = MediaLibrarySession.Builder(context, quranPlayer.sessionPlayer, callback).build()
+        // A car keeps the list it was given until it hears of a change.
+        quranPlayer.nowPlaying.map { it?.surah }.distinctUntilChanged().drop(1)
+            .onEach { session.notifyChildrenChanged(ListeningLibrary.RECENT, Int.MAX_VALUE, null) }
+            .launchIn(scope)
+        return session
+    }
 }

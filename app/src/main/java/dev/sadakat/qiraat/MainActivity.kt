@@ -1,6 +1,7 @@
 package dev.sadakat.qiraat
 
 import android.Manifest
+import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,6 +9,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -22,8 +24,10 @@ import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.google.android.play.core.review.ReviewManagerFactory
 import dagger.hilt.android.AndroidEntryPoint
+import dev.sadakat.qiraat.car.ListeningLibrary
 import dev.sadakat.qiraat.core.domain.model.AyahLink
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
@@ -35,6 +39,7 @@ import dev.sadakat.qiraat.shared.presentation.onboarding.isNight
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import javax.inject.Inject
@@ -57,6 +62,9 @@ class MainActivity :
     @Inject
     lateinit var graph: AndroidQiraatGraph
 
+    @Inject
+    lateinit var library: ListeningLibrary
+
     /** What a widget or a link asked to open; kept until the app is there to open it. */
     private val openings = Channel<AppOpening>(Channel.CONFLATED)
 
@@ -66,7 +74,7 @@ class MainActivity :
         super.onCreate(savedInstanceState)
         // Made anew (after a rotation, or from the recent apps), it was opened by its intent already.
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (savedInstanceState == null && !fromHistory) openingOf(intent)?.let(openings::trySend)
+        if (savedInstanceState == null && !fromHistory) follow(intent)
 
         val settings = graph.settings
         val prefs = runBlocking { settings.readingPrefs.first() }
@@ -89,7 +97,19 @@ class MainActivity :
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        follow(intent)
+    }
+
+    /** Opens the place [intent] names, or plays what was asked of an assistant. */
+    private fun follow(intent: Intent) {
         openingOf(intent)?.let(openings::trySend)
+        if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            lifecycleScope.launch {
+                val start = library.startOfSpoken(intent.getStringExtra(SearchManager.QUERY).orEmpty())
+                graph.player.play(start.surah, start.ayah, start.mode)
+                openings.trySend(AppOpening.Player)
+            }
+        }
     }
 
     override fun shareText(text: String) {

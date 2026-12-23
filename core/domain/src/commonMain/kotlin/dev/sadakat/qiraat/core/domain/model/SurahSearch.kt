@@ -1,6 +1,4 @@
-package dev.sadakat.qiraat.shared.presentation.home
-
-import dev.sadakat.qiraat.core.domain.model.Surah
+package dev.sadakat.qiraat.core.domain.model
 
 /**
  * Surah search that tolerates how people actually type surah names: transliterations vary
@@ -9,7 +7,7 @@ import dev.sadakat.qiraat.core.domain.model.Surah
  * names go through the same normalization, then a substring match. A number only matches that surah.
  * The website's search (`apps/qiraat/src/lib/search.ts` in Intently-app/intently) folds the same way.
  */
-internal object SurahSearch {
+object SurahSearch {
 
     /** Harakat, Quranic annotation marks, superscript alef and tatweel. */
     private val arabicMarks = Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]")
@@ -27,6 +25,9 @@ internal object SurahSearch {
     )
 
     private val surahWord = Regex("^(surat|surah|sura)( +|$)")
+
+    /** What an assistant may leave before the name. */
+    private val command = Regex("^(play|recite|listen to)( +|$)")
 
     /** What is no name but folds into part of one: a letter held down (zzz), and Allah, in Al-A'la. */
     private val noName = Regex("([a-z])\\1{2,}|allah")
@@ -50,6 +51,16 @@ internal object SurahSearch {
             number != null -> number == surah.number
             else -> matchesName(surah, query)
         }
+    }
+
+    /**
+     * The one surah of [surahs] that [spoken] words ask for ("play surah An-Nas"): of those that match, the
+     * one with the shortest name, so Nas is An-Nas and not An-Nasr. Null when they name none.
+     */
+    fun best(surahs: List<Surah>, spoken: String): Surah? {
+        val query = spoken.trim().lowercase().replace(command, "").trim()
+        if (query.isEmpty() || surahWord.matches(query)) return null
+        return surahs.filter { matches(it, query) }.minByOrNull { latin(it.nameEnglish).length }
     }
 
     private fun matchesName(surah: Surah, query: String): Boolean {

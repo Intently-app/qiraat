@@ -1,9 +1,8 @@
-package dev.sadakat.qiraat.shared.presentation.home
+package dev.sadakat.qiraat.core.domain.model
 
-import dev.sadakat.qiraat.core.domain.model.Revelation
-import dev.sadakat.qiraat.core.domain.model.Surah
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,6 +22,18 @@ class SurahSearchTest {
     @Test
     fun `an empty query matches everything`() {
         assertTrue(SurahSearch.matches(fatiha, "  "))
+    }
+
+    @Test
+    fun `spoken words find one surah`() {
+        val nasr = surah(110, "An-Nasr", "Divine Support", "سُورَةُ النَّصۡرِ")
+        val surahs = listOf(fatiha, baqara, yaseen, rahman, nasr, ikhlaas, naas)
+
+        assertEquals(naas, SurahSearch.best(surahs, "play surah Nas"))
+        assertEquals(nasr, SurahSearch.best(surahs, "An-Nasr"))
+        assertEquals(yaseen, SurahSearch.best(surahs, "Surah Yasin"))
+        assertEquals(baqara, SurahSearch.best(surahs, "recite 2"))
+        for (words in listOf("", "surah", "play", "some music")) assertNull(words, SurahSearch.best(surahs, words))
     }
 
     @Test
