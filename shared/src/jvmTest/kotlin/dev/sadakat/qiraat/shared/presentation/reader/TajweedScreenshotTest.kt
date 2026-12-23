@@ -46,8 +46,8 @@ class TajweedScreenshotTest {
     fun legendAtDawn() = legend("tajweed_legend_dawn", night = false)
 
     private fun reader(name: String, night: Boolean, pointer: WordPointer, playing: Int? = null) =
-        phoneSnapshot(name, night = night) {
-            CelestialSky(Modifier.fillMaxSize())
+        // Without the sky's motion, which the reader's own pictures show: two of these took over a minute.
+        phoneSnapshot(name, night = night, reduceMotion = true) {
             ReaderScreen(state.copy(playingAyah = playing, followAlong = false), pointer, ReaderActions())
         }
 
