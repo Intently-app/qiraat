@@ -38,7 +38,7 @@
     <string name="retry_download">Retry download</string>
     <string name="remove">Remove</string>
     <string name="remove_download_title">Remove download?</string>
-    <string name="remove_download_text">Delete %1$s\'s audio files from the watch.</string>
+    <string name="remove_download_text">Delete its audio files from the watch.</string>
 
     <!-- Now playing -->
     <string name="nothing_playing">Nothing playing</string>

@@ -35,20 +35,23 @@ fun MaterialScope.khatmTileLayout(
             val portion = labels.portion(state.status)
             val left = labels.left(state.status)
             val heard = labels.heard(state.status)
+            // A small watch has room for the portion and the time only; the title says how far the plan is.
+            val roomy = deviceConfiguration.screenHeightDp >= ROOMY_DP
             textDataCard(
                 onClick = play,
-                title = { text(portion.layoutString, typography = Typography.TITLE_MEDIUM, maxLines = 2) },
-                content = { text(left.layoutString, typography = Typography.BODY_SMALL) },
-                // A small watch has room for the portion and the time only; the title says how far the plan is.
-                secondaryText = if (deviceConfiguration.screenHeightDp < ROOMY_DP) {
-                    null
-                } else {
-                    { text(heard.layoutString) }
+                title = {
+                    val typography = if (roomy) Typography.TITLE_MEDIUM else Typography.TITLE_SMALL
+                    text(portion.layoutString, typography = typography, maxLines = if (roomy) 2 else 3)
                 },
+                content = { text(left.layoutString, typography = Typography.BODY_SMALL) },
+                secondaryText = if (roomy) ({ text(heard.layoutString) }) else null,
                 width = expand(),
                 height = expand(),
                 modifier = LayoutModifier.contentDescription("$portion, $left, $heard"),
-                contentPadding = padding(horizontal = CARD_PADDING_DP, vertical = CARD_PADDING_DP),
+                contentPadding = padding(
+                    horizontal = CARD_PADDING_DP,
+                    vertical = if (roomy) CARD_PADDING_DP else SMALL_PADDING_DP,
+                ),
             )
         },
         bottomSlot = { textEdgeButton(onClick = play) { text(labels.play.layoutString) } },
@@ -65,3 +68,4 @@ private fun MaterialScope.sentence(labels: KhatmTileLabels, sentence: String, op
 
 private const val ROOMY_DP = 210
 private const val CARD_PADDING_DP = 10f
+private const val SMALL_PADDING_DP = 6f

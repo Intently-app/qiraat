@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -100,7 +101,7 @@ private fun TransformingLazyColumnItemScope.HeaderRow(title: String, secondary: 
             .transformedHeight(this, transformationSpec),
         transformation = SurfaceTransformation(transformationSpec),
     ) {
-        Column {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             // The running timer's countdown belongs with its heading, not on the options themselves.
             secondary?.let {

@@ -134,7 +134,8 @@ fun SurahScreen(
             visible = true,
             onDismissRequest = { confirmingRemove = false },
             title = { Text(stringResource(R.string.remove_download_title)) },
-            text = { Text(stringResource(R.string.remove_download_text, surah.nameEnglish)) },
+            // Short, so that the buttons are whole on a small watch as it opens.
+            text = { Text(stringResource(R.string.remove_download_text)) },
             confirmButton = {
                 AlertDialogDefaults.ConfirmButton(
                     onClick = {

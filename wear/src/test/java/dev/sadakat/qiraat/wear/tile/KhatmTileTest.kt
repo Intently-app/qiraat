@@ -106,7 +106,20 @@ class KhatmTileTest {
     @Config(qualifiers = RobolectricDeviceQualifiers.WearOSSmallRound)
     fun portionHeard() = snapshot("wear_tile_khatm_heard_small", KhatmTileState.PortionHeard, SMALL_DP)
 
-    private fun layout(state: KhatmTileState, sizeDp: Int = LARGE_DP): LayoutElement {
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.WearOSSmallRound)
+    fun longestPortionOnASmallWatch() =
+        tileSnapshot("wear_tile_khatm_longest_small", layout(KhatmTileState.Portion(today), SMALL_DP, LONGEST))
+
+    @Test
+    fun longestPortion() =
+        tileSnapshot("wear_tile_khatm_longest_large", layout(KhatmTileState.Portion(today), LARGE_DP, LONGEST))
+
+    private fun layout(
+        state: KhatmTileState,
+        sizeDp: Int = LARGE_DP,
+        portion: String = "Al-Baqara 253 – Aal-i-Imraan 92",
+    ): LayoutElement {
         val device = DeviceParametersBuilders.DeviceParameters.Builder()
             .setScreenWidthDp(sizeDp)
             .setScreenHeightDp(sizeDp)
@@ -122,7 +135,14 @@ class KhatmTileTest {
             allowDynamicTheme = false,
             defaultColorScheme = QuranTileColorScheme,
         ) {
-            khatmTileLayout(state, labels, open = clickable(id = "open"), play = clickable(id = "play"))
+            khatmTileLayout(
+                state,
+                labels.copy(portion = {
+                    portion
+                }),
+                open = clickable(id = "open"),
+                play = clickable(id = "play"),
+            )
         }
     }
 
@@ -131,6 +151,7 @@ class KhatmTileTest {
 
     private companion object {
         const val TODAY = 20_000L
+        const val LONGEST = "Al-Mumtahana 10 – Al-Munaafiqoon 11"
         const val LARGE_DP = 227
         const val SMALL_DP = 192
         const val SCHEMA_MINOR = 500

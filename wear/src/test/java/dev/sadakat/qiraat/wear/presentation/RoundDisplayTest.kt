@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -64,7 +65,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -102,14 +102,18 @@ abstract class RoundDisplayTest(private val size: String, private val fontScale:
         rule.waitForIdle()
         next.tap?.let { rule.onNodeWithText(it).performClick() }
         rule.waitForIdle()
-        val all = mutableSetOf<String>()
+        val all = mutableListOf<Part>()
         val whole = mutableSetOf<String>()
         val wrong = mutableSetOf<String>()
         val steps = if (next.scrolls) SCROLL_STEPS else 0
         for (step in 0..steps) {
             val parts = parts()
-            all += parts.map { it.name }
-            whole += parts.filter { it.fits(next) }.map { it.name }
+            all += parts
+            whole += parts.filter { it.fits(next) }.map { it.id }
+            // A question's answers are there as it's asked, without scrolling.
+            if (step == 0 && next.tap != null && fontScale == 1f) {
+                wrong += parts.filterNot { it.isText || it.fits(next) }.map { "${it.name} as it opens" }
+            }
             wrong += parts.filter { it.shortened }.map { "${it.name} is shortened or broken" }
             // Scrolled as far as it goes, the last line has nowhere better to go.
             val last = parts.filter { it.isText }.maxByOrNull { it.rect.bottom }
@@ -117,7 +121,8 @@ abstract class RoundDisplayTest(private val size: String, private val fontScale:
             if (step == 0 || step == steps) shot("${next.name}_$step")
             if (step < steps) scroll()
         }
-        return (all - whole + wrong).map { "$size ${next.name}: $it" }
+        val never = all.filterNot { it.id in whole }.map { it.name }.toSet()
+        return (never + wrong).map { "$size ${next.name}: $it" }
     }
 
     private fun scroll() {
@@ -145,13 +150,14 @@ abstract class RoundDisplayTest(private val size: String, private val fontScale:
     /** What the screen in front holds: a dialog is a root of its own, over the screen that asked. */
     private fun parts(): List<Part> {
         val screen = rule.onAllNodes(isRoot(), useUnmergedTree = true).onLast().fetchSemanticsNode()
-        val nodes = screen.andInside()
+        // A dialog also measures copies of its parts, which it never places.
+        val nodes = screen.andInside().filter { it.layoutInfo.isPlaced }
         val buttons = nodes.filter { SemanticsActions.OnClick in it.config }.map { node ->
             val (width, height) = node.layoutInfo.coordinates.size
             val bounds = Rect(0f, 0f, width.toFloat(), height.toFloat())
-            Part("button ${node.words()}", node.toRoot(bounds), round = true)
+            Part("${node.id}", "button ${node.words()}", node.toRoot(bounds), round = true)
         }
-        return nodes.flatMap(::lines) + buttons.filterNot { it.name in EDGE_BUTTONS }
+        return nodes.flatMap(::lines) + buttons.filterNot { it.name in EDGE_BUTTONS || it.rect.isEmpty }
     }
 
     private fun SemanticsNode.andInside(): List<SemanticsNode> = listOf(this) + children.flatMap { it.andInside() }
@@ -169,6 +175,7 @@ abstract class RoundDisplayTest(private val size: String, private val fontScale:
         return (0 until layout.lineCount).map { line ->
             val base = layout.getLineBaseline(line)
             Part(
+                "${node.id}/$line",
                 "\"${layout.layoutInput.text.substring(layout.getLineStart(line), layout.getLineEnd(line)).trim()}\"",
                 node.toRoot(
                     Rect(layout.getLineLeft(line), base - letters * CAPITALS, layout.getLineRight(line), base),
@@ -185,14 +192,17 @@ abstract class RoundDisplayTest(private val size: String, private val fontScale:
         return line < lineCount - 1 && text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit()
     }
 
+    /** Where [rect] is on the display, at the size it has there; a turned button keeps its own width and height. */
     private fun SemanticsNode.toRoot(rect: Rect): Rect {
         val at = layoutInfo.coordinates
-        val a = at.localToRoot(rect.topLeft)
-        val b = at.localToRoot(rect.bottomRight)
-        return Rect(min(a.x, b.x), a.y, max(a.x, b.x), b.y)
+        val corner = at.localToRoot(rect.topLeft)
+        val width = (at.localToRoot(rect.topRight) - corner).getDistance()
+        val height = (at.localToRoot(rect.bottomLeft) - corner).getDistance()
+        return Rect(at.localToRoot(rect.center) - Offset(width / 2, height / 2), Size(width, height))
     }
 
     private inner class Part(
+        val id: String,
         val name: String,
         val rect: Rect,
         val round: Boolean = false,
