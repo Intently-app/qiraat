@@ -184,13 +184,19 @@ class HifzScheduleTest {
             val stored = plan.copy(goal = goal).doneFor(FIRST)
             assertEquals(stored, HifzPlan.decode(stored.encode()))
         }
+        assertEquals(plan.newPerDay, HifzPlan.decode("quran;${plan.newPerDay};5;1;;0")?.newPerDay)
         for (text in listOf(
             "",
-            "quran;3;5;1",
-            "quran;0;5;1;",
-            "juz:9-3;3;5;1;",
-            "quran;3;5;1;1:2:3",
-            "quran;3;5;1;9999:0:1:1:1",
+            "quran;3;5;1;",
+            // Each like a plan but for one thing.
+            "quran;0;5;1;;0",
+            "quran;3;21;1;;0",
+            "quran;three;5;1;;0",
+            "quran;3;5;1;;",
+            "juz:9-3;3;5;1;;0",
+            "quran;3;5;1;1:2:3;0",
+            "quran;3;5;1;0:0:1:1:1;0",
+            "quran;3;5;1;9999:0:1:1:1;0",
         )) {
             assertNull(text, HifzPlan.decode(text))
         }
