@@ -29,6 +29,9 @@ data class NowPlaying(
     /** The surah began by itself, when the one before it had been recited to its end ([PlayOn]). */
     val playedOn: Boolean = false,
 ) {
+    /** It is heard, or will be once its audio has come. */
+    val isActive: Boolean get() = isPlaying || isBuffering
+
     /** Ayahs in the playing surah. */
     val ayahCount: Int get() = QuranMeta.ayahCount(surah)
 

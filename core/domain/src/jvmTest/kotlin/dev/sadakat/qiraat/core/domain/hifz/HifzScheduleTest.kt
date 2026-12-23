@@ -117,13 +117,14 @@ class HifzScheduleTest {
     }
 
     /** The days until every ayah of [goal] is begun, slipping on one ayah in [slipEvery]. */
-    private fun daysTaken(goal: KhatmGoal, newPerDay: Int, slipEvery: Int): Int {
+    private fun daysTaken(goal: KhatmGoal, newPerDay: Int, slipEvery: Int, onReviews: (Int) -> Unit = {}): Int {
         var current = plan.copy(goal = goal, newPerDay = newPerDay)
         val chance = Random(1)
         var days = 0
         while (true) {
             val asked = HifzSchedule.day(current, FIRST + days)
             if (asked.isGoalLearned) return days
+            onReviews(asked.review.size)
             for (ayah in asked.review + asked.new) {
                 val slipped = slipEvery > 0 && chance.nextInt(slipEvery) == 0
                 current = current.marked(ayah, if (slipped) HifzMark.SHAKY else HifzMark.SOLID, FIRST + days)
@@ -137,7 +138,9 @@ class HifzScheduleTest {
         val juz = KhatmGoal.JuzRange(30, 30)
         for (newPerDay in listOf(1, 3, 5, 10, 20)) {
             val promised = HifzSchedule.daysToLearn(juz.ayahs.size, newPerDay)
-            assertEquals(promised, daysTaken(juz, newPerDay, slipEvery = 0))
+            var most = 0
+            assertEquals(promised, daysTaken(juz, newPerDay, slipEvery = 0) { most = maxOf(most, it) })
+            assertEquals("a day at most", HifzSchedule.mostToRevise(juz.ayahs.size, newPerDay), most)
             assertEquals(promised, daysTaken(juz, newPerDay, slipEvery = 5))
         }
     }
