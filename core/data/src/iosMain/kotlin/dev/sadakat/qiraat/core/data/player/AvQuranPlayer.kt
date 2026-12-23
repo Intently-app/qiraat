@@ -547,6 +547,7 @@ class AvQuranPlayer(
 
                 RepeatStep.Finish -> {
                     repeat = RepeatSetting.Off
+                    ended = next == null
                     publish()
                 }
             }

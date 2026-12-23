@@ -6,7 +6,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlin.coroutines.CoroutineContext
@@ -35,19 +34,25 @@ class HifzTracker(
     }.flowOn(background)
 
     /** Starts a plan [nowMs], or changes the one there is: what was memorised stays, also outside the new goal. */
-    suspend fun save(goal: KhatmGoal, newPerDay: Int, repeats: Int, lastSurahFirst: Boolean, nowMs: Long) {
-        val old = settings.hifzPlan.first()
-        val startedAt = old?.startedAt ?: nowMs
-        settings.setHifzPlan(HifzPlan(goal, newPerDay, repeats, lastSurahFirst, old?.records.orEmpty(), startedAt))
-    }
+    suspend fun save(goal: KhatmGoal, newPerDay: Int, repeats: Int, lastSurahFirst: Boolean, nowMs: Long) =
+        settings.updateHifzPlan { old ->
+            HifzPlan(
+                goal,
+                newPerDay,
+                repeats,
+                lastSurahFirst,
+                old?.records.orEmpty(),
+                startedAt = old?.startedAt ?: nowMs,
+            )
+        }
 
     /** Notes how [ayah] (by global number) went just now. */
     suspend fun mark(ayah: Int, mark: HifzMark) {
-        val plan = settings.hifzPlan.first() ?: return
-        settings.setHifzPlan(HifzSchedule.marked(plan, ayah, mark, today()))
+        val day = today()
+        settings.updateHifzPlan { plan -> plan?.let { HifzSchedule.marked(it, ayah, mark, day) } }
     }
 
-    suspend fun end() = settings.setHifzPlan(null)
+    suspend fun end() = settings.updateHifzPlan { null }
 
     private companion object {
         const val DAY_CHECK_MS = 60_000L

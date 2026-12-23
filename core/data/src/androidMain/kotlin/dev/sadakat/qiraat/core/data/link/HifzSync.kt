@@ -6,7 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** How one device's copy of the memorising plan reaches the other; kept behind an interface for tests. */
@@ -39,14 +38,12 @@ class HifzSync(private val settings: QuranSettings, private val channel: HifzCha
     }
 
     /** Takes in the other side's copy. */
-    suspend fun receive(message: HifzMessage) {
-        val mine = settings.hifzPlan.first()
+    suspend fun receive(message: HifzMessage) = settings.updateHifzPlan { mine ->
         val theirs = message.plan
-        val merged = when (side) {
+        when (side) {
             Side.PHONE -> if (theirs == null) mine else mine?.mergedWith(theirs)
             Side.WATCH -> if (mine == null) theirs else theirs?.mergedWith(mine)
         }
-        if (merged != mine) settings.setHifzPlan(merged)
     }
 
     companion object {
