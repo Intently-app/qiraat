@@ -25,8 +25,11 @@ is no gap).
 
 Durations are measured with ffprobe over the local quran_audio/ folder (see quran_audio/README.md),
 which mirrors the CDN and Hugging Face files byte for byte. The learner reciters (REMOTE_TRACKS) aren't
-in that folder: their files have a constant bitrate, so the length follows from the size, which the
-server tells with a file's first ten bytes (its ID3 tag's size).
+in that folder: each of their files has a constant bitrate, so its length follows from its size and its
+first bytes (its ID3 tag's size, and the bitrate: a file or two aren't their folder's).
+
+Words end with their file: the aligner's last word may run an encoder frame or two past it, and is cut
+there. One that runs on further is aligned to another recording, and stops the build.
 
 Usage (from the repo root; needs ffprobe):
   python3 scripts/build_audio_timing.py [--align-zip quran-align-data-2016-11-24.zip] [--audio quran_audio]
@@ -82,6 +85,9 @@ MARK_COUNTED_AFTER_FIRST_WORD = {(10, 1), (13, 1)}
 # Words shorter than this share of a gap are stretched by borrowing from the previous word.
 MIN_WORD_MS = 120
 
+# How far past its file's end a last word may run: two frames of an mp3 at 44.1 kHz.
+MAX_OVERRUN_MS = 53
+
 AUDIO_TRACKS = {
     "ar": os.path.join("arabic", "alafasy-128k"),
     "en": os.path.join("english", "saheeh-intl-walk-192k"),
@@ -91,15 +97,18 @@ AUDIO_TRACKS = {
     "ar.sudais": os.path.join("arabic", "sudais-192k"),
     "bn.baezeed": os.path.join("bangla", "baezeed-verses"),
 }
-# Tracks measured on everyayah.com: their folder there. All are constant 128 kbps.
+# Tracks measured on everyayah.com: their folder there.
 REMOTE_TRACKS = {
     "ar.husary": "Husary_128kbps",
     "ar.husary-muallim": "Husary_Muallim_128kbps",
     "ar.minshawi": "Minshawy_Murattal_128kbps",
 }
-REMOTE_KBPS = 128
 REMOTE_HOST = "everyayah.com"
 REMOTE_CONNECTIONS = 6
+REMOTE_HEAD_BYTES = 8192  # enough for the ID3 tag and the first frame after it
+# kbps of a layer III frame by its header's bitrate index: MPEG-1, and MPEG-2 and 2.5.
+MPEG_1_KBPS = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)
+MPEG_2_KBPS = (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)
 # Tracks whose basmala is a file of its own per surah (the others reuse 1:1).
 INTRO_TRACKS = {
     "bn": os.path.join("bangla", "bangla-translation-verses", "intro"),
@@ -188,6 +197,13 @@ def fill_gaps(spans, words, duration_ms):
         i = run_end
 
 
+def cut_at_end(key, spans, duration_ms):
+    """[spans] with none ending after the file's [duration_ms]."""
+    if spans[-1][1] > duration_ms + MAX_OVERRUN_MS:
+        raise ValueError(f"{key}: words until {spans[-1][1]} ms of a file of {duration_ms} ms")
+    return [(min(start, duration_ms), min(end, duration_ms)) for start, end in spans]
+
+
 def validate_spans(key, spans, word_count):
     if len(spans) != word_count:
         raise ValueError(f"{key}: {len(spans)} timed words for {word_count} words")
@@ -214,8 +230,9 @@ def build_timings(texts, alignments, durations_ar):
             if key not in alignments:  # the aligner gave up on it: no word pointer there
                 continue
             text = texts[key]
-            spans = word_spans(surah, ayah, text, alignments[key],
-                               durations_ar[FIRST_AYAH[surah - 1] + ayah - 2])
+            length = durations_ar[FIRST_AYAH[surah - 1] + ayah - 2]
+            spans = word_spans(surah, ayah, text, alignments[key], length)
+            spans = cut_at_end(f"{surah}:{ayah}", spans, length)
             validate_spans(f"{surah}:{ayah}", spans, len(display_words(text)))
             rows.append([ayah, [ms for span in spans for ms in span]])
         per_surah.append(rows)
@@ -272,30 +289,51 @@ def probe_ms(path):
     return round(float(out.strip()) * 1000)
 
 
-def cbr_ms(size, head, kbps):
+def frame_at(head, at):
+    """(kbps, bytes) of the mp3 frame that opens at [at] in [head]; None if none does."""
+    # It opens with eleven set bits; then the version, layer III, and in the next byte bitrate, rate and padding.
+    if at + 2 >= len(head) or head[at] != 0xFF or head[at + 1] & 0xE6 != 0xE2:
+        return None
+    bitrate, rate, padding = head[at + 2] >> 4, head[at + 2] >> 2 & 3, head[at + 2] >> 1 & 1
+    if not 0 < bitrate < 15 or rate == 3:
+        return None
+    first = head[at + 1] & 0x18 == 0x18  # MPEG-1; the rest are MPEG-2, of half the rate and half the frame
+    kbps = (MPEG_1_KBPS if first else MPEG_2_KBPS)[bitrate]
+    hertz = (44100, 48000, 32000)[rate] // (1 if first else 2)
+    return kbps, (144000 if first else 72000) * kbps // hertz + padding
+
+
+def cbr_ms(size, head):
     """The length of a constant-bitrate mp3 of [size] bytes that begins with [head], less its ID3 tag."""
     tag = 0
     if head[:3] == b"ID3":  # its size: four bytes of seven bits each
         tag = 10 + sum((byte & 0x7F) << shift for byte, shift in zip(head[6:10], (21, 14, 7, 0)))
-    return round((size - tag) * 8 / kbps)
+    for at in range(tag, len(head)):
+        frame = frame_at(head, at)
+        # Stray bytes can look like a frame too; a real one is followed by another where it ends.
+        if frame and frame_at(head, at + frame[1]):
+            return round((size - tag) * 8 / frame[0])
+    raise ValueError(f"No mp3 frame in the first {len(head)} bytes")
 
 
 def measure_remote(folder):
     """[ms by global ayah - 1] of a verse-by-verse [folder] on everyayah.com."""
     keys = [f"{surah:03d}{ayah:03d}" for surah, count in enumerate(VERSES, 1) for ayah in range(1, count + 1)]
 
+    wanted = {"Range": f"bytes=0-{REMOTE_HEAD_BYTES - 1}"}
+
     def part(offset):
         connection, lengths = http.client.HTTPSConnection(REMOTE_HOST, timeout=30, context=tls_context()), {}
         for key in keys[offset::REMOTE_CONNECTIONS]:
             for attempt in range(6):
                 try:
-                    connection.request("GET", f"/data/{folder}/{key}.mp3", headers={"Range": "bytes=0-9"})
+                    connection.request("GET", f"/data/{folder}/{key}.mp3", headers=wanted)
                     response = connection.getresponse()
                     head = response.read()
                     if response.status != 206:
                         raise OSError(f"{folder}/{key}.mp3: HTTP {response.status}")
                     size = int(response.getheader("Content-Range").rsplit("/", 1)[1])
-                    lengths[key] = cbr_ms(size, head, REMOTE_KBPS)
+                    lengths[key] = cbr_ms(size, head)
                     break
                 except (OSError, http.client.HTTPException):
                     connection.close()

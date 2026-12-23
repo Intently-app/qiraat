@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.core.data.translation
 
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.TranslatedAyah
+import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -35,14 +36,14 @@ internal object QuranEncParser {
         .filter { versionForm.matches(it.version) }
         .associate { it.key to it.version }
 
-    /** Every ayah of [surah], in order, none missing and none empty. */
-    fun ayahs(answer: String, surah: Int): List<TranslatedAyah> {
+    /** Every ayah of [surah], in order, none missing and none empty, as [source]'s. */
+    fun ayahs(answer: String, surah: Int, source: TranslationSource): List<TranslatedAyah> {
         val ayahs = json.decodeFromString<SurahAnswer>(answer).result
         require(ayahs.size == QuranMeta.ayahCount(surah)) { "${ayahs.size} ayahs for surah $surah" }
         return ayahs.mapIndexed { index, ayah ->
             require(ayah.sura.toInt() == surah && ayah.aya.toInt() == index + 1) { "Out of order at ${ayah.aya}" }
             require(ayah.translation.isNotBlank()) { "No text for $surah:${ayah.aya}" }
-            TranslatedAyah(ayah.translation.trim(), ayah.footnotes?.trim()?.takeIf { it.isNotEmpty() })
+            TranslatedAyah(ayah.translation.trim(), source, ayah.footnotes?.trim()?.takeIf { it.isNotEmpty() })
         }
     }
 }

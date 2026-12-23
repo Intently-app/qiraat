@@ -44,6 +44,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.presentation.components.CenteredMessage
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
+import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.hifz_after
@@ -178,11 +179,12 @@ private fun Ayah(ayah: HifzAyahUi, state: HifzSessionUiState, pointer: WordPoint
                 Spacer(Modifier.height(Celestial.spacing.lg))
                 BasicText(
                     ayah.translation,
-                    style = Celestial.type.body.forTranslation().copy(
+                    style = Celestial.type.body.forTranslation(ayah.source).copy(
                         color = colors.inkMuted,
                         textAlign = TextAlign.Center,
                     ),
                 )
+                TranslationCredit(ayah.source, textAlign = TextAlign.Center)
             }
         }
     }

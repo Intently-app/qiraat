@@ -26,7 +26,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import dev.sadakat.qiraat.core.domain.model.TranslationPacks
 import dev.sadakat.qiraat.core.domain.player.PlaybackError
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.CelestialTheme
@@ -34,7 +33,6 @@ import dev.sadakat.qiraat.shared.designsystem.kit.Toast
 import dev.sadakat.qiraat.shared.presentation.about.AboutScreen
 import dev.sadakat.qiraat.shared.presentation.onboarding.OnboardingRoute
 import dev.sadakat.qiraat.shared.presentation.onboarding.isNight
-import dev.sadakat.qiraat.shared.presentation.translation.ReadingIn
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.playback_error_failed
 import dev.sadakat.qiraat.shared.resources.playback_error_network
@@ -58,7 +56,6 @@ fun QiraatApp(
 ) {
     val prefs by graph.settings.readingPrefs.collectAsStateWithLifecycle(null)
     val onboarded by graph.settings.onboardingDone.collectAsStateWithLifecycle(null)
-    val translation by graph.settings.translation.collectAsStateWithLifecycle(null)
     val loadedPrefs = prefs ?: return
     when (onboarded) {
         null -> Unit
@@ -75,9 +72,7 @@ fun QiraatApp(
             reduceMotion = loadedPrefs.reduceMotion,
             arabicScale = loadedPrefs.arabicTextSize.scale,
         ) {
-            ReadingIn(TranslationPacks.of(translation)) {
-                AppNavigation(graph, platform, openings, modifier)
-            }
+            AppNavigation(graph, platform, openings, modifier)
         }
     }
 }

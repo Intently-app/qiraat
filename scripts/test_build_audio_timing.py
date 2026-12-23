@@ -112,14 +112,37 @@ class BuildTimingsTest(unittest.TestCase):
         self.assertEqual(per_surah[1][254], [255, [0, 100, 100, 250]])
 
 
+def frames(header, length):
+    """Two mp3 frames, all silence but their headers."""
+    return (header + bytes(length - 4)) * 2
+
+
 class RemoteLengthTest(unittest.TestCase):
     def test_an_untagged_file_is_all_sound(self):
-        self.assertEqual(bat.cbr_ms(202420, b"\xff\xfb\x90\x64" + bytes(6), 128), 12651)
+        self.assertEqual(bat.cbr_ms(202420, frames(b"\xff\xfb\x90\x64", 417)), 12651)
 
     def test_the_id3_tag_is_not_sound(self):
         # Al-Husary's 112:1: a tag of 4086 bytes and its ten-byte header.
-        head = b"ID3\x03\x00\x00" + bytes([0, 0, 4086 >> 7, 4086 & 127])
-        self.assertEqual(bat.cbr_ms(97428, head, 128), 5833)
+        head = b"ID3\x03\x00\x00" + bytes([0, 0, 4086 >> 7, 4086 & 127]) + bytes(4086) + frames(b"\xff\xfa\x90\x00", 417)
+        self.assertEqual(bat.cbr_ms(97428, head), 5833)
+
+    def test_a_file_of_another_bitrate_than_its_folder_s_is_told_apart(self):
+        # Al-Husary's 39:31, 64 kbps (MPEG-2) among files of 128.
+        self.assertEqual(bat.cbr_ms(135417, frames(b"\xff\xf3\x80\x64", 208)), 16927)
+
+    def test_stray_bytes_like_a_frame_are_no_frame(self):
+        # Before the first frame of Al-Husary's teaching 16:97 stands what looks like one of 192 kbps.
+        head = b"\xff\xfa\xb5\x35" + bytes(300) + frames(b"\xff\xfb\x90\x64", 417)
+        self.assertEqual(bat.cbr_ms(583690, head), 36481)
+
+    def test_what_is_no_mp3_is_refused(self):
+        with self.assertRaises(ValueError):
+            bat.cbr_ms(135417, bytes(64))
+
+    def test_words_end_with_their_file(self):
+        self.assertEqual(bat.cut_at_end("1:1", [(0, 100), (100, 230)], 200), [(0, 100), (100, 200)])
+        with self.assertRaises(ValueError):
+            bat.cut_at_end("1:1", [(0, 100), (100, 6000)], 200)
 
     def test_words_move_with_the_recording(self):
         self.assertEqual(bat.moved([[0, 1, 100, 250]], 26), [[0, 1, 126, 276]])
