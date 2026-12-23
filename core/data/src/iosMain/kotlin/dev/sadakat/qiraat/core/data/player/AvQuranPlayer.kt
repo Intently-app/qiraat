@@ -327,6 +327,12 @@ class AvQuranPlayer(
         }
     }
 
+    /** Pauses, also between two items: the one that would follow by itself must not. */
+    private fun pause() {
+        crossingBoundary = false
+        player.pause()
+    }
+
     override fun togglePlayPause() {
         if (queue.isEmpty()) return
         when {
@@ -338,7 +344,7 @@ class AvQuranPlayer(
                 _error.value = null
             }
 
-            isPlayingOrCrossing -> player.pause()
+            isPlayingOrCrossing -> pause()
 
             // A queue restored or re-queued paused, or one that ended: play from where it stands,
             // from the last ayah's start when the surah is over (play() alone never leaves an
@@ -491,7 +497,13 @@ class AvQuranPlayer(
             val items = QueuePlan.plan(surah, mode, voice)
             val line = timelineOf(items)
             // Something else may have been asked for while the lengths were read.
-            if (!crossingBoundary || currentId() != last) return@launch
+            if (currentId() != last) return@launch
+            if (!crossingBoundary) {
+                // Paused meanwhile, or played again already.
+                ended = !isPlayingOrCrossing
+                publish()
+                return@launch
+            }
             savedPosition = null
             repeatProgress = RepeatProgress()
             playedOn = true
@@ -581,7 +593,7 @@ class AvQuranPlayer(
             player.seekToTime(cmTimeOf(positionMs))
             recorder.soughtWithin(fromMs, positionMs)
         }
-        if (playWhenReady) playRate(speed) else player.pause()
+        if (playWhenReady) playRate(speed) else pause()
         positionMoves.value++
         publish()
     }
@@ -594,7 +606,7 @@ class AvQuranPlayer(
         val timer = sleep ?: return null
         val now = monotonicNow()
         if (timer.isDue(now)) {
-            player.pause()
+            pause()
             finishSleepTimer()
             return null
         }
@@ -776,7 +788,7 @@ class AvQuranPlayer(
         val userInfo = notification?.userInfo ?: return
         val reason = (userInfo[AVAudioSessionRouteChangeReasonKey] as? NSNumber)?.longValue ?: return
         if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable.toLong()) {
-            player.pause()
+            pause()
             publish()
         }
     }
@@ -787,12 +799,12 @@ class AvQuranPlayer(
     private fun wireRemoteCommands() {
         val center = MPRemoteCommandCenter.sharedCommandCenter()
         center.playCommand.addTargetWithHandler {
-            playRate(speed)
-            publish()
+            // As the app's own button: an ended surah needs more than a rate to play again.
+            if (!isPlayingOrCrossing) togglePlayPause()
             MPRemoteCommandHandlerStatusSuccess
         }
         center.pauseCommand.addTargetWithHandler {
-            player.pause()
+            pause()
             publish()
             MPRemoteCommandHandlerStatusSuccess
         }
