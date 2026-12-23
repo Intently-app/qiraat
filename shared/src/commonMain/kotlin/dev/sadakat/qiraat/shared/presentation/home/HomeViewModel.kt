@@ -8,6 +8,7 @@ import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Surah
+import dev.sadakat.qiraat.core.domain.model.SurahSearch
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.repository.LastPosition

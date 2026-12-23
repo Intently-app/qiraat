@@ -51,9 +51,8 @@ Navigation indexes (operate on `List<QueueItemId>`):
 - `pairsContaining(fileId)` — every surah/track pair a file belongs to (the shared basmala belongs
   to many; per-surah files like `"bn/intro/2"` to one).
 
-## Presentation-side pure logic
-`shared/src/commonMain/kotlin/dev/sadakat/qiraat/shared/presentation/home/SurahSearch.kt` (`internal object SurahSearch`) is UI support logic, not a
-domain object: `matches(surah, rawQuery)` finds surahs however their names are spelled —
+## `model/SurahSearch.kt` — finding a surah by name
+`best(surahs, spoken)` picks the one surah spoken words ask for; `matches(surah, rawQuery)` finds surahs however their names are spelled —
 transliteration variants folded (ee→i, oo→u, doubled letters collapsed, trailing vowel+h dropped),
 Arabic matched without diacritics (marks stripped, alef forms unified, ta marbuta → ha, alef
 maqsura → ya), a bare number matches that surah.

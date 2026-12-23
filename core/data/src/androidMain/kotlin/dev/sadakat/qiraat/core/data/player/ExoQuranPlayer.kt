@@ -302,34 +302,86 @@ class ExoQuranPlayer(
         _error.value = null
         // The repeat that belongs to the new queue. A repeat belongs to its surah: moving within
         // it follows the manual-move rules, a new surah drops it — unless one comes with the queue.
-        val (target, targetProgress) = when {
+        val target = when {
             // A passage's repeat is its own (a loop over it, or none): nothing carries over.
             repeat != RepeatSetting.Off || passageEnd != null -> repeat to RepeatProgress()
 
-            _nowPlaying.value?.surah == surah -> RepeatPolicy.onManualMove(this.repeat, repeatProgress, fromAyah)
-
-            else -> RepeatSetting.Off to RepeatProgress()
+            else -> repeatInto(surah, fromAyah)
         }
         scope.launch {
-            this@ExoQuranPlayer.mode = mode
-            voice = settings.banglaVoice.first()
-            savedPosition = null
-            rememberPosition = remember
-            isPassage = passageEnd != null
-            this@ExoQuranPlayer.repeat = target
-            repeatProgress = targetProgress
-            applySpeed(settings.playbackSpeed.first())
             // A passage is the surah's items for its ayahs, no basmala: the queue ends where it does.
-            val ayahs = passageEnd?.let { fromAyah..it }
-            val items = QuranMediaItems.build(quranText.surah(surah), mode, voice)
-                .filter { item -> ayahs == null || QueueItemId.parse(item.mediaId)?.ayah in ayahs }
-            timeline = timelineOf(surah, mode, voice, ayahs)
-            exoPlayer.setMediaItems(items, QueuePlan.indexOfAyah(ids(items), fromAyah), 0L)
+            val queue = queueOf(surah, fromAyah, mode, passageEnd?.let { fromAyah..it })
+            adopt(queue, target, remember)
+            exoPlayer.setMediaItems(queue.items, queue.startIndex, 0L)
             exoPlayer.prepare()
             exoPlayer.playWhenReady = playWhenReady
             if (playWhenReady) startPlaybackService()
         }
     }
+
+    /** The repeat as it is after moving to [ayah] of [surah]: kept by the manual-move rules, dropped by a new surah. */
+    private fun repeatInto(surah: Int, ayah: Int): Pair<RepeatSetting, RepeatProgress> =
+        if (_nowPlaying.value?.surah == surah) {
+            RepeatPolicy.onManualMove(repeat, repeatProgress, ayah)
+        } else {
+            RepeatSetting.Off to RepeatProgress()
+        }
+
+    /** A surah's items and what the player has to know about them. */
+    private class Queue(
+        val surah: Int,
+        val fromAyah: Int,
+        val items: List<MediaItem>,
+        val startIndex: Int,
+        val mode: RecitationMode,
+        val voice: BanglaVoice,
+        val timeline: SurahTimeline?,
+        val speed: PlaybackSpeed,
+        val isPassage: Boolean,
+    )
+
+    private suspend fun queueOf(surah: Int, fromAyah: Int, mode: RecitationMode, passage: IntRange? = null): Queue {
+        val voice = settings.banglaVoice.first()
+        val items = QuranMediaItems.build(quranText.surah(surah), mode, voice)
+            .filter { item -> passage == null || QueueItemId.parse(item.mediaId)?.ayah in passage }
+        return Queue(
+            surah = surah,
+            fromAyah = fromAyah,
+            items = items,
+            startIndex = QueuePlan.indexOfAyah(ids(items), fromAyah),
+            mode = mode,
+            voice = voice,
+            timeline = timelineOf(surah, mode, voice, passage),
+            speed = settings.playbackSpeed.first(),
+            isPassage = passage != null,
+        )
+    }
+
+    /** Makes [queue]'s state the player's; its items follow in the same step. */
+    private fun adopt(queue: Queue, target: Pair<RepeatSetting, RepeatProgress>, remember: Boolean) {
+        mode = queue.mode
+        voice = queue.voice
+        savedPosition = null
+        rememberPosition = remember
+        isPassage = queue.isPassage
+        repeat = target.first
+        repeatProgress = target.second
+        applySpeed(queue.speed)
+        timeline = queue.timeline
+    }
+
+    /** The queue made for a media controller, until it hands its items to [sessionPlayer]. */
+    private var requested: Queue? = null
+
+    /**
+     * [surah] in [mode] from [fromAyah] (0 = basmala), for a media controller such as a car: it gives
+     * the items to [sessionPlayer] itself, which then plays them as [play] would. Call on the main thread.
+     */
+    suspend fun queueFor(surah: Int, fromAyah: Int, mode: RecitationMode): SessionQueue =
+        queueOf(surah, fromAyah, mode).also { requested = it }.let { SessionQueue(it.items, it.startIndex) }
+
+    /** What a media controller is given to play: a surah's items, and the one to begin at. */
+    class SessionQueue(val items: List<MediaItem>, val startIndex: Int)
 
     override fun togglePlayPause() {
         val idleWithQueue = exoPlayer.playbackState == Player.STATE_IDLE && exoPlayer.mediaItemCount > 0
@@ -703,6 +755,15 @@ class ExoQuranPlayer(
 
         override fun seekTo(positionMs: Long) {
             if (currentTimeline() == null) super.seekTo(positionMs) else this@ExoQuranPlayer.seekTo(positionMs)
+        }
+
+        override fun setMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long) {
+            requested?.takeIf { it.items == mediaItems }?.let {
+                _error.value = null
+                adopt(it, repeatInto(it.surah, it.fromAyah), remember = true)
+            }
+            requested = null
+            super.setMediaItems(mediaItems, startIndex, startPositionMs)
         }
 
         override fun isCommandAvailable(command: Int): Boolean =

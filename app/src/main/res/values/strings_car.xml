@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a car's screen lists. -->
+<resources>
+    <string name="car_recent">Recent</string>
+    <string name="car_surahs">Surahs</string>
+    <string name="car_downloaded">Downloaded</string>
+    <string name="car_continue">Continue listening</string>
+    <string name="car_place">%1$s %2$d:%3$d</string>
+</resources>
