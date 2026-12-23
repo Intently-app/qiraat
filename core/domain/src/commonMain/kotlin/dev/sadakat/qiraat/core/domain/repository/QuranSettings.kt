@@ -76,7 +76,8 @@ interface QuranSettings {
     /** What is being memorised, and how well each ayah holds; null without a plan. */
     val hifzPlan: Flow<HifzPlan?>
 
-    suspend fun setHifzPlan(plan: HifzPlan?)
+    /** Changes the plan in one step: what another part of the app, or the watch, changes meanwhile isn't lost. */
+    suspend fun updateHifzPlan(transform: (HifzPlan?) -> HifzPlan?)
 
     /** When the app was used and last asked for a store rating. */
     val ratingMemory: Flow<RatingMemory>

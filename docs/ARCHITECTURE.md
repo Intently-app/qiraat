@@ -110,7 +110,8 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
 - `hifz/` — memorising with a plan. `HifzPlan` holds the goal (a `KhatmGoal`), its size a day and a
   `HifzRecord` for every ayah begun. `HifzSchedule` is the pure rule: what a day asks for, and when a marked
   ayah comes back (1, 3, 7, 14, 30, 60, 120 days while it is solid; tomorrow, and two breaks shorter, after a
-  slip; at most 40 a day, and nothing new while behind). `HifzTracker` follows it through the days.
+  slip; a day asks for at most twice the plan's ordinary revision, and nothing new while behind, so a plan
+  ends when its sheet says). `HifzTracker` follows it through the days.
 - `reels/AyahOfTheDay` — the widget's ayah for a day, from a list chosen by hand (each one read by itself,
   and short enough to be shown whole; `:app`'s `ArabicPictureTest` holds the list to that).
 - `ListenTracker` — which ayahs count as heard: an ayah counts once its **Arabic** item plays to its

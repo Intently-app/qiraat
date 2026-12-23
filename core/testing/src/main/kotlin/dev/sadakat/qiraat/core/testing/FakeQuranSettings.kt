@@ -78,8 +78,8 @@ class FakeQuranSettings(
         khatmPlan.value = plan
     }
 
-    override suspend fun setHifzPlan(plan: HifzPlan?) {
-        hifzPlan.value = plan
+    override suspend fun updateHifzPlan(transform: (HifzPlan?) -> HifzPlan?) {
+        hifzPlan.update(transform)
     }
 
     override suspend fun updateRatingMemory(transform: (RatingMemory) -> RatingMemory) {

@@ -9,6 +9,7 @@ import dev.sadakat.qiraat.core.domain.hifz.HifzTracker
 import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
+import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
@@ -72,6 +73,16 @@ class RevisionViewModelTest {
         val records = settings.hifzPlan.value!!.records
         assertEquals("practice changes no mark", TODAY + 1, records.getValue(first).dueDay)
         assertEquals(TODAY + 14, records.getValue(first + 1).dueDay)
+    }
+
+    @Test
+    fun `what was playing waits while they recite from memory`() = runTest {
+        player.play(36, 5, RecitationMode.ARABIC_ONLY)
+        viewModel().uiState.test {
+            awaitWhere { it.ayah != null }
+            assertEquals(36 to false, player.nowPlaying.value?.run { surah to isPlaying })
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

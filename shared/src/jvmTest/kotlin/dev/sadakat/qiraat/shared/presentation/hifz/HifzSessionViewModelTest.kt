@@ -123,6 +123,49 @@ class HifzSessionViewModelTest {
     }
 
     @Test
+    fun `the listener's own recitation waits while they recite from memory`() = runTest {
+        plan()
+        player.play(36, 5, RecitationMode.ARABIC_ONLY)
+        viewModel().uiState.test {
+            awaitWhere { it.phase == HifzPhase.RECITE && it.ayah != null }
+            assertEquals(36 to false, player.nowPlaying.value?.run { surah to isPlaying })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `an ayah being revised is heard once, as the screen says`() = runTest {
+        plan()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            awaitWhere { it.ayah?.kind == HifzKind.REVIEW }
+            viewModel.listenAgain()
+            assertEquals(1, awaitWhere { it.isPlaying }.repeats)
+            assertEquals(1, player.playPassageCalls.single().times)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `to check, an ayah plays once, also when its listening was cut short`() = runTest {
+        plan(records = emptyMap())
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            awaitWhere { it.isPlaying }
+            viewModel.hide()
+            viewModel.show()
+            awaitWhere { it.phase == HifzPhase.CHECK && !it.isPlaying }
+            viewModel.playPause()
+            awaitWhere { it.isPlaying }
+            assertEquals(listOf(5, 1), player.playPassageCalls.map { it.times })
+            viewModel.playPause()
+            viewModel.playPause()
+            assertEquals("paused, then on again", 2, player.playPassageCalls.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `without a plan, or with the day done, there is nothing to do`() = runTest {
         viewModel().uiState.test {
             assertTrue(awaitWhere { !it.isLoading }.isDone)

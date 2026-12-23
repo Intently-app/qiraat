@@ -36,17 +36,29 @@ object HifzSchedule {
 
     private const val SLIP_STEPS = 2
 
+    /** The least a day may ask to revise at most, however small the plan. */
+    private const val MIN_REVIEW_LIMIT = 40
+
+    /** Room for slips and missed days beside a plan's ordinary revision. */
+    private const val REVIEW_ROOM = 2
+
     /**
-     * The most a day asks to revise. After days missed the rest waits its turn, and nothing new is begun
-     * until it has come: catching up is a few ordinary days, not one impossible one.
+     * The most a day asks to revise once [begun] ayahs are, at [newPerDay]. After days missed the rest waits
+     * its turn, and nothing new is begun until it has come: catching up is a few fuller days, not one
+     * impossible one. Without a slip a day brings back one day's ayahs per break, and the ayahs that hold
+     * once in the longest; twice that lets a plan end on time also with one slip in five.
      */
-    const val MAX_REVIEWS = 40
+    fun reviewLimit(newPerDay: Int, begun: Int): Int =
+        (REVIEW_ROOM * (newPerDay * BREAKS.size + begun / BREAKS.last())).coerceAtLeast(MIN_REVIEW_LIMIT)
 
     /** [plan] once [ayah] was recited [today] and marked. */
     fun marked(plan: HifzPlan, ayah: Int, mark: HifzMark, today: Long): HifzPlan {
         val before = plan.records[ayah]
         val record = when {
             before == null -> HifzRecord(ayah, 0, learnedDay = today, reviewedDay = today, dueDay = today + BREAKS[0])
+
+            // One slip a day counts, also when phone and watch both noted it.
+            before.reviewedDay == today && before.dueDay == today + BREAKS[0] -> before
 
             mark == HifzMark.SHAKY -> before.copy(
                 step = (before.step - SLIP_STEPS).coerceAtLeast(0),
@@ -74,7 +86,7 @@ object HifzSchedule {
         val reviewed = records.count { it.reviewedDay == today && it.learnedDay != today }
         val due = records.filter { it.dueDay <= today }
             .sortedWith(compareBy<HifzRecord> { it.reviewedDay }.thenBy { it.ayah })
-        val review = due.take((MAX_REVIEWS - reviewed).coerceAtLeast(0))
+        val review = due.take((reviewLimit(plan.newPerDay, records.size) - reviewed).coerceAtLeast(0))
         val behind = due.size > review.size
         val new = if (behind) {
             emptyList()

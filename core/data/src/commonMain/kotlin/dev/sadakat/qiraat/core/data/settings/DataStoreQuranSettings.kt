@@ -141,8 +141,11 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
     override val hifzPlan: Flow<HifzPlan?> =
         dataStore.data.map { it[HIFZ_PLAN] }.distinctUntilChanged().map { plan -> plan?.let(HifzPlan::decode) }
 
-    override suspend fun setHifzPlan(plan: HifzPlan?) {
-        dataStore.edit { if (plan == null) it.remove(HIFZ_PLAN) else it[HIFZ_PLAN] = plan.encode() }
+    override suspend fun updateHifzPlan(transform: (HifzPlan?) -> HifzPlan?) {
+        dataStore.edit { preferences ->
+            val plan = transform(preferences[HIFZ_PLAN]?.let(HifzPlan::decode))
+            if (plan == null) preferences.remove(HIFZ_PLAN) else preferences[HIFZ_PLAN] = plan.encode()
+        }
     }
 
     override val ratingMemory: Flow<RatingMemory> =

@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class HifzScheduleTest {
 
@@ -81,6 +82,14 @@ class HifzScheduleTest {
     }
 
     @Test
+    fun `a second slip on the same day costs no more than the first`() {
+        val held = HifzRecord(ayah(114, 1), 5, FIRST, reviewedDay = FIRST + 9, dueDay = FIRST + 69)
+        val once = plan.copy(records = mapOf(held.ayah to held)).marked(held.ayah, HifzMark.SHAKY, FIRST + 69)
+        assertEquals(3, once.records.getValue(held.ayah).step)
+        assertEquals(once, once.marked(held.ayah, HifzMark.SHAKY, FIRST + 69))
+    }
+
+    @Test
     fun `the ones not recited for longest come first`() {
         val records = listOf(
             HifzRecord(ayah(114, 1), 1, FIRST, reviewedDay = FIRST + 3, dueDay = FIRST + 6),
@@ -95,16 +104,51 @@ class HifzScheduleTest {
 
     @Test
     fun `after a long absence a day asks for no more than usual, and for nothing new until it has caught up`() {
-        var juz = plan.copy(goal = KhatmGoal.JuzRange(30, 30), newPerDay = 20)
-        for (day in 0L until 5L) juz = juz.doneFor(FIRST + day)
-        val back = FIRST + 60
+        var juz = plan.copy(goal = KhatmGoal.JuzRange(30, 30))
+        for (day in 0L until 30L) juz = juz.doneFor(FIRST + day)
+        val back = FIRST + 200
         val first = HifzSchedule.day(juz, back)
-        assertEquals(HifzSchedule.MAX_REVIEWS, first.review.size)
+        assertEquals(HifzSchedule.reviewLimit(juz.newPerDay, begun = 90), first.review.size)
         assertEquals(emptyList<Int>(), first.new)
         juz = juz.doneFor(back)
         assertTrue("a day's share, once done, is done", HifzSchedule.day(juz, back).isDone)
-        juz = juz.doneFor(back + 1).doneFor(back + 2)
-        assertTrue(HifzSchedule.day(juz, back + 4).new.isNotEmpty())
+        juz = juz.doneFor(back + 1)
+        assertTrue(HifzSchedule.day(juz, back + 2).new.isNotEmpty())
+    }
+
+    /** The days until every ayah of [goal] is begun, slipping on one ayah in [slipEvery]. */
+    private fun daysTaken(goal: KhatmGoal, newPerDay: Int, slipEvery: Int): Int {
+        var current = plan.copy(goal = goal, newPerDay = newPerDay)
+        val chance = Random(1)
+        var days = 0
+        while (true) {
+            val asked = HifzSchedule.day(current, FIRST + days)
+            if (asked.isGoalLearned) return days
+            for (ayah in asked.review + asked.new) {
+                val slipped = slipEvery > 0 && chance.nextInt(slipEvery) == 0
+                current = current.marked(ayah, if (slipped) HifzMark.SHAKY else HifzMark.SOLID, FIRST + days)
+            }
+            days++
+        }
+    }
+
+    @Test
+    fun `a juz is learnt in the days promised, also with one slip in five`() {
+        val juz = KhatmGoal.JuzRange(30, 30)
+        for (newPerDay in listOf(1, 3, 5, 10, 20)) {
+            val promised = HifzSchedule.daysToLearn(juz.ayahs.size, newPerDay)
+            assertEquals(promised, daysTaken(juz, newPerDay, slipEvery = 0))
+            assertEquals(promised, daysTaken(juz, newPerDay, slipEvery = 5))
+        }
+    }
+
+    @Test
+    fun `the whole Quran is learnt in the days promised`() {
+        val quran = KhatmGoal.JuzRange(1, 30)
+        for (newPerDay in listOf(3, 20)) {
+            val promised = HifzSchedule.daysToLearn(QuranMeta.TOTAL_AYAHS, newPerDay)
+            assertEquals(promised, daysTaken(quran, newPerDay, slipEvery = 0))
+        }
     }
 
     @Test

@@ -85,12 +85,16 @@ class HifzSessionViewModel(
         val repeats: Int = 1,
         val learned: Int = 0,
         val reviewed: Int = 0,
-    )
+    ) {
+        /** How often a listen in this step plays: a new ayah its number of times, everything else once. */
+        fun timesToHear(): Int = if (phase == HifzPhase.LISTEN && current?.kind == HifzKind.NEW) repeats else 1
+    }
 
     private val session = MutableStateFlow(Session())
 
     /** The ayah last started here, while it is in the player. */
     private var started: AyahRef? = null
+    private var startedTimes = 1
 
     init {
         viewModelScope.launch {
@@ -116,7 +120,7 @@ class HifzSessionViewModel(
             hinted = session.hinted,
             number = session.index + 1,
             count = session.turns?.size ?: 0,
-            repeats = if (session.current?.kind == HifzKind.REVIEW) 1 else session.repeats,
+            repeats = session.timesToHear(),
             isPlaying = playing?.isPlaying == true && playing.isAt(session.current?.ref),
             learned = session.learned,
             reviewed = session.reviewed,
@@ -132,7 +136,7 @@ class HifzSessionViewModel(
         val state = session.value
         val ayah = state.current ?: return
         val playing = player.nowPlaying.value
-        if (playing?.ended == false && playing.isAt(ayah.ref)) {
+        if (playing?.ended == false && playing.isAt(ayah.ref) && startedTimes == state.timesToHear()) {
             player.togglePlayPause()
         } else {
             play(ayah)
@@ -184,7 +188,11 @@ class HifzSessionViewModel(
         val ayah = ayahOf(turn)
         val phase = if (turn.kind == HifzKind.NEW) HifzPhase.LISTEN else HifzPhase.RECITE
         session.update { it.copy(current = ayah, phase = phase, hinted = false) }
-        if (phase == HifzPhase.LISTEN) play(ayah)
+        // Nobody recites from memory over a recitation: whatever plays, the listener's own surah too, waits.
+        when {
+            phase == HifzPhase.LISTEN -> play(ayah)
+            player.nowPlaying.value?.isPlaying == true -> player.togglePlayPause()
+        }
     }
 
     private suspend fun ayahOf(turn: Turn): HifzAyahUi {
@@ -204,9 +212,9 @@ class HifzSessionViewModel(
 
     private fun play(ayah: HifzAyahUi) {
         started = ayah.ref
-        val times = if (session.value.phase == HifzPhase.LISTEN) session.value.repeats else 1
+        startedTimes = session.value.timesToHear()
         val (surah, number) = ayah.ref
-        player.playPassage(surah, number, number, RecitationMode.ARABIC_ONLY, times = times)
+        player.playPassage(surah, number, number, RecitationMode.ARABIC_ONLY, times = startedTimes)
     }
 
     private fun pause() {
