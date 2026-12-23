@@ -6,8 +6,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
@@ -22,10 +23,10 @@ import kotlinx.coroutines.launch
  * lyrics, until the user scrolls somewhere else; the jump chip, or tapping an ayah, resumes it.
  */
 @Stable
-class FollowAlongState {
+class FollowAlongState(following: Boolean = true) {
 
     /** True while the list should keep the reciting ayah in view on its own. */
-    var following: Boolean by mutableStateOf(true)
+    var following: Boolean by mutableStateOf(following)
         private set
 
     fun pause() {
@@ -42,6 +43,11 @@ class FollowAlongState {
             if (source == NestedScrollSource.UserInput) pause()
             return Offset.Zero
         }
+    }
+
+    companion object {
+        /** Someone who scrolled away is still reading there after a look at the player. */
+        val Saver: Saver<FollowAlongState, Boolean> = Saver(save = { it.following }, restore = ::FollowAlongState)
     }
 }
 
@@ -74,7 +80,7 @@ fun rememberFollowAlongState(
     enabled: Boolean,
     held: Boolean = false,
 ): FollowAlongState {
-    val state = remember { FollowAlongState() }
+    val state = rememberSaveable(saver = FollowAlongState.Saver) { FollowAlongState() }
     val currentEnabled by rememberUpdatedState(enabled)
     val glide = !Celestial.reduceMotion
     LaunchedEffect(playingAyah, headerCount, held) {

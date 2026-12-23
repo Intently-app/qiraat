@@ -60,8 +60,11 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Where the screens lead; [AppNavigation] binds it to the nav controller. */
+@Suppress("LongParameterList") // One per place to go.
 internal class Navigation(
     val openReader: (surah: Int, ayah: Int) -> Unit,
+    /** The reader on another surah, in place of the one on screen: back leads where that one's did. */
+    val turnReaderTo: (surah: Int) -> Unit,
     val openPlayer: () -> Unit,
     val openProgress: () -> Unit,
     val openAbout: () -> Unit,
@@ -178,6 +181,12 @@ private fun PlanKhatm(viewModel: KhatmViewModel, state: KhatmUiState, onDismiss:
     )
 }
 
+@Composable
+private fun ReaderMessage.text(): String = when (this) {
+    is ReaderMessage.SentToWatch -> pluralStringResource(Res.plurals.sent_to_watch, watches, watches)
+    ReaderMessage.NoWatch -> stringResource(Res.string.no_watch_found)
+}
+
 /** A surah to read, with its sheets, its messages and the mini player. */
 @Composable
 internal fun ReaderDestination(
@@ -198,11 +207,7 @@ internal fun ReaderDestination(
     var removing by rememberSaveable { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
     val copied = stringResource(Res.string.ayah_copied)
-    val message = when (val m = state.message) {
-        is ReaderMessage.SentToWatch -> pluralStringResource(Res.plurals.sent_to_watch, m.watches, m.watches)
-        ReaderMessage.NoWatch -> stringResource(Res.string.no_watch_found)
-        null -> null
-    }
+    val message = state.message?.text()
     LaunchedEffect(message) {
         if (message != null) {
             toast = message
@@ -219,6 +224,7 @@ internal fun ReaderDestination(
                 onPlaySurah = viewModel::playSurah,
                 onPlayAyah = viewModel::playAyah,
                 onFollowRecitation = viewModel::followRecitation,
+                onTurnTo = navigation.turnReaderTo,
                 onSayWord = viewModel::sayWord,
                 onShowAyahActions = viewModel::showAyahActions,
                 onDismissAyahActions = viewModel::dismissAyahActions,
@@ -238,6 +244,7 @@ internal fun ReaderDestination(
             } else {
                 Celestial.spacing.md
             },
+            mayTurn = !quickSettings && !more && !removing,
         )
         Box(
             Modifier

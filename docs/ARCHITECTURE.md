@@ -346,7 +346,9 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
   it, repeat it, copy or share it with `AyahShareText`, and its words with their meanings). While
   its surah plays the reader turns to **lyrics mode**: the reciting ayah glides onto a line in the
   upper third, lit, with the gold word pointer, and the others fade back (`FollowAlong`: a drag
-  pauses following, a chip jumps back). The header's offline button downloads, retries or removes
+  pauses following, a chip jumps back). When the recitation plays on to the next surah
+  (`SurahReaderUiState.recitingOn`) a reader that follows is replaced by that surah's; one scrolled
+  away offers it on the chip. The header's offline button downloads, retries or removes
   the surah (removing asks first); the "Aa" sheet sets size, translation and word by word; the
   overflow sends the surah to the watch. A tap on an Arabic word says that word alone
   (`WordTaps`, `SurahReaderViewModel.sayWord`), where the mode's reciter has word timings: `WordAudio` is a

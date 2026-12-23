@@ -50,7 +50,8 @@ Few features, each one made for listening:
   words ahead quieter, and in long ayahs the recited line stays on screen. **Word by word** (English
   or Bangla, in the settings or the reader's "Aa" sheet) lays each ayah out word by word with each
   word's meaning under it, lit together with the word as it is recited. Scroll away to read elsewhere and a "jump to
-  reciting ayah" chip brings you back. Each heard ayah shows how often it was heard.
+  reciting ayah" chip brings you back. When the recitation goes on to the next surah the page
+  turns with it; scrolled away, a chip offers it instead. Each heard ayah shows how often it was heard.
 - **Ayah-by-ayah recitation** — three modes: Arabic only, Arabic + English, Arabic + Bangla. Surahs
   open with the basmala; the position is saved so you can continue where you left off.
 - **Three Bangla voices** — in the settings and the player's recitation sheet: the Islamic
