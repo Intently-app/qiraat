@@ -4,6 +4,7 @@ import androidx.datastore.core.DataMigration
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
+import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -13,6 +14,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -53,6 +55,25 @@ class BackgroundDataStoreTest {
         } finally {
             scope.cancel()
             main.close()
+        }
+    }
+
+    @Test
+    fun `of settings saved in the same instant, the last one stays`() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val settings = DataStoreQuranSettings(
+            PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "order.preferences_pb") },
+        )
+        try {
+            runBlocking {
+                repeat(100) { round ->
+                    val (older, newer) = PlaybackSpeed.entries.let { it[round % it.size] to it[(round + 1) % it.size] }
+                    listOf(older, newer).map { launch { settings.setPlaybackSpeed(it) } }.joinAll()
+                    assertEquals(newer, settings.playbackSpeed.first())
+                }
+            }
+        } finally {
+            scope.cancel()
         }
     }
 

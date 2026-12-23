@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.runtime.Composable
@@ -27,7 +28,7 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AlertDialog
-import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.FilledTonalButton
@@ -43,6 +44,7 @@ import dev.sadakat.qiraat.core.designsystem.QiraatTheme
 import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.wear.R
+import dev.sadakat.qiraat.wear.presentation.ScreenMessage
 import kotlin.math.roundToInt
 
 @Composable
@@ -101,29 +103,29 @@ fun SurahScreen(
             }
         },
     ) { contentPadding ->
+        if (surah == null) {
+            ScreenMessage(stringResource(R.string.surah_not_found))
+            return@ScreenScaffold
+        }
         TransformingLazyColumn(
             state = listState,
             contentPadding = contentPadding,
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (surah == null) {
-                item(key = "not-found") { NotFoundRow() }
-            } else {
-                item(key = "title") { TitleRow(surah) }
-                item(key = "download") {
-                    DownloadRow(
-                        download = uiState.download,
-                        onPrimary = {
-                            if (uiState.download is SurahDownloadState.Downloaded) {
-                                confirmingRemove = true
-                            } else {
-                                onDownload()
-                            }
-                        },
-                    )
-                }
-                item(key = "mode") { ModeRow(uiState.mode.label, onModeClick) }
+            item(key = "title") { TitleRow(surah) }
+            item(key = "download") {
+                DownloadRow(
+                    download = uiState.download,
+                    onPrimary = {
+                        if (uiState.download is SurahDownloadState.Downloaded) {
+                            confirmingRemove = true
+                        } else {
+                            onDownload()
+                        }
+                    },
+                )
             }
+            item(key = "mode") { ModeRow(uiState.mode.label, onModeClick) }
         }
     }
 
@@ -132,29 +134,20 @@ fun SurahScreen(
             visible = true,
             onDismissRequest = { confirmingRemove = false },
             title = { Text(stringResource(R.string.remove_download_title)) },
-            text = { Text(stringResource(R.string.remove_download_text, surah.nameEnglish)) },
+            // Short, so that the buttons are whole on a small watch as it opens.
+            text = { Text(stringResource(R.string.remove_download_text)) },
             confirmButton = {
-                Button(
+                AlertDialogDefaults.ConfirmButton(
                     onClick = {
                         confirmingRemove = false
                         onRemove()
                     },
-                    icon = { Icon(Icons.Filled.DownloadDone, contentDescription = null) },
                 ) {
-                    Text(stringResource(R.string.remove))
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.remove))
                 }
             },
         )
     }
-}
-
-@Composable
-private fun TransformingLazyColumnItemScope.NotFoundRow() {
-    Text(
-        text = stringResource(R.string.surah_not_found),
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
 }
 
 /** The surah's own name leads, in the mushaf's hand: it is what a reader recognizes first. */

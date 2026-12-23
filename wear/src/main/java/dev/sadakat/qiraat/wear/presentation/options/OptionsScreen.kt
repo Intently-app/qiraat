@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -12,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
@@ -99,7 +101,7 @@ private fun TransformingLazyColumnItemScope.HeaderRow(title: String, secondary: 
             .transformedHeight(this, transformationSpec),
         transformation = SurfaceTransformation(transformationSpec),
     ) {
-        Column {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             // The running timer's countdown belongs with its heading, not on the options themselves.
             secondary?.let {
@@ -120,6 +122,7 @@ private fun TransformingLazyColumnItemScope.OptionRow(label: String, selected: B
         selected = selected,
         onSelect = onSelect,
         modifier = Modifier
+            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
             .fillMaxWidth()
             .transformedHeight(this, transformationSpec),
         transformation = SurfaceTransformation(transformationSpec),

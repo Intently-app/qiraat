@@ -1,33 +1,23 @@
 package dev.sadakat.qiraat.wear.tile
 
-import android.app.Activity
 import android.app.Application
-import android.graphics.Color
-import android.os.Looper
-import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.wear.protolayout.DeviceParametersBuilders
-import androidx.wear.protolayout.LayoutElementBuilders.Layout
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
-import androidx.wear.protolayout.ResourceBuilders.Resources
 import androidx.wear.protolayout.expression.VersionBuilders.VersionInfo
 import androidx.wear.protolayout.material3.materialScope
 import androidx.wear.protolayout.modifiers.clickable
-import androidx.wear.tiles.renderer.TileRenderer
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
-import com.github.takahirom.roborazzi.RoborazziOptions
-import com.github.takahirom.roborazzi.captureRoboImage
 import dev.sadakat.qiraat.core.data.link.KhatmMessage
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPiece
 import dev.sadakat.qiraat.core.domain.khatm.KhatmStatus
+import dev.sadakat.qiraat.wear.testing.tileSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -116,7 +106,20 @@ class KhatmTileTest {
     @Config(qualifiers = RobolectricDeviceQualifiers.WearOSSmallRound)
     fun portionHeard() = snapshot("wear_tile_khatm_heard_small", KhatmTileState.PortionHeard, SMALL_DP)
 
-    private fun layout(state: KhatmTileState, sizeDp: Int = LARGE_DP): LayoutElement {
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.WearOSSmallRound)
+    fun longestPortionOnASmallWatch() =
+        tileSnapshot("wear_tile_khatm_longest_small", layout(KhatmTileState.Portion(today), SMALL_DP, LONGEST))
+
+    @Test
+    fun longestPortion() =
+        tileSnapshot("wear_tile_khatm_longest_large", layout(KhatmTileState.Portion(today), LARGE_DP, LONGEST))
+
+    private fun layout(
+        state: KhatmTileState,
+        sizeDp: Int = LARGE_DP,
+        portion: String = "Al-Baqara 253 – Aal-i-Imraan 92",
+    ): LayoutElement {
         val device = DeviceParametersBuilders.DeviceParameters.Builder()
             .setScreenWidthDp(sizeDp)
             .setScreenHeightDp(sizeDp)
@@ -132,32 +135,23 @@ class KhatmTileTest {
             allowDynamicTheme = false,
             defaultColorScheme = QuranTileColorScheme,
         ) {
-            khatmTileLayout(state, labels, open = clickable(id = "open"), play = clickable(id = "play"))
+            khatmTileLayout(
+                state,
+                labels.copy(portion = {
+                    portion
+                }),
+                open = clickable(id = "open"),
+                play = clickable(id = "play"),
+            )
         }
     }
 
-    /** The tile as the watch's own renderer draws it. */
-    private fun snapshot(name: String, state: KhatmTileState, sizeDp: Int = LARGE_DP) {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val root = FrameLayout(activity).apply { setBackgroundColor(Color.BLACK) }
-        activity.setContentView(root)
-        val tile = TileRenderer(activity, { it.run() }) {}.inflateAsync(
-            Layout.fromLayoutElement(layout(state, sizeDp)),
-            Resources.Builder().setVersion("1").build(),
-            root,
-        )
-        shadowOf(Looper.getMainLooper()).idle()
-        assertTrue(tile.isDone)
-        root.captureRoboImage(
-            "src/test/screenshots/$name.png",
-            roborazziOptions = RoborazziOptions(
-                compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f),
-            ),
-        )
-    }
+    private fun snapshot(name: String, state: KhatmTileState, sizeDp: Int = LARGE_DP) =
+        tileSnapshot(name, layout(state, sizeDp))
 
     private companion object {
         const val TODAY = 20_000L
+        const val LONGEST = "Al-Mumtahana 10 – Al-Munaafiqoon 11"
         const val LARGE_DP = 227
         const val SMALL_DP = 192
         const val SCHEMA_MINOR = 500

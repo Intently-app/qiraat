@@ -2,10 +2,12 @@ package dev.sadakat.qiraat.wear.presentation.surahlist
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -14,12 +16,13 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.FilledTonalButton
-import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import dev.sadakat.qiraat.core.designsystem.QiraatTheme
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.wear.R
 import dev.sadakat.qiraat.wear.presentation.ScreenHeader
@@ -49,7 +52,7 @@ fun SurahListScreen(uiState: WearSurahListUiState, onSurahClick: (Int) -> Unit, 
                 ScreenHeader(stringResource(if (uiState.downloadedOnly) R.string.downloaded_title else R.string.surahs))
             }
             if (uiState.rows.isEmpty()) {
-                item(key = "empty") { EmptyRow(uiState.downloadedOnly) }
+                if (uiState.downloadedOnly) item(key = "empty") { EmptyRow() }
             } else {
                 items(uiState.rows, key = { it.surah.number }) { row ->
                     SurahRow(row, onSurahClick)
@@ -59,20 +62,17 @@ fun SurahListScreen(uiState: WearSurahListUiState, onSurahClick: (Int) -> Unit, 
     }
 }
 
+/** Only the offline filter can match zero rows; the whole list is text that always loads. */
 @Composable
-private fun TransformingLazyColumnItemScope.EmptyRow(downloadedOnly: Boolean) {
-    // Only the offline filter can match zero rows; the whole list is text that always loads.
-    if (downloadedOnly) {
-        val transformationSpec = rememberTransformationSpec()
-        ListHeader(
-            modifier = Modifier
-                .fillMaxWidth()
-                .transformedHeight(this, transformationSpec),
-            transformation = SurfaceTransformation(transformationSpec),
-        ) {
-            Text(stringResource(R.string.downloaded_list_empty))
-        }
-    }
+private fun EmptyRow() {
+    Text(
+        text = stringResource(R.string.downloaded_list_empty),
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = QiraatTheme.spacing.md),
+    )
 }
 
 @Composable

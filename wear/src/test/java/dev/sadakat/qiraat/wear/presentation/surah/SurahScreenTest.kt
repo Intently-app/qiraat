@@ -122,11 +122,11 @@ class SurahScreenTest {
 
         composeRule.onNodeWithText("Downloaded").performClick()
         composeRule.onNodeWithText("Remove download?").assertExists()
-        composeRule.onNodeWithText("Delete Al-Baqara's audio files from the watch.").assertExists()
+        composeRule.onNodeWithText("Delete its audio files from the watch.").assertExists()
         assertTrue(!removeClicked)
         assertTrue(!downloadClicked)
 
-        composeRule.onNodeWithText("Remove").performClick()
+        composeRule.onNodeWithContentDescription("Remove").performClick()
         assertTrue(removeClicked)
         composeRule.onNodeWithText("Remove download?").assertDoesNotExist()
     }

@@ -15,6 +15,9 @@ internal class BackgroundDataStore<T>(private val store: DataStore<T>) : DataSto
 
     override val data: Flow<T> = store.data.flowOn(Dispatchers.Default)
 
+    // One at a time: writes started together land in the order they were started.
+    private val writing = Dispatchers.Default.limitedParallelism(1)
+
     override suspend fun updateData(transform: suspend (t: T) -> T): T =
-        withContext(Dispatchers.Default) { store.updateData(transform) }
+        withContext(writing) { store.updateData(transform) }
 }
