@@ -38,6 +38,7 @@ import dev.sadakat.qiraat.shared.designsystem.CelestialPalette
 import dev.sadakat.qiraat.shared.presentation.onboarding.isNight
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -67,21 +68,27 @@ class MainActivity :
 
     /** What a widget or a link asked to open; kept until the app is there to open it. */
     private val openings = Channel<AppOpening>(Channel.CONFLATED)
+    private val followedOpenings = openings.receiveAsFlow().onEach { waiting = false }
+
+    /** Whether what [getIntent] asks for hasn't happened yet: on a new install it waits for the welcome. */
+    private var waiting = false
 
     override val versionName: String = BuildConfig.VERSION_NAME
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Made anew (after a rotation, or from the recent apps), it was opened by its intent already.
-        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (savedInstanceState == null && !fromHistory) follow(intent)
-
         val settings = graph.settings
         val prefs = runBlocking { settings.readingPrefs.first() }
         paintWindow(prefs.themeMode.isNight(isSystemNight()))
 
         // A new install is asked as it finishes onboarding, once it knows what the app is for.
         if (runBlocking { settings.onboardingDone.first() }) askForNotifications()
+
+        // After the blocking reads above: what this starts reads the settings on this thread too.
+        // Made anew (after a rotation, or from the recent apps), it was opened by its intent already.
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val stillWaiting = savedInstanceState?.getBoolean(STATE_WAITING) == true
+        if (stillWaiting || (savedInstanceState == null && !fromHistory)) follow(intent)
 
         setContent {
             val current by settings.readingPrefs.collectAsStateWithLifecycle(null)
@@ -91,19 +98,33 @@ class MainActivity :
                 if (night != null) paintWindow(night)
                 onDispose {}
             }
-            QiraatApp(graph, platform = this, openings = openings.receiveAsFlow())
+            QiraatApp(graph, platform = this, openings = followedOpenings)
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Come back to by its icon, the app still owes what it was opened for before.
+        if (asksForSomething(intent)) setIntent(intent)
         follow(intent)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_WAITING, waiting)
+    }
+
+    private fun asksForSomething(intent: Intent): Boolean =
+        intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH || openingOf(intent) != null
+
     /** Opens the place [intent] names, or plays what was asked of an assistant. */
     private fun follow(intent: Intent) {
-        openingOf(intent)?.let(openings::trySend)
+        openingOf(intent)?.let {
+            waiting = true
+            openings.trySend(it)
+        }
         if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            waiting = true
             lifecycleScope.launch {
                 // On a new install the welcome comes first, and then what was asked for.
                 graph.settings.onboardingDone.first { it }
@@ -170,6 +191,7 @@ class MainActivity :
         Configuration.UI_MODE_NIGHT_YES
 
     companion object {
+        private const val STATE_WAITING = "waiting"
         private const val EXTRA_OPEN = "dev.sadakat.qiraat.OPEN"
         private const val OPEN_HOME = "home"
         private const val OPEN_PLAYER = "player"
