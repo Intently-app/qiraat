@@ -217,6 +217,7 @@ internal fun ReaderDestination(
                 onBack = navigation.back,
                 onPlaySurah = viewModel::playSurah,
                 onPlayAyah = viewModel::playAyah,
+                onFollowRecitation = viewModel::followRecitation,
                 onSayWord = viewModel::sayWord,
                 onShowAyahActions = viewModel::showAyahActions,
                 onDismissAyahActions = viewModel::dismissAyahActions,
@@ -259,8 +260,7 @@ internal fun ReaderDestination(
     state.ayahActions?.let { ayah ->
         if (surah != null) {
             AyahActionsSheet(
-                surah.nameEnglish,
-                surah.number,
+                surah,
                 ayah,
                 ReaderActions(
                     onDismissAyahActions = viewModel::dismissAyahActions,

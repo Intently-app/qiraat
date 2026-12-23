@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.play.core.review.ReviewManagerFactory
 import dagger.hilt.android.AndroidEntryPoint
+import dev.sadakat.qiraat.core.domain.model.AyahLink
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.shared.app.AppOpening
@@ -56,7 +57,7 @@ class MainActivity :
     @Inject
     lateinit var graph: AndroidQiraatGraph
 
-    /** What a widget asked to open; kept until the app is there to open it. */
+    /** What a widget or a link asked to open; kept until the app is there to open it. */
     private val openings = Channel<AppOpening>(Channel.CONFLATED)
 
     override val versionName: String = BuildConfig.VERSION_NAME
@@ -167,9 +168,12 @@ class MainActivity :
                 )
         }
 
-        /** The inverse of [opening]; null for any other intent. The activity is exported: anything may be in it. */
+        /**
+         * The inverse of [opening], or the ayah of a shared link; null for any other intent. The activity is
+         * exported: anything may be in it.
+         */
         internal fun openingOf(intent: Intent?): AppOpening? = when (val place = intent?.getStringExtra(EXTRA_OPEN)) {
-            null -> null
+            null -> intent?.dataString?.let(AyahLink::parse)?.let { AppOpening.Reader(it.surah, it.ayah) }
 
             OPEN_HOME -> AppOpening.Home
 

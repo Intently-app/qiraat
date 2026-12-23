@@ -19,11 +19,25 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:launchMode="singleTask"
             android:theme="@style/Theme.Qiraat">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- A shared ayah's link (AyahLink). Until the website vouches for the app
+                 (/.well-known/assetlinks.json), Android opens it in the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="qiraat.liveintently.app"
+                    android:pathPattern="/surah/..*"
+                    android:scheme="https" />
             </intent-filter>
         </activity>
 

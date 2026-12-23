@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.Density
 import dev.sadakat.qiraat.core.domain.audio.WordTimings
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
+import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.player.QuranWord
@@ -298,7 +300,7 @@ class QiraatAppTest {
             longPress("ayah_1")
             tap(onNodeWithText("Play from here"))
         }
-        assertEquals(1, platform.shared.size)
+        assertTrue(platform.shared.single().lines().last().startsWith("https://qiraat.liveintently.app/surah/1-"))
         assertEquals(1, graph.player.playCalls.single().fromAyah)
     }
 
@@ -413,6 +415,23 @@ class QiraatAppTest {
             settle()
             onNodeWithTag("progress_list").assertDoesNotExist()
             onNodeWithTag("reader").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `a link into the surah the player holds opens at its own ayah, and the chip leads back`() {
+        val graph = TestGraph()
+        graph.player.play(2, fromAyah = 10, mode = RecitationMode.ARABIC_ONLY)
+        graph.player.togglePlayPause()
+        val platform = TestPlatform()
+        platform.openings.trySend(AppOpening.Reader(surah = 2, ayah = 50))
+        app(graph, platform) {
+            settle()
+            onNodeWithTag("ayah_50").assertIsDisplayed()
+
+            tap(onNodeWithTag("jump_to_reciting"))
+            settle()
+            onNodeWithTag("ayah_10").assertIsDisplayed()
         }
     }
 

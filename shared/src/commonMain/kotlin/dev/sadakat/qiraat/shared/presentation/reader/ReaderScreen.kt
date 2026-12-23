@@ -120,7 +120,13 @@ fun ReaderScreen(
     listState: LazyListState = rememberLazyListState(),
 ) {
     val playing = state.playingAyah
-    val follow = rememberFollowAlongState(listState, HEADER_COUNT, playing, enabled = state.followAlong)
+    val follow = rememberFollowAlongState(
+        listState,
+        HEADER_COUNT,
+        playing,
+        enabled = state.followAlong,
+        held = state.openedAyah != null,
+    )
     val safe = WindowInsets.safeDrawing.asPaddingValues()
 
     // Open at the ayah asked for.
@@ -181,7 +187,8 @@ fun ReaderScreen(
             follow = follow,
             listState = listState,
             playingAyah = playing,
-            enabled = state.followAlong,
+            enabled = state.followAlong && state.openedAyah == null,
+            onJump = actions.onFollowRecitation,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = safe.calculateBottomPadding() + bottomPadding + Celestial.spacing.md),
@@ -378,12 +385,14 @@ private fun AyahItem(
     onPlay: () -> Unit,
 ) {
     val colors = Celestial.colors
-    val surahPlaying = state.playingAyah != null
+    // Opened at an ayah (from a link, say), the reader is for reading, whatever the player holds.
+    val surahPlaying = state.playingAyah != null && state.openedAyah == null
     val reciting = ayah.number == state.playingAyah
+    val glowing = ayah.number == (state.openedAyah ?: state.playingAyah)
     val lit = !surahPlaying || reciting || ayah.number == state.saying?.ayah
     val alpha by animateFloatAsState(if (lit) 1f else colors.fadedAlpha, motionSpec())
     val scale by animateFloatAsState(if (surahPlaying && !reciting) FADED_SCALE else 1f, motionSpec())
-    val glow by animateFloatAsState(if (reciting) 1f else 0f, motionSpec())
+    val glow by animateFloatAsState(if (glowing) 1f else 0f, motionSpec())
     val number = stringResource(Res.string.ayah_cd_number, ayah.number)
     val recitingState = stringResource(Res.string.reciting_ayah_state)
     Column(
@@ -411,8 +420,8 @@ private fun AyahItem(
                 Spacer(Modifier.width(Celestial.spacing.sm))
                 BasicText(
                     stringResource(Res.string.ayah_heard_short, heard),
-                    // Under the sky's glow, brightest on the recited ayah: fainter ink can't be read there.
-                    style = Celestial.type.caption.copy(color = if (reciting) colors.ink else colors.inkMuted),
+                    // Under the sky's glow, brightest on the lit ayah: fainter ink can't be read there.
+                    style = Celestial.type.caption.copy(color = if (glowing) colors.ink else colors.inkMuted),
                 )
             }
         }
@@ -423,7 +432,7 @@ private fun AyahItem(
             Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
                 translation,
-                style = Celestial.type.body.copy(color = if (reciting) colors.ink else colors.inkMuted),
+                style = Celestial.type.body.copy(color = if (glowing) colors.ink else colors.inkMuted),
             )
         }
     }
@@ -485,6 +494,7 @@ private fun JumpToReciting(
     listState: LazyListState,
     playingAyah: Int?,
     enabled: Boolean,
+    onJump: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -511,6 +521,7 @@ private fun JumpToReciting(
                     val ayah = playingAyah ?: return@clickable
                     scope.launch {
                         follow.resume()
+                        onJump()
                         listState.scrollToReciting(HEADER_COUNT, ayah, animate = glide)
                     }
                 }

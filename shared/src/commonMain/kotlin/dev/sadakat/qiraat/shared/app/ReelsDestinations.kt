@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.sadakat.qiraat.core.domain.model.AyahLink
 import dev.sadakat.qiraat.core.domain.reels.ReelPassage
 import dev.sadakat.qiraat.shared.presentation.reader.ayahShareText
 import dev.sadakat.qiraat.shared.presentation.reels.CaptureOffScreen
@@ -71,7 +72,7 @@ internal fun ReelsTab(
             translation = state.translation?.let { track ->
                 text.ayahs.mapNotNull { it.translation(track) }.joinToString(" ")
             },
-            reference = "— $reference",
+            reference = "— $reference\n${AyahLink.of(text.surah, passage.from)}",
         )
         CaptureOffScreen(
             onCapture = { picture ->
