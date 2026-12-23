@@ -39,7 +39,7 @@ ARCHES = ("line", "ripple", "core", "glow", "spark")
 COLORS = (
     "ink", "ink-muted", "ink-faint", "accent", "accent-bright", "accent-soft", "word-meaning", "on-accent",
     "glass", "glass-strong", "glass-edge", "glass-highlight", "chrome", "scrim", "arabic", "arabic-upcoming",
-    "track", "card-shadow", "focus",
+    "track", "mark", "star-outline", "card-shadow", "focus",
 )
 SPACING = ("xs", "sm", "md", "lg", "xl", "xxl", "gutter")
 SHAPES = {

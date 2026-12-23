@@ -72,7 +72,7 @@ fun CelestialSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, content
                             Modifier
                                 .size(width = 36.dp, height = 4.dp)
                                 .clip(CircleShape)
-                                .background(Celestial.colors.inkFaint.copy(alpha = 0.5f)),
+                                .background(Celestial.colors.mark),
                         )
                     }
                     content()

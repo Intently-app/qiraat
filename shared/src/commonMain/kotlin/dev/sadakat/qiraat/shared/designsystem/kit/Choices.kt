@@ -245,7 +245,7 @@ fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
                     .height(6.dp)
                     .width(width)
                     .clip(CircleShape)
-                    .background(if (page == current) colors.accent else colors.inkFaint.copy(alpha = 0.5f)),
+                    .background(if (page == current) colors.accent else colors.mark),
             )
         }
     }

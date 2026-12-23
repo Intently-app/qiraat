@@ -27,7 +27,8 @@ data class SkyColors(
  *
  * Content sits on [glass] cards edged with [glassEdge] and lifted by [cardShadow]; [ink] and
  * [inkMuted] are text on them and on the sky; [accent] is gold, for what is active, and [onAccent]
- * is text on it. [track] is the unfilled part of sliders and rings, and dividers. [arabicUpcoming] is
+ * is text on it. [track] is the unfilled part of sliders and rings, and dividers;
+ * [mark] is for small dots and handles, [starOutline] for the star around a number. [arabicUpcoming] is
  * the Arabic not yet recited. [focus] is behind the ayah being recited, and [fadedAlpha] is how far
  * the other ayahs fade while it plays.
  */
@@ -56,6 +57,8 @@ data class CelestialColors(
     val arabic: Color,
     val arabicUpcoming: Color,
     val track: Color,
+    val mark: Color,
+    val starOutline: Color,
     val cardShadow: Color,
     val focus: Color,
     val fadedAlpha: Float,

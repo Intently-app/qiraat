@@ -529,7 +529,7 @@ private fun AyahDots(passage: ReelPassage, reciting: Int?) {
             Box(
                 Modifier
                     .size(width = if (current) 14.dp else 6.dp, height = 6.dp)
-                    .background(if (current) colors.accent else colors.inkFaint.copy(alpha = 0.5f), CircleShape),
+                    .background(if (current) colors.accent else colors.mark, CircleShape),
             )
         }
     }

@@ -32,7 +32,7 @@ fun OctagramBadge(number: Int, modifier: Modifier = Modifier, size: Dp = 40.dp, 
     Box(
         modifier
             .size(size)
-            .drawBehind { drawOctagram(colors.inkFaint.copy(alpha = 0.6f), colors.accent, progress) },
+            .drawBehind { drawOctagram(colors.starOutline, colors.accent, progress) },
         contentAlignment = Alignment.Center,
     ) {
         BasicText(
