@@ -83,6 +83,35 @@ class SurahReaderViewModelTest {
     }
 
     @Test
+    fun `opened at an ayah, it stays there while the player holds another, until something here plays`() = runTest {
+        player.nowPlaying.value = NowPlaying(2, 10, Track.ARABIC, RecitationMode.ARABIC_BANGLA, false, false)
+        val viewModel = viewModel(ayah = 255)
+        viewModel.uiState.test {
+            val opened = awaitWhere { it.playingAyah == 10 }
+            assertEquals(255, opened.openedAyah)
+
+            viewModel.playAyah(256)
+            assertNull(awaitWhere { it.playingAyah == 256 && it.openedAyah == null }.openedAyah)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `opened at the ayah the player holds, or sent back to it, it follows the recitation`() = runTest {
+        player.nowPlaying.value = NowPlaying(2, 10, Track.ARABIC, RecitationMode.ARABIC_BANGLA, false, false)
+        viewModel(ayah = 10).uiState.test {
+            assertNull(awaitWhere { it.playingAyah == 10 && it.openedAyah == null }.openedAyah)
+            cancelAndIgnoreRemainingEvents()
+        }
+        val elsewhere = viewModel(ayah = 255)
+        elsewhere.followRecitation()
+        elsewhere.uiState.test {
+            assertNull(awaitWhere { it.playingAyah == 10 }.openedAyah)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `highlights the playing ayah only while this surah plays`() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.test {

@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -68,6 +69,8 @@ data class SurahReaderUiState(
     val playingAyah: Int? = null,
     /** Ayah to scroll to when the reader opens; 0 = start from the top. */
     val initialAyah: Int = 0,
+    /** The ayah the reader was opened at, while it stays there rather than with the recitation; else null. */
+    val openedAyah: Int? = null,
     /** Reading comfort prefs: whether translations are drawn and the list mirrors the recitation. */
     val showTranslation: Boolean = true,
     val followAlong: Boolean = true,
@@ -128,12 +131,19 @@ class SurahReaderViewModel(
     /** The long-pressed ayah whose actions are open; null while they are closed. */
     private val openAyah = MutableStateFlow<Int?>(null)
 
+    /**
+     * The ayah the reader was opened at, kept in view and lit: the player may hold (paused, say) another
+     * ayah of this surah. Null once something here is played, or the reader goes back to the recitation.
+     */
+    private val openedAyah = MutableStateFlow(initialAyah.takeIf { it > 0 })
+
     private var currentMode: RecitationMode = RecitationMode.ARABIC_BANGLA
     private var currentVoice: BanglaVoice = BanglaVoice.DEFAULT
 
     init {
         viewModelScope.launch { settings.mode.collect { currentMode = it } }
         viewModelScope.launch { settings.banglaVoice.collect { currentVoice = it } }
+        openedAyah.value?.let(::followFrom)
         // The recitation starting again, from anywhere, talks over a word still being said.
         viewModelScope.launch {
             player.nowPlaying.map { it?.isPlaying == true }.distinctUntilChanged().collect { if (it) wordAudio.stop() }
@@ -191,9 +201,14 @@ class SurahReaderViewModel(
             flow { emit(timings.wordTimings(surahNumber, reciter).keys) }.catch { emit(emptySet()) }
         }
 
-    private data class Actions(val openAyah: Int?, val mode: RecitationMode, val meanings: Map<Int, List<String>>)
+    private data class Actions(
+        val openAyah: Int?,
+        val mode: RecitationMode,
+        val meanings: Map<Int, List<String>>,
+        val openedAyah: Int?,
+    )
 
-    private val actions = combine(openAyah, settings.mode, glossaryMeanings, ::Actions)
+    private val actions = combine(openAyah, settings.mode, glossaryMeanings, openedAyah, ::Actions)
 
     val uiState: StateFlow<SurahReaderUiState> = combine(
         load,
@@ -212,6 +227,7 @@ class SurahReaderViewModel(
             downloadState = states.stateOf(surahNumber, reading.mode.tracks(reading.voice)),
             playingAyah = nowPlaying?.takeIf { it.surah == surahNumber }?.ayah,
             initialAyah = initialAyah,
+            openedAyah = actions.openedAyah,
             showTranslation = reading.prefs.showTranslation,
             followAlong = reading.prefs.followAlong,
             message = message,
@@ -225,7 +241,7 @@ class SurahReaderViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
-        SurahReaderUiState(initialAyah = initialAyah),
+        SurahReaderUiState(initialAyah = initialAyah, openedAyah = openedAyah.value),
     )
 
     /** The word pointer over this surah's reciting ayah; Off while another surah (or nothing) plays. */
@@ -252,12 +268,27 @@ class SurahReaderViewModel(
 
     fun playAyah(ayah: Int) {
         player.play(surahNumber, ayah, currentMode)
+        followFrom(ayah)
     }
 
     /** Plays from the basmala when the surah has one, else from verse 1. */
     fun playSurah() {
         val fromAyah = if (QuranMeta.hasBasmalaPrefix(surahNumber)) 0 else 1
         player.play(surahNumber, fromAyah, currentMode)
+        followFrom(fromAyah)
+    }
+
+    /** Leaves the ayah the reader was opened at for the reciting one. */
+    fun followRecitation() {
+        openedAyah.value = null
+    }
+
+    /** [followRecitation], once the recitation is at [ayah]: until then the player still has its old place. */
+    private fun followFrom(ayah: Int) {
+        viewModelScope.launch {
+            player.nowPlaying.first { it?.surah == surahNumber && it.ayah == ayah }
+            followRecitation()
+        }
     }
 
     fun download() {
@@ -286,6 +317,7 @@ class SurahReaderViewModel(
     /** Repeats [ayah] in the current mode until changed. */
     fun repeatAyah(ayah: Int) {
         player.repeatAyah(surahNumber, ayah, currentMode, times = null)
+        followFrom(ayah)
     }
 
     /** Loads the surah again after a failure. */
