@@ -64,7 +64,7 @@ internal suspend fun LazyListState.scrollToReciting(headerCount: Int, ayah: Int,
 /**
  * The follow-along state of one reader list: while following (and the setting allows it), each
  * new reciting ayah glides onto the lyrics line (jumps there, with Reduce motion); a user drag
- * cancels that scroll and pauses following.
+ * cancels that scroll and pauses following. While [held], the list stays where the reader was opened.
  */
 @Composable
 fun rememberFollowAlongState(
@@ -72,13 +72,14 @@ fun rememberFollowAlongState(
     headerCount: Int,
     playingAyah: Int?,
     enabled: Boolean,
+    held: Boolean = false,
 ): FollowAlongState {
     val state = remember { FollowAlongState() }
     val currentEnabled by rememberUpdatedState(enabled)
     val glide = !Celestial.reduceMotion
-    LaunchedEffect(playingAyah, headerCount) {
+    LaunchedEffect(playingAyah, headerCount, held) {
         val ayah = playingAyah ?: return@LaunchedEffect
-        if (!currentEnabled || !state.following) return@LaunchedEffect
+        if (held || !currentEnabled || !state.following) return@LaunchedEffect
         val scroll = launch { listState.scrollToReciting(headerCount, ayah, animate = glide) }
         // A drag mid-flight must win over the auto-scroll, not fight it.
         launch {

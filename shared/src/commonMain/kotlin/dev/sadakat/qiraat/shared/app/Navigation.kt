@@ -217,6 +217,7 @@ internal fun ReaderDestination(
                 onBack = navigation.back,
                 onPlaySurah = viewModel::playSurah,
                 onPlayAyah = viewModel::playAyah,
+                onFollowRecitation = viewModel::followRecitation,
                 onSayWord = viewModel::sayWord,
                 onShowAyahActions = viewModel::showAyahActions,
                 onDismissAyahActions = viewModel::dismissAyahActions,

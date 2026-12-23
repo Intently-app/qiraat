@@ -120,7 +120,13 @@ fun ReaderScreen(
     listState: LazyListState = rememberLazyListState(),
 ) {
     val playing = state.playingAyah
-    val follow = rememberFollowAlongState(listState, HEADER_COUNT, playing, enabled = state.followAlong)
+    val follow = rememberFollowAlongState(
+        listState,
+        HEADER_COUNT,
+        playing,
+        enabled = state.followAlong,
+        held = state.openedAyah != null,
+    )
     val safe = WindowInsets.safeDrawing.asPaddingValues()
 
     // Open at the ayah asked for.
@@ -181,7 +187,8 @@ fun ReaderScreen(
             follow = follow,
             listState = listState,
             playingAyah = playing,
-            enabled = state.followAlong,
+            enabled = state.followAlong && state.openedAyah == null,
+            onJump = actions.onFollowRecitation,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = safe.calculateBottomPadding() + bottomPadding + Celestial.spacing.md),
@@ -378,10 +385,10 @@ private fun AyahItem(
     onPlay: () -> Unit,
 ) {
     val colors = Celestial.colors
-    val surahPlaying = state.playingAyah != null
+    // Opened at an ayah (from a link, say), the reader is for reading, whatever the player holds.
+    val surahPlaying = state.playingAyah != null && state.openedAyah == null
     val reciting = ayah.number == state.playingAyah
-    // The ayah the reader was opened at (from a link, say) is found by its light, until something plays.
-    val glowing = reciting || (!surahPlaying && ayah.number == state.initialAyah)
+    val glowing = ayah.number == (state.openedAyah ?: state.playingAyah)
     val lit = !surahPlaying || reciting || ayah.number == state.saying?.ayah
     val alpha by animateFloatAsState(if (lit) 1f else colors.fadedAlpha, motionSpec())
     val scale by animateFloatAsState(if (surahPlaying && !reciting) FADED_SCALE else 1f, motionSpec())
@@ -487,6 +494,7 @@ private fun JumpToReciting(
     listState: LazyListState,
     playingAyah: Int?,
     enabled: Boolean,
+    onJump: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -513,6 +521,7 @@ private fun JumpToReciting(
                     val ayah = playingAyah ?: return@clickable
                     scope.launch {
                         follow.resume()
+                        onJump()
                         listState.scrollToReciting(HEADER_COUNT, ayah, animate = glide)
                     }
                 }

@@ -24,14 +24,19 @@ class AyahLinkTest {
     }
 
     @Test
-    fun `other addresses, and ayahs there aren't, lead nowhere`() {
+    fun `an ayah there isn't leads to the surah, and what a browser adds changes nothing`() {
+        for (ayah in listOf("8", "0", "one", "", "99999999999")) {
+            assertEquals(ayah, AyahRef(1, 0), AyahLink.parse("$site/surah/1-al-fatiha/#ayah-$ayah"))
+        }
+        assertEquals(AyahRef(18, 16), AyahLink.parse("$site/surah/18-al-kahf/#ayah-16:~:text=cave"))
+    }
+
+    @Test
+    fun `other addresses lead nowhere`() {
         for (url in listOf(
             "$site/",
             "$site/surah/",
             "$site/surah/115-none/",
-            "$site/surah/1-al-fatiha/#ayah-8",
-            "$site/surah/1-al-fatiha/#ayah-0",
-            "$site/surah/1-al-fatiha/#ayah-one",
             "https://example.com/surah/1-al-fatiha/#ayah-1",
         )) {
             assertNull(url, AyahLink.parse(url))

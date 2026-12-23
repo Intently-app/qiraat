@@ -12,20 +12,17 @@ object AyahLink {
     fun of(surah: Surah, ayah: Int): String = "$SITE${surah.number}-${slug(surah.nameEnglish)}/#$AYAH$ayah"
 
     /**
-     * Where [url] leads: its surah and ayah, or ayah 0 for a surah's page as a whole. Null for any other
-     * address, or an ayah there isn't. Only the numbers count, so a renamed surah's old links still open.
+     * Where [url] leads: its surah and ayah, or ayah 0 for a surah's page as a whole or an ayah there isn't.
+     * Null for any other address. Only the numbers count, so a renamed surah's old links still open.
      */
     fun parse(url: String): AyahRef? {
         if (!url.startsWith(SITE)) return null
         val page = url.removePrefix(SITE).substringBefore('#')
+        val surah = page.substringBefore('-').toIntOrNull()?.takeIf { it in 1..QuranMeta.SURAH_COUNT } ?: return null
         val fragment = url.substringAfter('#', "")
-        val surah = page.substringBefore('-').toIntOrNull()?.takeIf { it in 1..QuranMeta.SURAH_COUNT }
-        val ayah = if (fragment.startsWith(AYAH)) fragment.removePrefix(AYAH).toIntOrNull() else 0
-        return when {
-            surah == null || ayah == null -> null
-            fragment.startsWith(AYAH) && ayah !in 1..QuranMeta.ayahCount(surah) -> null
-            else -> AyahRef(surah, ayah)
-        }
+        // A browser may add to the fragment: "ayah-16:~:text=…".
+        val ayah = fragment.takeIf { it.startsWith(AYAH) }?.removePrefix(AYAH)?.takeWhile { it in '0'..'9' }
+        return AyahRef(surah, ayah?.toIntOrNull()?.takeIf { it in 1..QuranMeta.ayahCount(surah) } ?: 0)
     }
 
     /**

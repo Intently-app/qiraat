@@ -146,12 +146,12 @@ class ReaderAndPlayerScreenshotTest {
     /** Opened at ayah 3, from a link. */
     @Test
     fun openedAtAnAyahNight() = phoneSnapshot("reader_opened_at_ayah_night", night = true, reduceMotion = true) {
-        ReaderScreen(reading.copy(initialAyah = 3), WordPointer.Off, ReaderActions())
+        ReaderScreen(reading.copy(initialAyah = 3, openedAyah = 3), WordPointer.Off, ReaderActions())
     }
 
     @Test
     fun openedAtAnAyahDawn() = phoneSnapshot("reader_opened_at_ayah_dawn", night = false, reduceMotion = true) {
-        ReaderScreen(reading.copy(initialAyah = 3), WordPointer.Off, ReaderActions())
+        ReaderScreen(reading.copy(initialAyah = 3, openedAyah = 3), WordPointer.Off, ReaderActions())
     }
 
     @Test
