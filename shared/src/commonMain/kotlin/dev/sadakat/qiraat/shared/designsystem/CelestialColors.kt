@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.shared.designsystem
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import dev.sadakat.qiraat.core.domain.model.TajweedRule
 import dev.sadakat.qiraat.shared.designsystem.arches.ArchesColors
 
 /**
@@ -19,6 +20,34 @@ data class SkyColors(
     val star: Color,
     val additive: Boolean,
 )
+
+/** What a letter is coloured by the rule of tajweed it is read with; every one reads on the sky and on focus. */
+@Immutable
+data class TajweedColors(
+    val silent: Color,
+    val madd2: Color,
+    val madd246: Color,
+    val madd45: Color,
+    val madd6: Color,
+    val ghunnah: Color,
+    val idgham: Color,
+    val ikhfa: Color,
+    val iqlab: Color,
+    val qalqalah: Color,
+) {
+    fun of(rule: TajweedRule): Color = when (rule) {
+        TajweedRule.SILENT -> silent
+        TajweedRule.MADD_2 -> madd2
+        TajweedRule.MADD_2_4_6 -> madd246
+        TajweedRule.MADD_4_5 -> madd45
+        TajweedRule.MADD_6 -> madd6
+        TajweedRule.GHUNNAH -> ghunnah
+        TajweedRule.IDGHAM -> idgham
+        TajweedRule.IKHFA -> ikhfa
+        TajweedRule.IQLAB -> iqlab
+        TajweedRule.QALQALAH -> qalqalah
+    }
+}
 
 /**
  * Celestial's colours. Night (dark) is indigo to deep green lit by mushaf gold; dawn (light) is the
@@ -61,5 +90,6 @@ data class CelestialColors(
     val starOutline: Color,
     val cardShadow: Color,
     val focus: Color,
+    val tajweed: TajweedColors,
     val fadedAlpha: Float,
 )

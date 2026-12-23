@@ -41,6 +41,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.ToggleRow
 import dev.sadakat.qiraat.shared.presentation.components.ScreenHeader
 import dev.sadakat.qiraat.shared.presentation.components.listenTime
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressUiState
+import dev.sadakat.qiraat.shared.presentation.reader.TajweedSetting
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.onboarding_arabic_size
 import dev.sadakat.qiraat.shared.resources.onboarding_arabic_size_step
@@ -265,6 +266,7 @@ private fun ColumnScope.ReadingSection(settings: SettingsUiState, actions: YouTa
             checked = prefs.followAlong,
             onCheckedChange = actions.onFollowAlongChange,
         )
+        TajweedSetting(prefs.tajweed, actions.onTajweedChange)
         Label(Res.string.onboarding_word_by_word)
         val wordByWord = mapOf(
             WordByWord.OFF to Res.string.onboarding_wbw_off,

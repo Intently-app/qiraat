@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.AyahLink
 import dev.sadakat.qiraat.core.domain.model.Surah
@@ -27,6 +26,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.designsystem.kit.SheetAction
 import dev.sadakat.qiraat.shared.designsystem.kit.SizeSteps
 import dev.sadakat.qiraat.shared.designsystem.kit.ToggleRow
+import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.presentation.translation.translationCredit
@@ -77,10 +77,12 @@ fun AyahActionsSheet(
     CelestialSheet(onDismiss = actions.onDismissAyahActions, modifier = modifier) {
         Eyebrow(stringResource(Res.string.ayah_actions_title, surah.nameEnglish, surah.number, ayah.ayah))
         Spacer(Modifier.height(Celestial.spacing.md))
-        BasicText(
+        RecitedArabicText(
             ayah.arabic,
-            style = Celestial.quran.body.copy(color = colors.arabic, textAlign = TextAlign.Right),
+            WordPointer.Off,
+            Celestial.quran.body,
             modifier = Modifier.fillMaxWidth(),
+            tajweed = ayah.tajweed,
         )
         ayah.translation?.let {
             Spacer(Modifier.height(Celestial.spacing.sm))
@@ -171,6 +173,7 @@ fun ReaderQuickSettingsSheet(
             checked = prefs.followAlong,
             onCheckedChange = actions.onFollowAlongChange,
         )
+        TajweedSetting(prefs.tajweed, actions.onTajweedChange)
         BasicText(
             stringResource(Res.string.onboarding_word_by_word),
             style = Celestial.type.title.copy(color = Celestial.colors.ink),

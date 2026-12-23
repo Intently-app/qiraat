@@ -7,6 +7,8 @@ import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
+import dev.sadakat.qiraat.core.domain.model.TajweedMark
+import dev.sadakat.qiraat.core.domain.model.TajweedRule
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
@@ -19,6 +21,7 @@ import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
 import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
+import dev.sadakat.qiraat.core.testing.FakeTajweedMarks
 import dev.sadakat.qiraat.core.testing.FakeWatchConnection
 import dev.sadakat.qiraat.core.testing.FakeWordAudio
 import dev.sadakat.qiraat.core.testing.FakeWordMeanings
@@ -47,6 +50,8 @@ class SurahReaderViewModelTest {
     private val wordAudio = FakeWordAudio()
     private val watch = FakeWatchConnection()
     private val history = FakeListeningHistory()
+    private val marks = mapOf(1 to listOf(TajweedMark(0, 2, TajweedRule.MADD_6)))
+    private val tajweed = FakeTajweedMarks(mapOf(2 to marks))
     private val wordMeanings = FakeWordMeanings(bySurah = mapOf(2 to mapOf(1 to listOf("alif lam mim"))))
 
     private fun viewModel(surah: Int = 2, ayah: Int = 0) = SurahReaderViewModel(
@@ -59,9 +64,24 @@ class SurahReaderViewModelTest {
         watch,
         history,
         wordMeanings,
+        tajweed,
         timings,
         wordAudio,
     )
+
+    @Test
+    fun `tajweed colours come with their setting, in the page and in an ayah's sheet`() = runTest {
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            assertEquals(emptyMap<Int, List<TajweedMark>>(), awaitWhere { it.surah != null }.tajweed)
+            assertTrue(tajweed.requested.isEmpty())
+            settings.updateReadingPrefs { it.copy(tajweed = true) }
+            assertEquals(marks, awaitWhere { it.tajweed.isNotEmpty() }.tajweed)
+            viewModel.showAyahActions(1)
+            assertEquals(marks[1], awaitWhere { it.ayahActions != null }.ayahActions?.tajweed)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test
     fun `loads the surah and its ayahs`() = runTest {

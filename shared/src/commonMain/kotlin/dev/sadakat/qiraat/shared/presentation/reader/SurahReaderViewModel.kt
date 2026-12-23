@@ -12,6 +12,7 @@ import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.model.SurahListening
+import dev.sadakat.qiraat.core.domain.model.TajweedMark
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.QuranWord
@@ -23,6 +24,7 @@ import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.core.domain.repository.TajweedMarks
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
 import dev.sadakat.qiraat.core.domain.repository.stateOf
@@ -59,6 +61,8 @@ data class AyahActionsUi(
     val translation: String?,
     /** The translator's notes to it, where the chosen translation has some. */
     val footnotes: String? = null,
+    /** Its letters' colours, while tajweed colours are on. */
+    val tajweed: List<TajweedMark> = emptyList(),
     val words: List<GlossaryWord>,
 )
 
@@ -84,6 +88,8 @@ data class SurahReaderUiState(
     val listening: SurahListening? = null,
     /** Each word's meaning, by ayah, in the word-by-word language; empty while word by word is off. */
     val wordMeanings: Map<Int, List<String>> = emptyMap(),
+    /** Where the letters are coloured by tajweed, by ayah; empty while that is off. */
+    val tajweed: Map<Int, List<TajweedMark>> = emptyMap(),
     /** The long-pressed ayah's actions (its words with their meanings); null while they are closed. */
     val ayahActions: AyahActionsUi? = null,
     /** The ayahs whose words can be tapped to hear: those the reciter's word times are known for. */
@@ -110,6 +116,7 @@ class SurahReaderViewModel(
     private val watch: WatchConnection,
     history: ListeningHistory,
     wordMeanings: WordMeanings,
+    tajweedMarks: TajweedMarks,
     private val timings: AudioTimings,
     private val wordAudio: WordAudio,
 ) : ViewModel() {
@@ -196,11 +203,20 @@ class SurahReaderViewModel(
             flow { emit(wordMeanings.meanings(surahNumber, language)) }.catch { emit(emptyMap()) }
         }
 
+    /** This surah's tajweed colours; empty while they are off or fail to load. */
+    private val tajweed = settings.readingPrefs
+        .map { it.tajweed }
+        .distinctUntilChanged()
+        .flatMapLatest { on ->
+            if (on) flow { emit(tajweedMarks.marks(surahNumber)) }.catch { emit(emptyMap()) } else flowOf(emptyMap())
+        }
+
     private data class Reading(
         val mode: RecitationMode,
         val voice: BanglaVoice,
         val prefs: ReadingPrefs,
         val meanings: Map<Int, List<String>>,
+        val tajweed: Map<Int, List<TajweedMark>>,
     )
 
     /** The glossary's language: the word-by-word setting's, or English while word by word is off. */
@@ -237,7 +253,7 @@ class SurahReaderViewModel(
 
     val uiState: StateFlow<SurahReaderUiState> = combine(
         load,
-        combine(settings.mode, settings.banglaVoice, settings.readingPrefs, meanings, ::Reading),
+        combine(settings.mode, settings.banglaVoice, settings.readingPrefs, meanings, tajweed, ::Reading),
         combine(downloads.states, heard) { states, heard -> states to heard },
         combine(player.nowPlaying, message, actions) { nowPlaying, message, actions ->
             Triple(nowPlaying, message, actions)
@@ -259,7 +275,8 @@ class SurahReaderViewModel(
             heard = heard.perAyah,
             listening = heard.listening,
             wordMeanings = reading.meanings,
-            ayahActions = actionsOf(load, actions),
+            tajweed = reading.tajweed,
+            ayahActions = actionsOf(load, actions)?.let { it.copy(tajweed = reading.tajweed[it.ayah].orEmpty()) },
             sayableAyahs = sayable,
             saying = saying?.takeIf { it.surah == surahNumber },
             recitingOn = recitingOn,

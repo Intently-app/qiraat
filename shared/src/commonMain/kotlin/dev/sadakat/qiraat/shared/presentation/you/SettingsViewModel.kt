@@ -84,6 +84,8 @@ class SettingsViewModel(private val settings: QuranSettings, private val player:
 
     fun setWordByWord(language: WordByWord) = update { it.copy(wordByWord = language) }
 
+    fun setTajweed(on: Boolean) = update { it.copy(tajweed = on) }
+
     fun setThemeMode(mode: ThemeMode) = update { it.copy(themeMode = mode) }
 
     fun setReduceMotion(reduce: Boolean) = update { it.copy(reduceMotion = reduce) }

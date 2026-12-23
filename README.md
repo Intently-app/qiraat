@@ -46,6 +46,9 @@ Few features, each one made for listening:
 - **Translations** — read the meaning in Urdu, Indonesian, Turkish, Hindi, French, Spanish, German or another
   Bangla or English text: You → Translation downloads it once, and the reader, player, Reels, shared cards and
   widgets show it, with its translator named. What is heard stays Arabic, English and Bangla, and so does search.
+- **Tajweed colours** — letters coloured by how they are read (madd, ghunnah, idgham, ikhfa, iqlab, qalqalah,
+  silent letters), with a legend; under the word pointer and word by word too. Off until turned on in the
+  reader's text settings or in You.
 - **Memorise with a plan** — choose a juz or some surahs, how many new ayahs a day and how often to hear
   each. A day's session goes ayah by ayah: listen with the words lit, hide them and recite, then mark it
   solid or shaky. Solid ayahs come back after longer and longer breaks, shaky ones the next day; after days
@@ -172,6 +175,14 @@ is one. Only packs whose page says so are listed; English "Noor International" (
 
 `urdu_junagarhi`, `indonesian_affairs`, `turkish_rwwad`, `hindi_omari`, `french_rashid`, `spanish_garcia`,
 `german_rwwad`, `bengali_rwwad`, `english_rwwad`
+
+## Tajweed
+
+`scripts/build_tajweed.py` writes `quran/tajweed/001..114.json` from
+[cpfair/quran-tajweed](https://github.com/cpfair/quran-tajweed) (Collin Fair, Creative Commons Attribution 4.0;
+Hafs). Its marks count the letters of an older copy of Tanzil's text, so the script lines that copy up with
+the app's letter by letter and stops at any difference but added pause marks and small signs. Its 18 rules are
+shown as 10 colours. `python3 -m unittest scripts/test_build_tajweed.py` checks the bundled marks.
 
 ## Reels' passages
 

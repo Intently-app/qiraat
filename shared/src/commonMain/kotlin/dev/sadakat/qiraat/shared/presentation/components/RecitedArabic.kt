@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,12 +45,14 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.model.ArabicWords
+import dev.sadakat.qiraat.core.domain.model.TajweedMark
+import dev.sadakat.qiraat.core.domain.model.within
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.shared.designsystem.Celestial
+import dev.sadakat.qiraat.shared.designsystem.TajweedColors
 
 /** The word the pointer marks, recited or said on its own; null for none. */
 private val WordPointer.marked: Int?
@@ -60,7 +63,13 @@ private val WordPointer.marked: Int?
     }
 
 /** The word pointer's inks: recited words, the word on the pill, words to come, and the pill. */
-private class PointerInk(val recited: Color, val current: Color, val upcoming: Color, val pill: Color)
+private class PointerInk(
+    val recited: Color,
+    val current: Color,
+    val upcoming: Color,
+    val pill: Color,
+    val tajweed: TajweedColors,
+)
 
 @Composable
 private fun pointerInk(): PointerInk {
@@ -70,6 +79,7 @@ private fun pointerInk(): PointerInk {
         current = colors.onAccent,
         upcoming = colors.arabicUpcoming,
         pill = colors.accent,
+        tajweed = colors.tajweed,
     )
 }
 
@@ -82,6 +92,7 @@ private fun pointerInk(): PointerInk {
  *
  * With [keepCurrentLineInView], the line holding the current word is scrolled into view by the
  * nearest scrolling parent (long ayahs outgrow the screen). With [taps] the text answers taps word by word.
+ * Letters under a mark of [tajweed] take its rule's colour, quieter in words to come; on the pill all are one ink.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -93,11 +104,14 @@ fun RecitedArabicText(
     textAlign: TextAlign = TextAlign.Right,
     keepCurrentLineInView: Boolean = false,
     taps: WordTaps? = null,
+    tajweed: List<TajweedMark> = emptyList(),
 ) {
     val ink = pointerInk()
     val words = remember(text) { ArabicWords.ranges(text) }
     val currentWord = pointer.marked?.let(words::getOrNull)
     val annotated = remember(text, words, pointer, ink.upcoming) { pointedText(text, words, pointer, ink) }
+    val tints =
+        remember(text, words, pointer, ink.tajweed, tajweed) { pointedTints(text, words, pointer, ink, tajweed) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val requester = remember { BringIntoViewRequester() }
     val measurer = rememberTextMeasurer(cacheSize = 1)
@@ -113,8 +127,9 @@ fun RecitedArabicText(
             )
         }
     }
-    BasicText(
+    TintedText(
         text = annotated,
+        tints = tints,
         style = style.copy(color = ink.recited, textAlign = textAlign),
         onTextLayout = { layout = it },
         modifier = modifier
@@ -189,33 +204,47 @@ private const val PILL_DESCENT_EM = 0.6f
 private const val PILL_RADIUS_EM = 0.45f
 
 private fun pointedText(text: String, words: List<IntRange>, pointer: WordPointer, ink: PointerInk): AnnotatedString =
-    when (pointer) {
-        WordPointer.Off -> AnnotatedString(text)
-
-        WordPointer.Translating -> buildAnnotatedString { withStyle(SpanStyle(color = ink.upcoming)) { append(text) } }
-
-        is WordPointer.Saying -> buildAnnotatedString {
-            append(text)
-            // Drawn with its pill, as the recited word is.
-            words.getOrNull(pointer.word)?.let { addStyle(SpanStyle(color = Color.Transparent), it.first, it.last + 1) }
-        }
-
-        is WordPointer.Reciting -> buildAnnotatedString {
-            append(text)
-            words.forEachIndexed { index, range ->
-                val color = when {
-                    // recited: the text's own ink
-                    index < pointer.word -> return@forEachIndexed
-
-                    // the current one: drawn with its pill
-                    index == pointer.word -> Color.Transparent
-
-                    else -> ink.upcoming
-                }
-                addStyle(SpanStyle(color = color), range.first, range.last + 1)
-            }
+    buildAnnotatedString {
+        append(text)
+        // Recited words keep the text's own ink.
+        val upcoming = upcomingFrom(text, words, pointer)
+        if (upcoming < text.length) addStyle(SpanStyle(color = ink.upcoming), upcoming, text.length)
+        // Drawn with its pill.
+        pointer.marked?.let(words::getOrNull)?.let {
+            addStyle(SpanStyle(color = Color.Transparent), it.first, it.last + 1)
         }
     }
+
+/** Where the words still to come begin; the end of [text] when none are. */
+private fun upcomingFrom(text: String, words: List<IntRange>, pointer: WordPointer): Int = when (pointer) {
+    WordPointer.Translating -> 0
+    is WordPointer.Reciting -> words.getOrNull(pointer.word + 1)?.first ?: text.length
+    WordPointer.Off, is WordPointer.Saying -> text.length
+}
+
+/** The colours of [tajweed]: quieter in words to come, and none in the word on the pill. */
+private fun pointedTints(
+    text: String,
+    words: List<IntRange>,
+    pointer: WordPointer,
+    ink: PointerInk,
+    tajweed: List<TajweedMark>,
+): List<LetterTint> {
+    val upcoming = upcomingFrom(text, words, pointer)
+    return words.flatMapIndexed { index, word ->
+        if (index == pointer.marked) return@flatMapIndexed emptyList()
+        tajweed.within(word).map { mark ->
+            val start = word.first + mark.start
+            LetterTint(start, word.first + mark.end, ink.tint(mark, isUpcoming = start >= upcoming))
+        }
+    }
+}
+
+private fun PointerInk.tints(marks: List<TajweedMark>, isUpcoming: Boolean): List<LetterTint> =
+    marks.map { LetterTint(it.start, it.end, tint(it, isUpcoming)) }
+
+private fun PointerInk.tint(mark: TajweedMark, isUpcoming: Boolean): Color =
+    tajweed.of(mark.rule).let { if (isUpcoming) it.copy(alpha = upcoming.alpha) else it }
 
 /** [text] with all but the word at [range] left out, for the same layout. */
 private fun onlyWord(text: String, range: IntRange): AnnotatedString = buildAnnotatedString {
@@ -228,7 +257,7 @@ private fun onlyWord(text: String, range: IntRange): AnnotatedString = buildAnno
  * An ayah's Arabic word by word, each word over its meaning, flowing right to left, lit by the
  * word pointer as [RecitedArabicText] is. [meanings] holds one meaning per word of [text] as
  * [ArabicWords] splits it. Rows start at the right edge, or are [centred]. With [taps] a tap on a
- * word reports its index; one beside the words is left to the parent.
+ * word reports its index; one beside the words is left to the parent. [tajweed] colours letters as there.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -240,10 +269,13 @@ fun WordByWordText(
     modifier: Modifier = Modifier,
     centred: Boolean = false,
     taps: WordTaps? = null,
+    tajweed: List<TajweedMark> = emptyList(),
 ) {
     val ink = pointerInk()
     val meaningInk = Celestial.colors.wordMeaning
-    val words = remember(text) { ArabicWords.ranges(text).map { text.substring(it) } }
+    val words = remember(text, tajweed) {
+        ArabicWords.ranges(text).map { text.substring(it) to tajweed.within(it) }
+    }
     val current = pointer.marked
     // Right to left like the Arabic itself: the first word starts the row at the right edge.
     val emToDp = with(LocalDensity.current) { style.fontSize.toDp() }
@@ -257,24 +289,14 @@ fun WordByWordText(
             // Room for a pill that reaches up over a pause sign, however large the Arabic.
             verticalArrangement = Arrangement.spacedBy(maxOf(Celestial.spacing.sm, emToDp * PAUSE_SIGN_ROOM_EM)),
         ) {
-            words.forEachIndexed { index, word ->
+            words.forEachIndexed { index, (word, marks) ->
                 val isCurrent = index == current
                 val dimmed =
                     pointer == WordPointer.Translating || (pointer is WordPointer.Reciting && index > pointer.word)
                 var baseline by remember { mutableFloatStateOf(0f) }
                 Column(
                     Modifier
-                        .drawBehind {
-                            if (!isCurrent) return@drawBehind
-                            val high = if (ArabicWords.hasPauseSign(word)) PAUSE_SIGN_EM * style.fontSize.toPx() else 0f
-                            val above = (high - baseline - WORD_PADDING.toPx()).coerceAtLeast(0f)
-                            drawRoundRect(
-                                color = ink.pill,
-                                topLeft = Offset(0f, -above),
-                                size = Size(size.width, size.height + above),
-                                cornerRadius = CornerRadius(WORD_PILL_RADIUS.toPx()),
-                            )
-                        }
+                        .drawBehind { if (isCurrent) drawWordPill(word, style, baseline, ink.pill) }
                         .padding(horizontal = Celestial.spacing.xs, vertical = WORD_PADDING)
                         .then(
                             if (taps == null) Modifier else Modifier.wordTaps(index, taps) { index },
@@ -288,6 +310,8 @@ fun WordByWordText(
                     }
                     WordOverMeaning(
                         word = word,
+                        // None on the pill.
+                        tints = if (isCurrent) emptyList() else ink.tints(marks, isUpcoming = dimmed),
                         meaning = meanings.getOrNull(index),
                         style = style.copy(color = wordInk),
                         meaningInk = when {
@@ -303,6 +327,18 @@ fun WordByWordText(
     }
 }
 
+/** The pill behind a [word] and its meaning; higher where a pause sign stands above the word's [baseline]. */
+private fun DrawScope.drawWordPill(word: String, style: TextStyle, baseline: Float, pill: Color) {
+    val high = if (ArabicWords.hasPauseSign(word)) PAUSE_SIGN_EM * style.fontSize.toPx() else 0f
+    val above = (high - baseline - WORD_PADDING.toPx()).coerceAtLeast(0f)
+    drawRoundRect(
+        color = pill,
+        topLeft = Offset(0f, -above),
+        size = Size(size.width, size.height + above),
+        cornerRadius = CornerRadius(WORD_PILL_RADIUS.toPx()),
+    )
+}
+
 /**
  * One Arabic [word] over its [meaning], centred, for a column the caller lays out. The meaning reads left
  * to right whatever the row does: in a right-to-left row a bracket at its edge would jump to the other
@@ -314,11 +350,13 @@ internal fun ColumnScope.WordOverMeaning(
     meaning: String?,
     style: TextStyle,
     meaningInk: Color,
+    tints: List<LetterTint> = emptyList(),
     onWordLayout: (TextLayoutResult) -> Unit = {},
 ) {
-    BasicText(
-        word,
-        Modifier.align(Alignment.CenterHorizontally),
+    TintedText(
+        AnnotatedString(word),
+        tints,
+        modifier = Modifier.align(Alignment.CenterHorizontally),
         style = style.copy(textAlign = TextAlign.Center),
         onTextLayout = onWordLayout,
     )

@@ -30,6 +30,8 @@
     <string name="credit_sahih_detail">From alquran.cloud (en.sahih)</string>
     <string name="credit_muhiuddin">Bangla: Muhiuddin Khan</string>
     <string name="credit_muhiuddin_detail">From alquran.cloud (bn.bengali)</string>
+    <string name="credit_tajweed">Tajweed marks: quran-tajweed by Collin Fair</string>
+    <string name="credit_tajweed_detail">CC BY 4.0, fitted to this app’s text</string>
     <string name="credit_quranenc">Other translations: QuranEnc.com</string>
     <string name="credit_quranenc_detail">Shown as published, each with its translator and version</string>
 

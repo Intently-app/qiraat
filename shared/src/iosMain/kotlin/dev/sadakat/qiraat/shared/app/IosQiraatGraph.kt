@@ -9,6 +9,7 @@ import dev.sadakat.qiraat.core.data.player.AvQuranPlayer
 import dev.sadakat.qiraat.core.data.player.AvWordAudio
 import dev.sadakat.qiraat.core.data.settings.createQuranSettings
 import dev.sadakat.qiraat.core.data.text.AssetQuranText
+import dev.sadakat.qiraat.core.data.text.AssetTajweedMarks
 import dev.sadakat.qiraat.core.data.text.AssetWordMeanings
 import dev.sadakat.qiraat.core.data.translation.createTranslations
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
@@ -21,6 +22,7 @@ import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SavedPassages
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.core.domain.repository.TajweedMarks
 import dev.sadakat.qiraat.core.domain.repository.Translations
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
@@ -68,6 +70,7 @@ class IosQiraatGraph : QiraatGraph {
     override val savedPassages: SavedPassages = createSavedPassages()
     override val timings: AudioTimings = AssetAudioTimings(assets)
     override val wordMeanings: WordMeanings = AssetWordMeanings(assets)
+    override val tajweedMarks: TajweedMarks = AssetTajweedMarks(assets)
 
     private val urlDownloads = UrlSessionSurahDownloads(scope)
     override val downloads: SurahDownloads = urlDownloads

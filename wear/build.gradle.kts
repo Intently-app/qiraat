@@ -62,10 +62,11 @@ android {
     buildFeatures {
         compose = true
     }
-    // The watch never shows word-by-word meanings: aapt keeps the quran/words assets (4 MB) out of
-    // its APK (the phone bundles them).
+    // The watch shows neither word-by-word meanings nor tajweed colours: aapt keeps the quran/words (4 MB)
+    // and quran/tajweed assets out of its APK (the phone bundles them).
     androidResources {
         ignoreAssetsPatterns += "<dir>words"
+        ignoreAssetsPatterns += "<dir>tajweed"
     }
     lint {
         checkReleaseBuilds = false
