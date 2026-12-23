@@ -354,6 +354,24 @@ class QiraatAppTest {
     }
 
     @Test
+    fun `scrolled away, the reader still stays after a visit to the full player`() {
+        val graph = TestGraph()
+        app(graph) {
+            openSurahOne()
+            tap(onNodeWithTag("ayah_1"))
+            onNodeWithTag("ayah_list").performTouchInput { swipeUp() }
+            settle()
+            graph.player.playOn()
+            settle()
+            tap(onNodeWithTag("mini_player"))
+            settle()
+            tap(onNodeWithContentDescription("Close player"))
+            settle()
+            onNodeWithText("Now reciting Al-Baqara").assertExists()
+        }
+    }
+
+    @Test
     fun `the reader downloads the surah and sends it to the watch`() {
         val graph = TestGraph()
         app(graph) {
