@@ -64,6 +64,8 @@ import dev.sadakat.qiraat.shared.resources.onboarding_word_by_word
 import dev.sadakat.qiraat.shared.resources.progress_coverage_line
 import dev.sadakat.qiraat.shared.resources.progress_of_ayahs_heard
 import dev.sadakat.qiraat.shared.resources.saved_empty
+import dev.sadakat.qiraat.shared.resources.translation_recited
+import dev.sadakat.qiraat.shared.resources.translation_title
 import dev.sadakat.qiraat.shared.resources.you_about
 import dev.sadakat.qiraat.shared.resources.you_about_detail
 import dev.sadakat.qiraat.shared.resources.you_follow_along
@@ -251,6 +253,12 @@ private fun ColumnScope.ReadingSection(settings: SettingsUiState, actions: YouTa
             checked = prefs.showTranslation,
             onCheckedChange = actions.onShowTranslationChange,
         )
+        LinkRow(
+            stringResource(Res.string.translation_title),
+            settings.translation?.name ?: stringResource(Res.string.translation_recited),
+            actions.onOpenTranslations,
+            Modifier.testTag("you_translation"),
+        )
         ToggleRow(
             title = stringResource(Res.string.you_follow_along),
             detail = stringResource(Res.string.you_follow_along_detail),
@@ -310,10 +318,10 @@ private fun Label(text: StringResource) {
 }
 
 @Composable
-private fun LinkRow(title: String, detail: String, onClick: () -> Unit) {
+private fun LinkRow(title: String, detail: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = Celestial.colors
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = Celestial.spacing.md),
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = Celestial.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

@@ -52,6 +52,8 @@ import dev.sadakat.qiraat.shared.presentation.reader.ReaderMoreSheet
 import dev.sadakat.qiraat.shared.presentation.reader.ReaderQuickSettingsSheet
 import dev.sadakat.qiraat.shared.presentation.reader.ReaderScreen
 import dev.sadakat.qiraat.shared.presentation.reader.RemoveDownloadSheet
+import dev.sadakat.qiraat.shared.presentation.translation.TranslationActions
+import dev.sadakat.qiraat.shared.presentation.translation.TranslationSheet
 import dev.sadakat.qiraat.shared.presentation.you.SettingsViewModel
 import dev.sadakat.qiraat.shared.presentation.you.YouTab
 import dev.sadakat.qiraat.shared.presentation.you.YouTabActions
@@ -84,6 +86,7 @@ internal fun SettingsViewModel.youActions(
     onOpenProgress: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenSaved: () -> Unit = {},
+    onOpenTranslations: () -> Unit = {},
 ) = YouTabActions(
     onModeChange = ::setMode,
     onVoiceChange = ::setBanglaVoice,
@@ -97,6 +100,7 @@ internal fun SettingsViewModel.youActions(
     onOpenProgress = onOpenProgress,
     onOpenAbout = onOpenAbout,
     onOpenSaved = onOpenSaved,
+    onOpenTranslations = onOpenTranslations,
 )
 
 /** The four tabs, with the mini player floating over them (except over Reels, which is its own player). */
@@ -121,6 +125,7 @@ internal fun TabsDestination(
     val hifz by hifzViewModel.uiState.collectAsStateWithLifecycle()
     var planning by rememberSaveable { mutableStateOf(false) }
     var memorising by rememberSaveable { mutableStateOf(false) }
+    var translating by rememberSaveable { mutableStateOf(false) }
     MainTabs(
         selected = tab,
         onSelect = { tab = it },
@@ -170,11 +175,13 @@ internal fun TabsDestination(
                     navigation.openProgress,
                     navigation.openAbout,
                     navigation.openSaved,
+                    onOpenTranslations = { translating = true },
                 ),
                 contentPadding = padding,
             )
         }
     }
+    if (translating) ChooseTranslation(graph, onDismiss = { translating = false })
     if (planning) PlanKhatm(khatmViewModel, khatm, onDismiss = { planning = false })
     if (memorising) {
         HifzPlanSheet(
@@ -184,6 +191,22 @@ internal fun TabsDestination(
             onDismiss = { memorising = false },
         )
     }
+}
+
+@Composable
+private fun ChooseTranslation(graph: QiraatGraph, onDismiss: () -> Unit) {
+    val viewModel = graph.translationsViewModel()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.checkForUpdates() }
+    TranslationSheet(
+        state = state,
+        actions = TranslationActions(
+            onChoose = viewModel::choose,
+            onUpdate = viewModel::update,
+            onRemove = viewModel::remove,
+        ),
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable

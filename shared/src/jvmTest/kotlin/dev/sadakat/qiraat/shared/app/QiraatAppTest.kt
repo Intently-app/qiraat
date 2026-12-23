@@ -31,11 +31,15 @@ import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.TranslatedAyah
+import dev.sadakat.qiraat.core.domain.model.TranslationPacks
+import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.SleepOption
 import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
+import dev.sadakat.qiraat.core.domain.translation.TranslatedQuranText
 import dev.sadakat.qiraat.core.testing.FakeAudioTimings
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
 import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
@@ -43,10 +47,12 @@ import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
 import dev.sadakat.qiraat.core.testing.FakeSavedPassages
 import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
+import dev.sadakat.qiraat.core.testing.FakeTranslations
 import dev.sadakat.qiraat.core.testing.FakeWatchConnection
 import dev.sadakat.qiraat.core.testing.FakeWordAudio
 import dev.sadakat.qiraat.core.testing.FakeWordMeanings
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
+import dev.sadakat.qiraat.core.testing.TestQuran
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -54,6 +60,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -74,13 +82,22 @@ class QiraatAppTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private class TestGraph(onboardingDone: Boolean = true) : QiraatGraph {
-        override val quranText = FakeQuranText()
+        override val translations = FakeTranslations { key, surah ->
+            TestQuran.ayahs(surah).map {
+                TranslatedAyah(
+                    "$key ${it.number}",
+                    TranslationSource(checkNotNull(TranslationPacks.of(key)), "1.0.0"),
+                    "[1] a note",
+                )
+            }
+        }
 
         // Reduce motion stills the sky and the arches, so the UI goes idle between steps.
         override val settings = FakeQuranSettings(
             readingPrefs = ReadingPrefs(reduceMotion = true),
             onboardingDone = onboardingDone,
         )
+        override val quranText = TranslatedQuranText(FakeQuranText(), translations, settings)
         override val downloads = FakeSurahDownloads()
         override val player = FakeQuranPlayer()
         override val wordAudio = FakeWordAudio()
@@ -166,6 +183,12 @@ class QiraatAppTest {
         settle()
     }
 
+    /** As [tap], also where the node is scrolled out of sight. */
+    private fun ComposeUiTest.press(node: SemanticsNodeInteraction) {
+        node.performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+    }
+
     private fun ComposeUiTest.longPress(tag: String) {
         onNodeWithTag(tag).performTouchInput { longClick() }
         settle()
@@ -244,6 +267,53 @@ class QiraatAppTest {
         openSurahOne()
         tap(onNodeWithContentDescription("Back"))
         onNodeWithTag("tab_bar").assertExists()
+    }
+
+    @Test
+    fun `a translation is downloaded, read, shared with its source, and removed again`() {
+        val graph = TestGraph()
+        val platform = TestPlatform()
+        val urdu = TranslationPacks.all.first()
+        app(graph, platform) {
+            tap(onNodeWithTag("tab_you"))
+            press(onNodeWithTag("you_translation"))
+            press(onAllNodesWithText(urdu.name, substring = true).onLast())
+            assertNull("read once it is here", graph.settings.translation.value)
+            graph.translations.finish(urdu)
+            settle()
+            assertEquals(urdu.key, graph.settings.translation.value)
+            press(onAllNodesWithText("As recited", substring = true).onLast())
+            assertNull(graph.settings.translation.value)
+            press(onAllNodesWithText(urdu.name, substring = true).onLast())
+        }
+        app(graph, platform) {
+            openSurahOne()
+            onNodeWithText("${urdu.key} 2").assertExists()
+            longPress("ayah_2")
+            onNodeWithText("[1] a note").assertExists()
+            tap(onNodeWithText("Share"))
+            assertTrue(platform.shared.single().contains("${urdu.key} 2\n(Muhammad Junagarhi, QuranEnc.com, 1.0.0)"))
+        }
+        assertEquals(1, graph.translations.updateChecks)
+    }
+
+    @Test
+    fun `a chosen translation that isn't here names nobody, and is read as soon as it is`() {
+        val graph = TestGraph()
+        val platform = TestPlatform()
+        val urdu = TranslationPacks.all.first()
+        // As after a restore: the settings came back, the downloads didn't.
+        graph.settings.translation.value = urdu.key
+        app(graph, platform) {
+            openSurahOne()
+            longPress("ayah_2")
+            tap(onNodeWithText("Share"))
+            assertFalse(platform.shared.single().contains("QuranEnc"))
+            graph.translations.finish(urdu)
+            settle()
+            onNodeWithText("${urdu.key} 2").assertExists()
+            onNodeWithText("Muhammad Junagarhi, QuranEnc.com, 1.0.0").assertExists()
+        }
     }
 
     @Test

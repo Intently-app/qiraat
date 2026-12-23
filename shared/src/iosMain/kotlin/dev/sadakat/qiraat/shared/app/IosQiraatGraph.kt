@@ -10,6 +10,7 @@ import dev.sadakat.qiraat.core.data.player.AvWordAudio
 import dev.sadakat.qiraat.core.data.settings.createQuranSettings
 import dev.sadakat.qiraat.core.data.text.AssetQuranText
 import dev.sadakat.qiraat.core.data.text.AssetWordMeanings
+import dev.sadakat.qiraat.core.data.translation.createTranslations
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
@@ -20,8 +21,10 @@ import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SavedPassages
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.core.domain.repository.Translations
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
+import dev.sadakat.qiraat.core.domain.translation.TranslatedQuranText
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -58,8 +61,9 @@ class IosQiraatGraph : QiraatGraph {
     private val assets = IosQuranAssets()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    override val quranText: QuranText = AssetQuranText(assets)
     override val settings: QuranSettings = createQuranSettings()
+    override val translations: Translations = createTranslations(scope)
+    override val quranText: QuranText = TranslatedQuranText(AssetQuranText(assets), translations, settings)
     override val history: ListeningHistory = createListeningHistory()
     override val savedPassages: SavedPassages = createSavedPassages()
     override val timings: AudioTimings = AssetAudioTimings(assets)

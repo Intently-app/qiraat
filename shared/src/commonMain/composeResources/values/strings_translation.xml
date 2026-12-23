@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="translation_title">Translation</string>
+    <string name="translation_recited">As recited</string>
+    <string name="translation_recited_detail">English or Bangla, whichever the recitation reads</string>
+    <!-- %1$s: "Urdu", %2$s: "Muhammad Junagarhi" -->
+    <string name="translation_pack_detail">%1$s · %2$s</string>
+    <string name="translation_version">Version %1$s</string>
+    <string name="translation_downloading">Downloading, %1$d%</string>
+    <string name="translation_failed">Couldn’t download it. Tap to try again.</string>
+    <string name="translation_cd_download">Tap to download</string>
+    <string name="translation_update">Update</string>
+    <string name="translation_remove">Remove</string>
+    <string name="translation_note">Texts from QuranEnc.com, kept on this phone. What you hear stays Arabic, English or Bangla.</string>
+</resources>

@@ -114,10 +114,6 @@ class MainActivityFrameTest {
 
         @Provides
         @Singleton
-        fun provideQuranText(@ApplicationContext context: Context): QuranText = QuranModule.provideQuranText(context)
-
-        @Provides
-        @Singleton
         fun provideSurahDownloads(@ApplicationContext context: Context, quranCache: QuranCache): SurahDownloads =
             QuranModule.provideSurahDownloads(context, quranCache)
 

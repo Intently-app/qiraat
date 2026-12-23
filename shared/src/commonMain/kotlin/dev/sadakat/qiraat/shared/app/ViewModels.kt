@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // One per ViewModel.
+
 package dev.sadakat.qiraat.shared.app
 
 import androidx.compose.runtime.Composable
@@ -14,6 +16,7 @@ import dev.sadakat.qiraat.shared.presentation.player.PlayerViewModel
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressViewModel
 import dev.sadakat.qiraat.shared.presentation.reader.SurahReaderViewModel
 import dev.sadakat.qiraat.shared.presentation.reels.ReelsViewModel
+import dev.sadakat.qiraat.shared.presentation.translation.TranslationsViewModel
 import dev.sadakat.qiraat.shared.presentation.you.SettingsViewModel
 
 // Each ViewModel built from the graph's ports, scoped (like any viewModel()) to the destination
@@ -42,6 +45,10 @@ internal fun QiraatGraph.khatmViewModel(): KhatmViewModel = viewModel {
 }
 
 private fun QiraatGraph.hifzTracker() = HifzTracker(settings, today = ::today, background = background)
+
+@Composable
+internal fun QiraatGraph.translationsViewModel(): TranslationsViewModel =
+    viewModel { TranslationsViewModel(translations, settings) }
 
 @Composable
 internal fun QiraatGraph.hifzViewModel(): HifzViewModel = viewModel {

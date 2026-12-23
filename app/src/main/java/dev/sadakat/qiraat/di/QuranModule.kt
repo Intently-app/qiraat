@@ -17,7 +17,6 @@ import dev.sadakat.qiraat.core.data.player.ExoQuranPlayer
 import dev.sadakat.qiraat.core.data.quranAssets
 import dev.sadakat.qiraat.core.data.settings.DataStoreQuranSettings
 import dev.sadakat.qiraat.core.data.settings.quranSettings
-import dev.sadakat.qiraat.core.data.text.AssetQuranText
 import dev.sadakat.qiraat.core.data.text.AssetWordMeanings
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
@@ -39,10 +38,6 @@ object QuranModule {
     @Provides
     @Singleton
     fun provideQuranCache(@ApplicationContext context: Context): QuranCache = QuranCache.get(context)
-
-    @Provides
-    @Singleton
-    fun provideQuranText(@ApplicationContext context: Context): QuranText = AssetQuranText(context.quranAssets())
 
     @Provides
     @Singleton

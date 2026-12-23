@@ -12,6 +12,7 @@ import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.model.SurahListening
+import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.QuranWord
@@ -57,6 +58,10 @@ data class AyahActionsUi(
     val arabic: String,
     /** The mode's translation, or English for Arabic only; null if the ayah has none. */
     val translation: String?,
+    /** Whose the translation is, where it was chosen; null for the recitation's own. */
+    val source: TranslationSource? = null,
+    /** The translator's notes to it, where the chosen translation has some. */
+    val footnotes: String? = null,
     val words: List<GlossaryWord>,
 )
 
@@ -121,7 +126,7 @@ class SurahReaderViewModel(
     /** Bumped by [retry] to restart the load. */
     private val retries = MutableStateFlow(0)
 
-    private val load = retries.flatMapLatest { retry ->
+    private val load = combine(retries, quranText.editions, ::Pair).flatMapLatest { (retry, _) ->
         flow {
             if (retry > 0) emit(ReaderLoad()) // a retry goes back to loading first
             val surah = quranText.surah(surahNumber)
@@ -283,7 +288,9 @@ class SurahReaderViewModel(
         return AyahActionsUi(
             ayah = number,
             arabic = ayah.arabic,
-            translation = actions.mode.translation?.let { ayah.translation(it) } ?: ayah.english,
+            translation = ayah.meaning(actions.mode),
+            source = ayah.chosen?.source,
+            footnotes = ayah.chosen?.footnotes,
             words = ArabicWords.ranges(ayah.arabic).mapIndexed { index, range ->
                 GlossaryWord(ayah.arabic.substring(range), meanings.getOrNull(index))
             },

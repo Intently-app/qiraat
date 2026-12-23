@@ -43,6 +43,9 @@ Few features, each one made for listening:
 - **Khatm plan** — hear the whole Quran, some juz or some surahs in as many days as you choose. Home shows
   today's portion, sized by listening time, and plays it across surahs from where you left off. A missed
   day is shared out over the days left: no streaks, no reminders.
+- **Translations** — read the meaning in Urdu, Indonesian, Turkish, Hindi, French, Spanish, German or another
+  Bangla or English text: You → Translation downloads it once, and the reader, player, Reels, shared cards and
+  widgets show it, with its translator named. What is heard stays Arabic, English and Bangla, and so does search.
 - **Memorise with a plan** — choose a juz or some surahs, how many new ayahs a day and how often to hear
   each. A day's session goes ayah by ayah: listen with the words lit, hide them and recite, then mark it
   solid or shaky. Solid ayahs come back after longer and longer breaks, shaky ones the next day; after days
@@ -158,6 +161,18 @@ The bundled text assets (`core/data/src/main/assets/quran/`) are generated from 
 - `quran-uthmani` — Arabic (Uthmani script)
 - `en.sahih` — English (Saheeh International)
 - `bn.bengali` — Bangla (Muhiuddin Khan)
+
+### Translations
+
+The other translations (`TranslationPacks`) are not in this repo or the app: each is downloaded from the public
+API of [QuranEnc.com](https://quranenc.com) when the user asks for it, and shown exactly as published. Each
+page there allows re-publishing on these terms, and the app keeps to them: the text is not changed, the
+translator, QuranEnc.com and its version are named wherever it is shown or shared, and a newer version is
+offered when there is one. Read a pack's page before adding it. The English "Noor International" (Saheeh) isn't
+offered because the app already has that translation.
+
+`urdu_junagarhi`, `indonesian_affairs`, `turkish_rwwad`, `hindi_omari`, `french_rashid`, `spanish_garcia`,
+`german_rwwad`, `bengali_rwwad`, `english_rwwad`
 
 ## Reels' passages
 

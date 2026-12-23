@@ -71,6 +71,9 @@ import dev.sadakat.qiraat.shared.presentation.components.CenteredMessage
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
 import dev.sadakat.qiraat.shared.presentation.components.WordTaps
+import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
+import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
+import dev.sadakat.qiraat.shared.presentation.translation.source
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.ayah_cd_number
 import dev.sadakat.qiraat.shared.resources.ayah_heard_short
@@ -323,6 +326,12 @@ private fun ReaderHeader(state: SurahReaderUiState, actions: ReaderActions) {
             label = { stringResource(modes.getValue(it)) },
             modifier = Modifier.fillMaxWidth(),
         )
+        if (state.showTranslation) {
+            state.ayahs.source?.let {
+                Spacer(Modifier.height(Celestial.spacing.md))
+                TranslationCredit(it, textAlign = TextAlign.Center)
+            }
+        }
         if (QuranMeta.hasBasmalaPrefix(surah.number)) {
             Spacer(Modifier.height(Celestial.spacing.xl))
             BasicText(
@@ -438,7 +447,10 @@ private fun AyahItem(
             Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
                 translation,
-                style = Celestial.type.body.copy(color = if (glowing) colors.ink else colors.inkMuted),
+                style = Celestial.type.body.forTranslation(ayah.chosen?.source)
+                    .copy(color = if (glowing) colors.ink else colors.inkMuted),
+                // As wide as the Arabic, so a language read from the right begins there.
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -484,12 +496,9 @@ private fun AyahArabic(
     }
 }
 
-/** The translation the reader shows under an ayah, if any: the mode's, or English for Arabic only. */
-private fun ayahTranslation(ayah: Ayah, state: SurahReaderUiState): String? {
-    if (!state.showTranslation) return null
-    return state.mode.translation?.let { ayah.translation(it) }
-        ?: ayah.english.takeIf { state.mode == RecitationMode.ARABIC_ONLY }
-}
+/** The translation the reader shows under an ayah, if any: the chosen one, else the mode's, or English. */
+private fun ayahTranslation(ayah: Ayah, state: SurahReaderUiState): String? =
+    ayah.meaning(state.mode).takeIf { state.showTranslation }
 
 private const val FADED_SCALE = 0.97f
 

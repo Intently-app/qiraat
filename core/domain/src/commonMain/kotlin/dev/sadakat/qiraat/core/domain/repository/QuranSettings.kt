@@ -79,6 +79,11 @@ interface QuranSettings {
     /** Changes the plan in one step: what another part of the app, or the watch, changes meanwhile isn't lost. */
     suspend fun updateHifzPlan(transform: (HifzPlan?) -> HifzPlan?)
 
+    /** The [dev.sadakat.qiraat.core.domain.model.TranslationPack.key] to read; null for the recitation's own. */
+    val translation: Flow<String?>
+
+    suspend fun setTranslation(key: String?)
+
     /** When the app was used and last asked for a store rating. */
     val ratingMemory: Flow<RatingMemory>
 

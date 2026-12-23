@@ -21,6 +21,7 @@ import dev.sadakat.qiraat.shared.presentation.reels.SavedViewModel
 import dev.sadakat.qiraat.shared.presentation.reels.ShareCard
 import dev.sadakat.qiraat.shared.presentation.reels.ayahRange
 import dev.sadakat.qiraat.shared.presentation.reels.toPng
+import dev.sadakat.qiraat.shared.presentation.translation.source
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.reels_share_reference
 import org.jetbrains.compose.resources.stringResource
@@ -72,6 +73,7 @@ internal fun ReelsTab(
             translation = state.translation?.let { track ->
                 text.ayahs.mapNotNull { it.translation(track) }.joinToString(" ")
             },
+            credit = text.ayahs.source?.credit,
             reference = "— $reference\n${AyahLink.of(text.surah, passage.from)}",
         )
         CaptureOffScreen(

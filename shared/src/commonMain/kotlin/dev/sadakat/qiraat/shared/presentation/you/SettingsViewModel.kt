@@ -7,12 +7,15 @@ import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
+import dev.sadakat.qiraat.core.domain.model.TranslationPack
+import dev.sadakat.qiraat.core.domain.model.TranslationPacks
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -22,6 +25,8 @@ data class SettingsUiState(
     val prefs: ReadingPrefs = ReadingPrefs(),
     /** Whether the next surah begins when one ends. */
     val playOn: Boolean = true,
+    /** The translation to read; null for the recitation's own. */
+    val translation: TranslationPack? = null,
 )
 
 /**
@@ -34,8 +39,14 @@ data class SettingsUiState(
 class SettingsViewModel(private val settings: QuranSettings, private val player: QuranPlayer) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> =
-        combine(settings.mode, settings.banglaVoice, settings.readingPrefs, settings.playOn, ::SettingsUiState)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
+        combine(
+            settings.mode,
+            settings.banglaVoice,
+            settings.readingPrefs,
+            settings.playOn,
+            settings.translation.map(TranslationPacks::of),
+            ::SettingsUiState,
+        ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
     fun setMode(mode: RecitationMode) {
         viewModelScope.launch {

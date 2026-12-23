@@ -36,6 +36,7 @@ class FakeQuranSettings(
     override val reelsPrefs = MutableStateFlow(ReelsPrefs())
     override val khatmPlan = MutableStateFlow<KhatmPlan?>(null)
     override val hifzPlan = MutableStateFlow<HifzPlan?>(null)
+    override val translation = MutableStateFlow<String?>(null)
     override val ratingMemory = MutableStateFlow(RatingMemory())
 
     override suspend fun setMode(mode: RecitationMode) {
@@ -80,6 +81,10 @@ class FakeQuranSettings(
 
     override suspend fun updateHifzPlan(transform: (HifzPlan?) -> HifzPlan?) {
         hifzPlan.update(transform)
+    }
+
+    override suspend fun setTranslation(key: String?) {
+        translation.value = key
     }
 
     override suspend fun updateRatingMemory(transform: (RatingMemory) -> RatingMemory) {

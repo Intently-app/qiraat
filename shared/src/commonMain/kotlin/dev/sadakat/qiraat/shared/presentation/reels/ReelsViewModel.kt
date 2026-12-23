@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -116,6 +118,10 @@ class ReelsViewModel(
 
     init {
         viewModelScope.launch { start() }
+        // Another translation: what was loaded is read again, the page on screen first.
+        viewModelScope.launch {
+            quranText.editions.distinctUntilChanged().drop(1).collect { reloadText() }
+        }
     }
 
     private val playback: Flow<ReelPlayback?> = combine(player.nowPlaying, current, pages) { playing, index, list ->
@@ -306,6 +312,11 @@ class ReelsViewModel(
             val entry = list.getOrNull(index) as? ReelPage.Passage
             if (entry != null && entry.text == null) loadText(index, entry)
         }
+    }
+
+    private fun reloadText() {
+        pages.update { list -> list.map { if (it is ReelPage.Passage) it.copy(text = null) else it } }
+        loadTextAround(current.value)
     }
 
     private fun loadText(index: Int, entry: ReelPage.Passage) {
