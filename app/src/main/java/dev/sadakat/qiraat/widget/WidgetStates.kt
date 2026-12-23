@@ -69,7 +69,8 @@ class WidgetStates(
     val ayahOfTheDay: Flow<AyahState> = combine(
         day,
         settings.mode.map { it.translation ?: Track.ENGLISH }.distinctUntilChanged(),
-    ) { day, language -> ayahOf(day, language) }
+        settings.translation,
+    ) { day, language, _ -> ayahOf(day, language) }
 
     private suspend fun ayahOf(day: Long, language: Track): AyahState {
         val ref = AyahOfTheDay.of(day)

@@ -48,6 +48,9 @@ kotlin {
 
             // The settings (Preferences DataStore's common core)
             implementation(libs.datastore.preferences.core)
+
+            // Files: the downloaded translations, everywhere; DataStore and the downloads on iOS.
+            implementation(libs.okio)
         }
 
         androidMain.dependencies {
@@ -60,9 +63,6 @@ kotlin {
         }
 
         iosMain.dependencies {
-            // Downloads land under Application Support, excluded from iCloud backup.
-            implementation(libs.okio)
-
             // The bundled SQLite driver for the listening history's database.
             implementation(libs.sqlite.bundled)
         }

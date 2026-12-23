@@ -20,4 +20,5 @@ data class YouTabActions(
     val onOpenProgress: () -> Unit = {},
     val onOpenAbout: () -> Unit = {},
     val onOpenSaved: () -> Unit = {},
+    val onOpenTranslations: () -> Unit = {},
 )

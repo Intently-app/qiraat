@@ -211,4 +211,13 @@ class DataStoreQuranSettingsTest {
         settings.setOnboardingDone(true)
         assertTrue(settings.onboardingDone.first())
     }
+
+    @Test
+    fun `the chosen translation is kept until it is let go`() = runTest {
+        assertNull(settings.translation.first())
+        settings.setTranslation("urdu_junagarhi")
+        assertEquals("urdu_junagarhi", settings.translation.first())
+        settings.setTranslation(null)
+        assertNull(settings.translation.first())
+    }
 }

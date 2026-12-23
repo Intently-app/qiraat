@@ -52,6 +52,8 @@ import dev.sadakat.qiraat.shared.presentation.reader.ReaderMoreSheet
 import dev.sadakat.qiraat.shared.presentation.reader.ReaderQuickSettingsSheet
 import dev.sadakat.qiraat.shared.presentation.reader.ReaderScreen
 import dev.sadakat.qiraat.shared.presentation.reader.RemoveDownloadSheet
+import dev.sadakat.qiraat.shared.presentation.translation.TranslationActions
+import dev.sadakat.qiraat.shared.presentation.translation.TranslationSheet
 import dev.sadakat.qiraat.shared.presentation.you.SettingsViewModel
 import dev.sadakat.qiraat.shared.presentation.you.YouTab
 import dev.sadakat.qiraat.shared.presentation.you.YouTabActions
@@ -67,6 +69,8 @@ import org.jetbrains.compose.resources.stringResource
 @Suppress("LongParameterList") // One per place to go.
 internal class Navigation(
     val openReader: (surah: Int, ayah: Int) -> Unit,
+    /** The reader on another surah, in place of the one on screen: back leads where that one's did. */
+    val turnReaderTo: (surah: Int) -> Unit,
     val openPlayer: () -> Unit,
     val openProgress: () -> Unit,
     val openAbout: () -> Unit,
@@ -82,6 +86,7 @@ internal fun SettingsViewModel.youActions(
     onOpenProgress: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenSaved: () -> Unit = {},
+    onOpenTranslations: () -> Unit = {},
 ) = YouTabActions(
     onModeChange = ::setMode,
     onVoiceChange = ::setBanglaVoice,
@@ -95,6 +100,7 @@ internal fun SettingsViewModel.youActions(
     onOpenProgress = onOpenProgress,
     onOpenAbout = onOpenAbout,
     onOpenSaved = onOpenSaved,
+    onOpenTranslations = onOpenTranslations,
 )
 
 /** The four tabs, with the mini player floating over them (except over Reels, which is its own player). */
@@ -119,6 +125,7 @@ internal fun TabsDestination(
     val hifz by hifzViewModel.uiState.collectAsStateWithLifecycle()
     var planning by rememberSaveable { mutableStateOf(false) }
     var memorising by rememberSaveable { mutableStateOf(false) }
+    var translating by rememberSaveable { mutableStateOf(false) }
     MainTabs(
         selected = tab,
         onSelect = { tab = it },
@@ -168,11 +175,13 @@ internal fun TabsDestination(
                     navigation.openProgress,
                     navigation.openAbout,
                     navigation.openSaved,
+                    onOpenTranslations = { translating = true },
                 ),
                 contentPadding = padding,
             )
         }
     }
+    if (translating) ChooseTranslation(graph, onDismiss = { translating = false })
     if (planning) PlanKhatm(khatmViewModel, khatm, onDismiss = { planning = false })
     if (memorising) {
         HifzPlanSheet(
@@ -182,6 +191,22 @@ internal fun TabsDestination(
             onDismiss = { memorising = false },
         )
     }
+}
+
+@Composable
+private fun ChooseTranslation(graph: QiraatGraph, onDismiss: () -> Unit) {
+    val viewModel = graph.translationsViewModel()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.checkForUpdates() }
+    TranslationSheet(
+        state = state,
+        actions = TranslationActions(
+            onChoose = viewModel::choose,
+            onUpdate = viewModel::update,
+            onRemove = viewModel::remove,
+        ),
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable
@@ -195,6 +220,12 @@ private fun PlanKhatm(viewModel: KhatmViewModel, state: KhatmUiState, onDismiss:
         onEnd = viewModel::end,
         onDismiss = onDismiss,
     )
+}
+
+@Composable
+private fun ReaderMessage.text(): String = when (this) {
+    is ReaderMessage.SentToWatch -> pluralStringResource(Res.plurals.sent_to_watch, watches, watches)
+    ReaderMessage.NoWatch -> stringResource(Res.string.no_watch_found)
 }
 
 /** A surah to read, with its sheets, its messages and the mini player. */
@@ -217,11 +248,7 @@ internal fun ReaderDestination(
     var removing by rememberSaveable { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
     val copied = stringResource(Res.string.ayah_copied)
-    val message = when (val m = state.message) {
-        is ReaderMessage.SentToWatch -> pluralStringResource(Res.plurals.sent_to_watch, m.watches, m.watches)
-        ReaderMessage.NoWatch -> stringResource(Res.string.no_watch_found)
-        null -> null
-    }
+    val message = state.message?.text()
     LaunchedEffect(message) {
         if (message != null) {
             toast = message
@@ -238,6 +265,7 @@ internal fun ReaderDestination(
                 onPlaySurah = viewModel::playSurah,
                 onPlayAyah = viewModel::playAyah,
                 onFollowRecitation = viewModel::followRecitation,
+                onTurnTo = navigation.turnReaderTo,
                 onSayWord = viewModel::sayWord,
                 onShowAyahActions = viewModel::showAyahActions,
                 onDismissAyahActions = viewModel::dismissAyahActions,
@@ -257,6 +285,7 @@ internal fun ReaderDestination(
             } else {
                 Celestial.spacing.md
             },
+            mayTurn = !quickSettings && !more && !removing,
         )
         Box(
             Modifier

@@ -197,7 +197,7 @@ class HifzSessionViewModel(
             surahName = quranText.surah(ref.surah).nameEnglish,
             kind = turn.kind,
             arabic = ayah.arabic,
-            translation = mode.translation?.let { ayah.translation(it) } ?: ayah.english,
+            translation = ayah.meaning(mode),
             before = ayahs.getOrNull(ref.ayah - 2)?.arabic,
         )
     }

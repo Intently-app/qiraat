@@ -145,6 +145,12 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
         dataStore.edit { if (plan == null) it.remove(HIFZ_PLAN) else it[HIFZ_PLAN] = plan.encode() }
     }
 
+    override val translation: Flow<String?> = dataStore.data.map { it[TRANSLATION] }.distinctUntilChanged()
+
+    override suspend fun setTranslation(key: String?) {
+        dataStore.edit { if (key == null) it.remove(TRANSLATION) else it[TRANSLATION] = key }
+    }
+
     override val ratingMemory: Flow<RatingMemory> =
         dataStore.data.map { it.ratingMemory() }
 
@@ -207,6 +213,7 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
         val REELS_HINT_SEEN = booleanPreferencesKey("reels_hint_seen")
         val KHATM_PLAN = stringPreferencesKey("khatm_plan")
         val HIFZ_PLAN = stringPreferencesKey("hifz_plan")
+        val TRANSLATION = stringPreferencesKey("translation")
         val RATING_DAYS_USED = intPreferencesKey("rating_days_used")
         val RATING_LAST_DAY = longPreferencesKey("rating_last_day")
         val RATING_LAST_ASKED = longPreferencesKey("rating_last_asked")

@@ -38,6 +38,8 @@ import dev.sadakat.qiraat.shared.designsystem.arches.ArchesMotion
 import dev.sadakat.qiraat.shared.designsystem.arches.VoiceArches
 import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
+import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
+import dev.sadakat.qiraat.shared.presentation.translation.translationCredit
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.reels_share_reference
 import org.jetbrains.compose.resources.stringResource
@@ -89,11 +91,8 @@ fun ShareCard(passage: ReelPassage, text: PassageText, translation: Track?, modi
                 modifier = Modifier.fillMaxWidth().weight(ARABIC_SHARE, fill = false),
             )
             if (!meaning.isNullOrBlank()) {
-                val meaningStyle = Celestial.type.body.copy(
-                    color = colors.inkMuted,
-                    textAlign = TextAlign.Center,
-                    lineHeight = MEANING_LINE_HEIGHT.em,
-                )
+                val meaningStyle = Celestial.type.body.copy(lineHeight = MEANING_LINE_HEIGHT.em).forTranslation()
+                    .copy(color = colors.inkMuted, textAlign = TextAlign.Center)
                 BasicText(
                     meaning,
                     style = meaningStyle,
@@ -101,6 +100,9 @@ fun ShareCard(passage: ReelPassage, text: PassageText, translation: Track?, modi
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 )
+                translationCredit()?.let {
+                    BasicText(it, style = Celestial.type.caption.copy(color = colors.inkMuted))
+                }
             }
             Eyebrow(
                 stringResource(

@@ -9,6 +9,7 @@ import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SavedPassages
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.core.domain.repository.Translations
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,9 @@ import kotlin.coroutines.CoroutineContext
 interface QiraatGraph {
     val quranText: QuranText
     val settings: QuranSettings
+
+    /** The translations to read, downloaded or not. */
+    val translations: Translations
     val downloads: SurahDownloads
     val player: QuranPlayer
 

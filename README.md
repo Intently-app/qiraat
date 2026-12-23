@@ -43,6 +43,9 @@ Few features, each one made for listening:
 - **Khatm plan** — hear the whole Quran, some juz or some surahs in as many days as you choose. Home shows
   today's portion, sized by listening time, and plays it across surahs from where you left off. A missed
   day is shared out over the days left: no streaks, no reminders.
+- **Translations** — read the meaning in Urdu, Indonesian, Turkish, Hindi, French, Spanish, German or another
+  Bangla or English text: You → Translation downloads it once, and the reader, player, Reels, shared cards and
+  widgets show it, with its translator named. What is heard stays Arabic, English and Bangla, and so does search.
 - **Memorise with a plan** — choose a juz or some surahs, how many new ayahs a day and how often to hear
   each. A day's session goes ayah by ayah: listen with the words lit, hide them and recite, then mark it
   solid or shaky. Solid ayahs come back after longer and longer breaks, shaky ones the next day; after days
@@ -55,7 +58,8 @@ Few features, each one made for listening:
   words ahead quieter, and in long ayahs the recited line stays on screen. **Word by word** (English
   or Bangla, in the settings or the reader's "Aa" sheet) lays each ayah out word by word with each
   word's meaning under it, lit together with the word as it is recited. Scroll away to read elsewhere and a "jump to
-  reciting ayah" chip brings you back. Each heard ayah shows how often it was heard.
+  reciting ayah" chip brings you back. When the recitation goes on to the next surah the page
+  turns with it; scrolled away, a chip offers it instead. Each heard ayah shows how often it was heard.
 - **Ayah-by-ayah recitation** — three modes: Arabic only, Arabic + English, Arabic + Bangla. Surahs
   open with the basmala; the position is saved so you can continue where you left off.
 - **Three Bangla voices** — in the settings and the player's recitation sheet: the Islamic
@@ -157,6 +161,17 @@ The bundled text assets (`core/data/src/main/assets/quran/`) are generated from 
 - `quran-uthmani` — Arabic (Uthmani script)
 - `en.sahih` — English (Saheeh International)
 - `bn.bengali` — Bangla (Muhiuddin Khan)
+
+### Translations
+
+The other translations (`TranslationPacks`) are not in this repo or the app: each is downloaded from the public
+API of [QuranEnc.com](https://quranenc.com) when the user asks for it, and shown exactly as published. Each
+page there allows re-publishing on these terms, and the app keeps to them: the text is not changed, the
+translator and QuranEnc.com are named beside it, its version is shown, and a newer version is offered when there
+is one. Only packs whose page says so are listed; English "Noor International" (Saheeh) doesn't, so it isn't.
+
+`urdu_junagarhi`, `indonesian_affairs`, `turkish_rwwad`, `hindi_omari`, `french_rashid`, `spanish_garcia`,
+`german_rwwad`, `bengali_rwwad`, `english_rwwad`
 
 ## Reels' passages
 

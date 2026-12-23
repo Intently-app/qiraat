@@ -8,6 +8,7 @@ import dev.sadakat.qiraat.core.domain.model.Ayah
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
+import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.PlaybackError
 import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
@@ -94,10 +95,9 @@ class PlayerViewModel(
     }
 
     /** The playing surah's ayahs, loaded once per surah. */
-    private val surahAyahs = player.nowPlaying
-        .map { it?.surah }
+    private val surahAyahs = combine(player.nowPlaying.map { it?.surah }, settings.translation, ::Pair)
         .distinctUntilChanged()
-        .flatMapLatest { surah ->
+        .flatMapLatest { (surah, _) ->
             if (surah == null) {
                 flowOf(emptyList())
             } else {
@@ -164,9 +164,9 @@ class PlayerViewModel(
             voice = nowPlaying?.voice ?: BanglaVoice.DEFAULT,
             surahName = nowPlaying?.let { names[it.surah] },
             ayahArabic = ayah?.arabic,
-            ayahTranslation = nowPlaying?.mode?.translation
-                ?.takeIf { reading.showTranslation }
-                ?.let { track -> ayah?.translation(track) },
+            // Beside the Arabic alone only a translation that was asked for.
+            ayahTranslation = nowPlaying?.takeIf { reading.showTranslation }
+                ?.let { ayah?.translation(it.mode.translation ?: Track.ARABIC) },
             ayahMeanings = nowPlaying?.let { reading.meanings[it.ayah] }.orEmpty(),
             sleepTimer = status.sleepTimer,
             error = status.error?.takeIf { it != status.dismissed },

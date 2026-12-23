@@ -78,6 +78,11 @@ interface QuranSettings {
 
     suspend fun setHifzPlan(plan: HifzPlan?)
 
+    /** The [dev.sadakat.qiraat.core.domain.model.TranslationPack.key] to read; null for the recitation's own. */
+    val translation: Flow<String?>
+
+    suspend fun setTranslation(key: String?)
+
     /** When the app was used and last asked for a store rating. */
     val ratingMemory: Flow<RatingMemory>
 

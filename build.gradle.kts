@@ -77,6 +77,13 @@ subprojects {
             targetExclude("**/build/**")
             ktlint(libs.versions.ktlint.get())
                 .customRuleSets(listOf("io.nlopez.compose.rules:ktlint:${libs.versions.composeKtlintRules.get()}"))
+                // What a whole tree shares: the theme, and the language the ayahs' meaning is read in.
+                .editorConfigOverride(
+                    mapOf(
+                        "compose_allowed_composition_locals" to
+                            "LocalCelestialTokens,LocalCelestialClock,LocalOnGlass,LocalTranslation",
+                    ),
+                )
         }
         kotlinGradle {
             target("*.gradle.kts")

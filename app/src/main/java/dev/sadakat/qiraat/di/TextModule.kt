@@ -1,0 +1,34 @@
+package dev.sadakat.qiraat.di
+
+import android.content.Context
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import dev.sadakat.qiraat.core.data.quranAssets
+import dev.sadakat.qiraat.core.data.text.AssetQuranText
+import dev.sadakat.qiraat.core.data.translation.androidTranslations
+import dev.sadakat.qiraat.core.domain.repository.QuranSettings
+import dev.sadakat.qiraat.core.domain.repository.QuranText
+import dev.sadakat.qiraat.core.domain.repository.Translations
+import dev.sadakat.qiraat.core.domain.translation.TranslatedQuranText
+import javax.inject.Singleton
+
+/** The Quran's text, and the translations to read it in. */
+@Module
+@InstallIn(SingletonComponent::class)
+object TextModule {
+
+    @Provides
+    @Singleton
+    fun provideTranslations(@ApplicationContext context: Context): Translations = androidTranslations(context)
+
+    @Provides
+    @Singleton
+    fun provideQuranText(
+        @ApplicationContext context: Context,
+        translations: Translations,
+        settings: QuranSettings,
+    ): QuranText = TranslatedQuranText(AssetQuranText(context.quranAssets()), translations, settings)
+}
