@@ -298,7 +298,7 @@ class QiraatAppTest {
             longPress("ayah_1")
             tap(onNodeWithText("Play from here"))
         }
-        assertEquals(1, platform.shared.size)
+        assertTrue(platform.shared.single().lines().last().startsWith("https://qiraat.liveintently.app/surah/1-"))
         assertEquals(1, graph.player.playCalls.single().fromAyah)
     }
 

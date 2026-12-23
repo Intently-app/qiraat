@@ -259,8 +259,7 @@ internal fun ReaderDestination(
     state.ayahActions?.let { ayah ->
         if (surah != null) {
             AyahActionsSheet(
-                surah.nameEnglish,
-                surah.number,
+                surah,
                 ayah,
                 ReaderActions(
                     onDismissAyahActions = viewModel::dismissAyahActions,

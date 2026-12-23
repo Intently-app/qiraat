@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
+import dev.sadakat.qiraat.core.domain.model.AyahLink
+import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.shared.designsystem.Celestial
@@ -59,8 +61,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun AyahActionsSheet(
-    surahName: String,
-    surahNumber: Int,
+    surah: Surah,
     ayah: AyahActionsUi,
     actions: ReaderActions,
     onCopy: () -> Unit,
@@ -68,10 +69,10 @@ fun AyahActionsSheet(
 ) {
     val colors = Celestial.colors
     val clipboard = LocalClipboardManager.current
-    val reference = stringResource(Res.string.ayah_share_reference, surahName, surahNumber, ayah.ayah)
+    val reference = stringResource(Res.string.ayah_share_reference, surah.nameEnglish, surah.number, ayah.ayah)
     val shareText = ayahShareText(ayah.arabic, ayah.translation, reference)
     CelestialSheet(onDismiss = actions.onDismissAyahActions, modifier = modifier) {
-        Eyebrow(stringResource(Res.string.ayah_actions_title, surahName, surahNumber, ayah.ayah))
+        Eyebrow(stringResource(Res.string.ayah_actions_title, surah.nameEnglish, surah.number, ayah.ayah))
         Spacer(Modifier.height(Celestial.spacing.md))
         BasicText(
             ayah.arabic,
@@ -98,7 +99,7 @@ fun AyahActionsSheet(
         })
         SheetAction(stringResource(Res.string.ayah_action_share), onClick = {
             actions.onDismissAyahActions()
-            actions.onShareAyah(shareText)
+            actions.onShareAyah("$shareText\n${AyahLink.of(surah, ayah.ayah)}")
         })
         if (ayah.words.any { it.meaning != null }) {
             Spacer(Modifier.height(Celestial.spacing.md))

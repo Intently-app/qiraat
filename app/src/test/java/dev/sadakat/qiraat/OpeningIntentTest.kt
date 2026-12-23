@@ -3,11 +3,14 @@ package dev.sadakat.qiraat
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.sadakat.qiraat.shared.app.AppOpening
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -28,6 +31,18 @@ class OpeningIntentTest {
         )) {
             assertEquals(opening, MainActivity.openingOf(MainActivity.opening(context, opening)))
         }
+    }
+
+    @Test
+    fun `a shared link opens its ayah, and Android gives the app only links to surahs`() {
+        fun link(path: String) = Intent(Intent.ACTION_VIEW, "https://qiraat.liveintently.app$path".toUri())
+            .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(context.packageName)
+
+        fun opens(path: String) = context.packageManager.resolveActivity(link(path), 0) != null
+        assertEquals(AppOpening.Reader(18, 10), MainActivity.openingOf(link("/surah/18-al-kahf/#ayah-10")))
+        assertEquals(AppOpening.Reader(18, 0), MainActivity.openingOf(link("/surah/18-al-kahf/")))
+        assertTrue(opens("/surah/18-al-kahf/#ayah-10"))
+        for (page in listOf("/", "/surah/", "/privacy/")) assertFalse(page, opens(page))
     }
 
     @Test

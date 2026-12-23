@@ -380,10 +380,12 @@ private fun AyahItem(
     val colors = Celestial.colors
     val surahPlaying = state.playingAyah != null
     val reciting = ayah.number == state.playingAyah
+    // The ayah the reader was opened at (from a link, say) is found by its light, until something plays.
+    val glowing = reciting || (!surahPlaying && ayah.number == state.initialAyah)
     val lit = !surahPlaying || reciting || ayah.number == state.saying?.ayah
     val alpha by animateFloatAsState(if (lit) 1f else colors.fadedAlpha, motionSpec())
     val scale by animateFloatAsState(if (surahPlaying && !reciting) FADED_SCALE else 1f, motionSpec())
-    val glow by animateFloatAsState(if (reciting) 1f else 0f, motionSpec())
+    val glow by animateFloatAsState(if (glowing) 1f else 0f, motionSpec())
     val number = stringResource(Res.string.ayah_cd_number, ayah.number)
     val recitingState = stringResource(Res.string.reciting_ayah_state)
     Column(
@@ -411,8 +413,8 @@ private fun AyahItem(
                 Spacer(Modifier.width(Celestial.spacing.sm))
                 BasicText(
                     stringResource(Res.string.ayah_heard_short, heard),
-                    // Under the sky's glow, brightest on the recited ayah: fainter ink can't be read there.
-                    style = Celestial.type.caption.copy(color = if (reciting) colors.ink else colors.inkMuted),
+                    // Under the sky's glow, brightest on the lit ayah: fainter ink can't be read there.
+                    style = Celestial.type.caption.copy(color = if (glowing) colors.ink else colors.inkMuted),
                 )
             }
         }
@@ -423,7 +425,7 @@ private fun AyahItem(
             Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
                 translation,
-                style = Celestial.type.body.copy(color = if (reciting) colors.ink else colors.inkMuted),
+                style = Celestial.type.body.copy(color = if (glowing) colors.ink else colors.inkMuted),
             )
         }
     }
