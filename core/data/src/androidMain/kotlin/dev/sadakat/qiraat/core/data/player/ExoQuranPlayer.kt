@@ -18,10 +18,10 @@ import dev.sadakat.qiraat.core.domain.audio.QueueItemId
 import dev.sadakat.qiraat.core.domain.audio.QueuePlan
 import dev.sadakat.qiraat.core.domain.audio.SurahTimeline
 import dev.sadakat.qiraat.core.domain.model.AyahRef
-import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.PlayOn
 import dev.sadakat.qiraat.core.domain.player.PlaybackError
@@ -41,6 +41,7 @@ import dev.sadakat.qiraat.core.domain.repository.LastPosition
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -129,8 +130,8 @@ class ExoQuranPlayer(
     /** Mode of the queued surah; the mode in [NowPlaying] comes from here, not from the items. */
     private var mode: RecitationMode = RecitationMode.ARABIC_BANGLA
 
-    /** Voice of the queued surah, as [mode] above: stored at queue time, not read from the items. */
-    private var voice: BanglaVoice = BanglaVoice.DEFAULT
+    /** Voices of the queued surah, as [mode] above: stored at queue time, not read from the items. */
+    private var voices: Voices = Voices()
 
     /** Last position already persisted for the current queue, to save once per ayah, not per item. */
     private var savedPosition: AyahRef? = null
@@ -176,7 +177,7 @@ class ExoQuranPlayer(
 
     /** The playing surah's word timings, loaded once per surah and reciter (the queue's Arabic track). */
     private val surahWords = _nowPlaying
-        .map { playing -> playing?.let { it.surah to it.mode.tracks(it.voice).first() } }
+        .map { playing -> playing?.let { it.surah to it.tracks.first() } }
         .distinctUntilChanged()
         .mapLatest { key -> key?.let { (surah, reciter) -> timings.wordTimings(surah, reciter) }.orEmpty() }
         .catch { emit(emptyMap()) }
@@ -364,15 +365,15 @@ class ExoQuranPlayer(
         val items: List<MediaItem>,
         val startIndex: Int,
         val mode: RecitationMode,
-        val voice: BanglaVoice,
+        val voices: Voices,
         val timeline: SurahTimeline?,
         val speed: PlaybackSpeed,
         val isPassage: Boolean,
     )
 
     private suspend fun queueOf(surah: Int, fromAyah: Int, mode: RecitationMode, passage: IntRange? = null): Queue {
-        val voice = settings.banglaVoice.first()
-        val items = QuranMediaItems.build(quranText.surah(surah), mode, voice)
+        val voices = settings.voices.first()
+        val items = QuranMediaItems.build(quranText.surah(surah), mode, voices)
             .filter { item -> passage == null || QueueItemId.parse(item.mediaId)?.ayah in passage }
         return Queue(
             surah = surah,
@@ -380,8 +381,8 @@ class ExoQuranPlayer(
             items = items,
             startIndex = QueuePlan.indexOfAyah(ids(items), fromAyah),
             mode = mode,
-            voice = voice,
-            timeline = timelineOf(surah, mode, voice, passage),
+            voices = voices,
+            timeline = timelineOf(surah, mode, voices, passage),
             speed = settings.playbackSpeed.first(),
             isPassage = passage != null,
         )
@@ -390,7 +391,7 @@ class ExoQuranPlayer(
     /** Makes [queue]'s state the player's; its items follow in the same step. */
     private fun adopt(queue: Queue, target: Pair<RepeatSetting, RepeatProgress>, remember: Boolean) {
         mode = queue.mode
-        voice = queue.voice
+        voices = queue.voices
         savedPosition = null
         rememberPosition = remember
         isPassage = queue.isPassage
@@ -478,14 +479,14 @@ class ExoQuranPlayer(
             // play() may have raced in while we were reading the settings.
             if (exoPlayer.mediaItemCount > 0) return@launch
             mode = last.mode
-            voice = settings.banglaVoice.first()
+            voices = settings.voices.first()
             savedPosition = AyahRef(last.ref.surah, max(last.ref.ayah, 1))
             rememberPosition = true
             isPassage = false
             playedOn = false
             applySpeed(settings.playbackSpeed.first())
-            val items = QuranMediaItems.build(quranText.surah(last.ref.surah), last.mode, voice)
-            timeline = timelineOf(last.ref.surah, last.mode, voice)
+            val items = QuranMediaItems.build(quranText.surah(last.ref.surah), last.mode, voices)
+            timeline = timelineOf(last.ref.surah, last.mode, voices)
             exoPlayer.setMediaItems(items, QueuePlan.indexOfAyah(ids(items), last.ref.ayah), 0)
             exoPlayer.prepare()
             exoPlayer.playWhenReady = playWhenReady
@@ -659,12 +660,13 @@ class ExoQuranPlayer(
     }
 
     /**
-     * Whether the queue holds [ayah] of [surah] in [mode] (and read by [voice], when given), so moving
+     * Whether the queue holds [ayah] of [surah] in [mode] (and read by [voices], when given), so moving
      * there is a seek; a passage holds only some of its surah's ayahs.
      */
-    private fun holds(surah: Int, ayah: Int, mode: RecitationMode, voice: BanglaVoice? = null): Boolean {
+    private fun holds(surah: Int, ayah: Int, mode: RecitationMode, voices: Voices? = null): Boolean {
         val queued = _nowPlaying.value ?: return false
-        val sameQueue = queued.surah == surah && queued.mode == mode && (voice == null || queued.voice == voice)
+        val sameQueue =
+            queued.surah == surah && queued.mode == mode && (voices == null || queued.tracks == mode.tracks(voices))
         return sameQueue && queueIds().any { it.ayah == ayah }
     }
 
@@ -675,19 +677,19 @@ class ExoQuranPlayer(
     private fun currentId(): QueueItemId? = exoPlayer.currentMediaItem?.mediaId?.let(QueueItemId::parse)
 
     /**
-     * [surah]'s queue in [mode] read by [voice] (only [ayahs], for a passage) laid end to end, or
+     * [surah]'s queue in [mode] read by [voices] (only [ayahs], for a passage) laid end to end, or
      * null if any of its files' lengths is unknown.
      */
     private suspend fun timelineOf(
         surah: Int,
         mode: RecitationMode,
-        voice: BanglaVoice,
+        voices: Voices,
         ayahs: IntRange? = null,
     ): SurahTimeline? {
         val plan = if (ayahs == null) {
-            QueuePlan.plan(surah, mode, voice)
+            QueuePlan.plan(surah, mode, voices)
         } else {
-            QueuePlan.passage(surah, ayahs.first, ayahs.last, mode, voice)
+            QueuePlan.passage(surah, ayahs.first, ayahs.last, mode, voices)
         }
         val durations = plan.map { entry ->
             timings.durationMs(entry.file.id) ?: return null
@@ -735,7 +737,7 @@ class ExoQuranPlayer(
             isBuffering = exoPlayer.playWhenReady && exoPlayer.playbackState == Player.STATE_BUFFERING,
             speed = speed,
             repeat = repeat,
-            voice = voice,
+            voices = voices,
             ended = exoPlayer.playbackState == Player.STATE_ENDED && !crossingBoundary,
             endedForSleep = endedForSleep,
             isPassage = isPassage,

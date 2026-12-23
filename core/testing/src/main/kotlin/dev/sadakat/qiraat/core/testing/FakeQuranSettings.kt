@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.core.testing
 
 import dev.sadakat.qiraat.core.domain.hifz.HifzPlan
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
@@ -31,6 +32,7 @@ class FakeQuranSettings(
     override val playbackSpeed = MutableStateFlow(playbackSpeed)
     override val playOn = MutableStateFlow(true)
     override val banglaVoice = MutableStateFlow(banglaVoice)
+    override val arabicReciter = MutableStateFlow(ArabicReciter.DEFAULT)
     override val onboardingDone = MutableStateFlow(onboardingDone)
     override val reelQueue = MutableStateFlow<ReelQueue?>(null)
     override val reelsPrefs = MutableStateFlow(ReelsPrefs())
@@ -45,6 +47,10 @@ class FakeQuranSettings(
 
     override suspend fun setBanglaVoice(voice: BanglaVoice) {
         banglaVoice.value = voice
+    }
+
+    override suspend fun setArabicReciter(reciter: ArabicReciter) {
+        arabicReciter.value = reciter
     }
 
     override suspend fun saveLastPosition(position: LastPosition) {

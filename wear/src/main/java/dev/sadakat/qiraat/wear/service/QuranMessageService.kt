@@ -16,12 +16,15 @@ import dev.sadakat.qiraat.core.data.link.HifzSync
 import dev.sadakat.qiraat.core.data.link.ListeningResetMessage
 import dev.sadakat.qiraat.core.data.link.QuranDownloadMessage
 import dev.sadakat.qiraat.core.data.link.WearPaths
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.wear.sync.VoiceCodes
 import dev.sadakat.qiraat.wear.sync.hifzMessageOf
+import dev.sadakat.qiraat.wear.sync.voiceCodes
 import dev.sadakat.qiraat.wear.tile.KhatmTileService
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -54,7 +57,7 @@ class QuranMessageService : WearableListenerService() {
         val dataClient = Wearable.getDataClient(this)
         for (event in dataEvents) {
             resetIfSent(dataClient, event)
-            voiceIfSent(event)
+            voicesIfSent(event)
             hifzIfSent(dataClient, event)
         }
         // Deleted or changed alike: the tile reads the item itself.
@@ -80,12 +83,12 @@ class QuranMessageService : WearableListenerService() {
         runBlocking { dataClient.hifzMessageOf(item)?.let { hifzSync.receive(it) } }
     }
 
-    /** Applies the event's payload when it is a changed Bangla voice; others are ignored. */
-    private fun voiceIfSent(event: DataEvent) {
+    /** Applies the event's payload when it is a changed choice of voices; others are ignored. */
+    private fun voicesIfSent(event: DataEvent) {
         val item = event.dataItem
         if (event.type != DataEvent.TYPE_CHANGED || item.uri.path != WearPaths.BANGLA_VOICE) return
-        val code = DataMapItem.fromDataItem(item).dataMap.getString(WearPaths.BANGLA_VOICE_KEY).orEmpty()
-        runBlocking { handleBanglaVoice(code, settings) }
+        val codes = DataMapItem.fromDataItem(item).dataMap.voiceCodes()
+        runBlocking { handleVoices(codes, settings) }
     }
 
     /**
@@ -142,17 +145,16 @@ internal fun handleQuranMessage(path: String, data: ByteArray, surahDownloads: S
 }
 
 /**
- * Handles one phone → watch Bangla voice choice. Kept as a top-level internal function (no
+ * Handles one phone → watch choice of voices. Kept as a top-level internal function (no
  * wearable types) so payload handling can be unit-tested. An unknown code is logged and dropped,
  * never thrown.
  */
-internal suspend fun handleBanglaVoice(code: String, settings: QuranSettings) {
-    val voice = BanglaVoice.fromCode(code)
-    if (voice == null) {
-        Log.w(TAG, "Ignoring unknown Bangla voice code \"$code\"")
-        return
-    }
-    settings.setBanglaVoice(voice)
+internal suspend fun handleVoices(codes: VoiceCodes, settings: QuranSettings) {
+    val bangla = codes.bangla?.let(BanglaVoice::fromCode)
+    if (bangla != null) settings.setBanglaVoice(bangla) else Log.w(TAG, "No known Bangla voice in $codes")
+    // A phone from before the reciters were a choice sends none.
+    val arabic = codes.arabic?.let(ArabicReciter::fromCode)
+    if (arabic != null) settings.setArabicReciter(arabic) else Log.i(TAG, "No known Arabic reciter in $codes")
 }
 
 /**

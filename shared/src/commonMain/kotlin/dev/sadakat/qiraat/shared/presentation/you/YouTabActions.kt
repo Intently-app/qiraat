@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.shared.presentation.you
 
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
@@ -10,6 +11,7 @@ import dev.sadakat.qiraat.core.domain.model.WordByWord
 data class YouTabActions(
     val onModeChange: (RecitationMode) -> Unit = {},
     val onVoiceChange: (BanglaVoice) -> Unit = {},
+    val onReciterChange: (ArabicReciter) -> Unit = {},
     val onPlayOnChange: (Boolean) -> Unit = {},
     val onArabicTextSizeChange: (ArabicTextSize) -> Unit = {},
     val onShowTranslationChange: (Boolean) -> Unit = {},

@@ -1,6 +1,7 @@
 package dev.sadakat.qiraat.wear.sync
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,27 +22,29 @@ class BanglaVoiceSyncTest {
 
     @Test
     fun `the phone's voice item is applied once at start`() = runTest {
-        source.code = "baezeed"
+        source.codes = VoiceCodes(bangla = "baezeed", arabic = "husary")
 
         sync.start(backgroundScope)
         runCurrent()
 
         assertEquals(BanglaVoice.SHAREEF_BAEZEED_MAHMOOD, settings.banglaVoice.first())
+        assertEquals(ArabicReciter.HUSARY, settings.arabicReciter.first())
     }
 
     @Test
     fun `an unknown code in the item leaves the watch's own choice`() = runTest {
-        source.code = "someone-else"
+        source.codes = VoiceCodes(bangla = "someone-else", arabic = "nobody")
 
         sync.start(backgroundScope)
         runCurrent()
 
         assertEquals(BanglaVoice.DEFAULT, settings.banglaVoice.first())
+        assertEquals(ArabicReciter.DEFAULT, settings.arabicReciter.first())
     }
 
     @Test
     fun `no item leaves the watch's own choice`() = runTest {
-        source.code = null
+        source.codes = null
 
         sync.start(backgroundScope)
         runCurrent()
@@ -49,11 +52,11 @@ class BanglaVoiceSyncTest {
         assertEquals(BanglaVoice.DEFAULT, settings.banglaVoice.first())
     }
 
-    /** [BanglaVoiceSource] test double: the code scripted for the phone's item. */
+    /** [BanglaVoiceSource] test double: the codes scripted for the phone's item. */
     private class RecordingSource : BanglaVoiceSource {
 
-        var code: String? = null
+        var codes: VoiceCodes? = null
 
-        override suspend fun voiceCode(): String? = code
+        override suspend fun voiceCodes(): VoiceCodes? = codes
     }
 }

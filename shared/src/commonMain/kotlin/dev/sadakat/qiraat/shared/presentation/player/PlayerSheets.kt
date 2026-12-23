@@ -1,6 +1,7 @@
 package dev.sadakat.qiraat.shared.presentation.player
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,8 +16,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.player.RepeatSetting
 import dev.sadakat.qiraat.core.domain.player.SleepOption
@@ -48,32 +51,65 @@ import dev.sadakat.qiraat.shared.resources.player_sleep_end_of_surah
 import dev.sadakat.qiraat.shared.resources.player_sleep_minutes
 import dev.sadakat.qiraat.shared.resources.player_speed
 import dev.sadakat.qiraat.shared.resources.player_stop
+import dev.sadakat.qiraat.shared.resources.reciter_title
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
 import kotlin.math.min
 
-/** The recitation: the mode, and for Arabic + Bangla, whose voice reads it. */
+/** The recitation: the mode, and whose voice: the reciter for Arabic only, the Bangla reader for Arabic + Bangla. */
 @Composable
 fun RecitationSheet(
     mode: RecitationMode,
-    voice: BanglaVoice,
+    voices: Voices,
     onModeChange: (RecitationMode) -> Unit,
+    onReciterChange: (ArabicReciter) -> Unit,
     onVoiceChange: (BanglaVoice) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     CelestialSheet(onDismiss = onDismiss, modifier = modifier) {
+        RecitationSheetContent(mode, voices, onModeChange, onReciterChange, onVoiceChange)
+    }
+}
+
+@Composable
+internal fun RecitationSheetContent(
+    mode: RecitationMode,
+    voices: Voices,
+    onModeChange: (RecitationMode) -> Unit,
+    onReciterChange: (ArabicReciter) -> Unit,
+    onVoiceChange: (BanglaVoice) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
         Eyebrow(stringResource(Res.string.player_cd_mode))
         Spacer(Modifier.height(Celestial.spacing.sm))
         RecitationMode.entries.forEach { option ->
             SheetAction(modeName(option), onClick = { onModeChange(option) }, selected = option == mode)
+        }
+        if (mode == RecitationMode.ARABIC_ONLY) {
+            Spacer(Modifier.height(Celestial.spacing.md))
+            Eyebrow(stringResource(Res.string.reciter_title))
+            Spacer(Modifier.height(Celestial.spacing.sm))
+            ArabicReciter.entries.forEach { option ->
+                SheetAction(
+                    reciterName(option),
+                    onClick = { onReciterChange(option) },
+                    selected = option == voices.arabic,
+                )
+            }
         }
         if (mode == RecitationMode.ARABIC_BANGLA) {
             Spacer(Modifier.height(Celestial.spacing.md))
             Eyebrow(stringResource(Res.string.onboarding_voice_title))
             Spacer(Modifier.height(Celestial.spacing.sm))
             BanglaVoice.entries.forEach { option ->
-                SheetAction(banglaVoiceName(option), onClick = { onVoiceChange(option) }, selected = option == voice)
+                SheetAction(
+                    banglaVoiceName(option),
+                    onClick = { onVoiceChange(option) },
+                    selected =
+                    option == voices.bangla,
+                )
             }
         }
     }

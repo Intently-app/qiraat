@@ -10,6 +10,7 @@ import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.TajweedMark
 import dev.sadakat.qiraat.core.domain.model.TajweedRule
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.QuranWord
@@ -265,11 +266,11 @@ class SurahReaderViewModelTest {
             viewModel.download()
             viewModel.remove()
             assertEquals(
-                listOf(2 to RecitationMode.ARABIC_BANGLA.tracks(BanglaVoice.DEFAULT)),
+                listOf(2 to RecitationMode.ARABIC_BANGLA.tracks(Voices())),
                 downloads.downloadRequests,
             )
             assertEquals(
-                listOf(2 to RecitationMode.ARABIC_BANGLA.tracks(BanglaVoice.DEFAULT)),
+                listOf(2 to RecitationMode.ARABIC_BANGLA.tracks(Voices())),
                 downloads.removeRequests,
             )
             cancelAndIgnoreRemainingEvents()
@@ -286,7 +287,7 @@ class SurahReaderViewModelTest {
             viewModel.download()
             viewModel.remove()
 
-            val tracks = RecitationMode.ARABIC_BANGLA.tracks(BanglaVoice.SAYED_ISMAT_TOHA)
+            val tracks = RecitationMode.ARABIC_BANGLA.tracks(Voices(bangla = BanglaVoice.SAYED_ISMAT_TOHA))
             assertEquals(listOf(2 to tracks), downloads.downloadRequests)
             assertEquals(listOf(2 to tracks), downloads.removeRequests)
             cancelAndIgnoreRemainingEvents()
@@ -324,7 +325,7 @@ class SurahReaderViewModelTest {
             awaitWhere { it.surah != null }
             viewModel.sendToWatch()
             assertEquals(ReaderMessage.SentToWatch(2), awaitWhere { it.message != null }.message)
-            assertEquals(listOf(2 to RecitationMode.ARABIC_BANGLA.tracks(BanglaVoice.DEFAULT)), watch.sentSurahs)
+            assertEquals(listOf(2 to RecitationMode.ARABIC_BANGLA.tracks(Voices())), watch.sentSurahs)
             cancelAndIgnoreRemainingEvents()
         }
     }

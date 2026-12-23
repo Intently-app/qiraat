@@ -3,11 +3,13 @@ package dev.sadakat.qiraat.shared.presentation.main
 import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPiece
 import dev.sadakat.qiraat.core.domain.khatm.KhatmStatus
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.ListeningOrder
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Revelation
 import dev.sadakat.qiraat.core.domain.model.Surah
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.shared.designsystem.phoneSnapshot
 import dev.sadakat.qiraat.shared.presentation.home.AyahJumpUi
@@ -137,6 +139,15 @@ class MainTabsScreenshotTest {
 
     @Test
     fun youDawn() = tabs("you_dawn", MainTab.YOU, night = false)
+
+    @Test
+    fun youWithReciters() = phoneSnapshot("tabs_you_reciters_dawn", night = false) {
+        YouTab(
+            SettingsUiState(mode = RecitationMode.ARABIC_ONLY, voices = Voices(ArabicReciter.HUSARY_MUALLIM)),
+            progress,
+            YouTabActions(),
+        )
+    }
 
     @Test
     fun aFreshHomeOffersAlFatiha() = phoneSnapshot("tabs_home_fresh", night = true) {

@@ -7,6 +7,7 @@ import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningCounts
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -45,8 +46,8 @@ class KhatmTracker(
     private val background: CoroutineContext,
 ) {
     /** The lengths of the recordings that play: a day is so much listening in the chosen recitation. */
-    private val planner: Flow<KhatmPlanner> = combine(settings.mode, settings.banglaVoice) { mode, voice ->
-        mode.tracks(voice)
+    private val planner: Flow<KhatmPlanner> = combine(settings.mode, settings.voices) { mode, voices ->
+        mode.tracks(voices)
     }.distinctUntilChanged().mapLatest { tracks -> KhatmPlanner(lengths(tracks)) }.flowOn(background)
 
     /** Today, noticed within a minute of midnight. */

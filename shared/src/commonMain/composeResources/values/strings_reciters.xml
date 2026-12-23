@@ -1,0 +1,12 @@
+<resources>
+    <!-- Choosing who recites in Arabic only: the player's recitation sheet and You. -->
+    <string name="reciter_title">Reciter</string>
+    <string name="reciter_alafasy">Mishary Alafasy</string>
+    <string name="reciter_alafasy_detail">Melodious, at a moderate pace</string>
+    <string name="reciter_husary">Al-Husary</string>
+    <string name="reciter_husary_detail">Measured and precise</string>
+    <string name="reciter_husary_muallim">Al-Husary, for learners</string>
+    <string name="reciter_husary_muallim_detail">His teaching recitation, to repeat after</string>
+    <string name="reciter_minshawi">Al-Minshawi</string>
+    <string name="reciter_minshawi_detail">Calm and clear</string>
+</resources>

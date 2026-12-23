@@ -7,8 +7,9 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.sadakat.qiraat.core.data.link.WearPaths
-import dev.sadakat.qiraat.core.domain.model.BanglaVoice
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,20 +19,21 @@ import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The Wearable calls the Bangla voice sync makes; kept behind an interface for tests. */
+/** The Wearable calls the voice sync makes; kept behind an interface for tests. */
 interface BanglaVoiceSyncChannel {
 
-    /** Tells the watches the Bangla is read by [voice] (with the Arabic of their recording). */
-    suspend fun publishVoice(voice: BanglaVoice)
+    /** Tells the watches whose [voices] to recite with. */
+    suspend fun publish(voices: Voices)
 }
 
 /** [BanglaVoiceSyncChannel] over the Wearable Data Layer. */
 class WearableBanglaVoiceSyncChannel @Inject constructor(@param:ApplicationContext private val context: Context) :
     BanglaVoiceSyncChannel {
 
-    override suspend fun publishVoice(voice: BanglaVoice) {
+    override suspend fun publish(voices: Voices) {
         val request = PutDataMapRequest.create(WearPaths.BANGLA_VOICE).run {
-            dataMap.putString(WearPaths.BANGLA_VOICE_KEY, voice.code)
+            dataMap.putString(WearPaths.BANGLA_VOICE_KEY, voices.bangla.code)
+            dataMap.putString(WearPaths.ARABIC_RECITER_KEY, voices.arabic.code)
             asPutDataRequest()
         }
         try {
@@ -44,9 +46,9 @@ class WearableBanglaVoiceSyncChannel @Inject constructor(@param:ApplicationConte
 }
 
 /**
- * Keeps the watches' Bangla voice in step with the phone's: the choice goes out as one data item
+ * Keeps the watches' voices (Arabic and Bangla) in step with the phone's: the choice goes out as one data item
  * at [WearPaths.BANGLA_VOICE] whenever it changes — right away at start, so a watch that was away
- * gets the voice when it reconnects (a data item syncs by itself, unlike a message).
+ * gets them when it reconnects (a data item syncs by itself, unlike a message).
  */
 @Singleton
 class BanglaVoiceSync @Inject constructor(
@@ -56,9 +58,9 @@ class BanglaVoiceSync @Inject constructor(
 
     fun start(scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)) {
         scope.launch {
-            settings.banglaVoice
+            settings.voices
                 .distinctUntilChanged()
-                .collect { voice -> channel.publishVoice(voice) }
+                .collect { voices -> channel.publish(voices) }
         }
     }
 }

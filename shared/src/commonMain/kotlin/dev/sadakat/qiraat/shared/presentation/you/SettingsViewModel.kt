@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.shared.presentation.you
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
@@ -9,19 +10,23 @@ import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.TranslationPack
 import dev.sadakat.qiraat.core.domain.model.TranslationPacks
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
+import dev.sadakat.qiraat.core.domain.player.requeueWith
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val mode: RecitationMode = RecitationMode.ARABIC_BANGLA,
-    val voice: BanglaVoice = BanglaVoice.DEFAULT,
+    val voices: Voices = Voices(),
     val prefs: ReadingPrefs = ReadingPrefs(),
     /** Whether the next surah begins when one ends. */
     val playOn: Boolean = true,
@@ -30,7 +35,7 @@ data class SettingsUiState(
 )
 
 /**
- * Every setting, in one place under You: listening (the mode, the Bangla voice, playing
+ * Every setting, in one place under You: listening (the mode, whose voice, playing
  * on to the next surah), reading (size,
  * meaning, following along, word by word) and appearance (night or dawn, motion). Each applies at
  * once; a change to what plays re-queues the recitation at the same ayah, playing or paused as it was.
@@ -41,7 +46,7 @@ class SettingsViewModel(private val settings: QuranSettings, private val player:
     val uiState: StateFlow<SettingsUiState> =
         combine(
             settings.mode,
-            settings.banglaVoice,
+            settings.voices,
             settings.readingPrefs,
             settings.playOn,
             settings.translation.map(TranslationPacks::of),
@@ -64,11 +69,14 @@ class SettingsViewModel(private val settings: QuranSettings, private val player:
     fun setBanglaVoice(voice: BanglaVoice) {
         viewModelScope.launch {
             settings.setBanglaVoice(voice)
-            player.nowPlaying.value?.let { current ->
-                if (current.mode == RecitationMode.ARABIC_BANGLA && current.voice != voice) {
-                    player.play(current.surah, current.ayah, current.mode, playWhenReady = current.isPlaying)
-                }
-            }
+            player.requeueWith(settings.voices.first())
+        }
+    }
+
+    fun setArabicReciter(reciter: ArabicReciter) {
+        viewModelScope.launch {
+            settings.setArabicReciter(reciter)
+            player.requeueWith(settings.voices.first())
         }
     }
 

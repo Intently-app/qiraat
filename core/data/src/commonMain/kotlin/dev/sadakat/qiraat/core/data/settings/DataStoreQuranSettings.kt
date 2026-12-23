@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.sadakat.qiraat.core.domain.hifz.HifzPlan
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
@@ -53,6 +54,15 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
 
     override suspend fun setBanglaVoice(voice: BanglaVoice) {
         dataStore.edit { it[BANGLA_VOICE] = voice.code }
+    }
+
+    override val arabicReciter: Flow<ArabicReciter> =
+        dataStore.data.map { preferences ->
+            preferences[ARABIC_RECITER]?.let { ArabicReciter.fromCode(it) } ?: ArabicReciter.DEFAULT
+        }
+
+    override suspend fun setArabicReciter(reciter: ArabicReciter) {
+        dataStore.edit { it[ARABIC_RECITER] = reciter.code }
     }
 
     override val lastPosition: Flow<LastPosition?> =
@@ -212,6 +222,7 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
         val PLAYBACK_SPEED = stringPreferencesKey("playback_speed")
         val PLAY_ON = booleanPreferencesKey("play_on")
         val BANGLA_VOICE = stringPreferencesKey("bangla_voice")
+        val ARABIC_RECITER = stringPreferencesKey("arabic_reciter")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val REEL_QUEUE = stringPreferencesKey("reel_queue")

@@ -7,11 +7,13 @@ import dev.sadakat.qiraat.core.data.quranAssets
 import dev.sadakat.qiraat.core.data.text.AssetQuranText
 import dev.sadakat.qiraat.core.domain.audio.QueuePlan
 import dev.sadakat.qiraat.core.domain.audio.WordTimings
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.ArabicWords
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -62,10 +64,12 @@ class AssetAudioTimingsTest {
     }
 
     @Test
-    fun `every reciter a voice plays has word timings for every ayah, a translation has none`() = runTest {
-        for (reciter in BanglaVoice.entries.map { it.arabic }) {
-            val words = timings.wordTimings(2, reciter)
-            assertEquals("$reciter", (0..QuranMeta.ayahCount(2)).toSet(), words.keys)
+    fun `every reciter has word timings for every ayah, a translation has none`() = runTest {
+        for (reciter in Track.entries.filter { it.isArabic }) {
+            for (surah in listOf(1, 2, 9, 114)) {
+                val words = timings.wordTimings(surah, reciter)
+                assertEquals("$reciter $surah", (1..QuranMeta.ayahCount(surah)).toSet(), words.keys - 0)
+            }
         }
         assertEquals(emptyMap<Int, WordTimings>(), timings.wordTimings(2, Track.BANGLA_TOHA))
     }
@@ -73,8 +77,8 @@ class AssetAudioTimingsTest {
     @Test
     fun `each reciter has timings of its own`() = runTest {
         // 2:255 lasts a different time in each recording: the timings can't be one reciter's copied.
-        val ends = BanglaVoice.entries.map { voice ->
-            val words = timings.wordTimings(2, voice.arabic).getValue(255)
+        val ends = Track.entries.filter { it.isArabic }.map { reciter ->
+            val words = timings.wordTimings(2, reciter).getValue(255)
             words.startMs(words.wordCount - 1)
         }
         assertEquals(ends.size, ends.distinct().size)
@@ -84,8 +88,23 @@ class AssetAudioTimingsTest {
     fun `every file of every voice's queues has a length`() = runTest {
         for (voice in BanglaVoice.entries) {
             for (surah in 1..QuranMeta.SURAH_COUNT) {
-                for (entry in QueuePlan.plan(surah, RecitationMode.ARABIC_BANGLA, voice)) {
+                for (entry in QueuePlan.plan(surah, RecitationMode.ARABIC_BANGLA, Voices(bangla = voice))) {
                     assertNotNull("${entry.file.id} of $surah read by $voice", timings.durationMs(entry.file.id))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `every file of every reciter has a length, and its words end within it`() = runTest {
+        for (reciter in ArabicReciter.entries) {
+            for (surah in 1..QuranMeta.SURAH_COUNT) {
+                val words = timings.wordTimings(surah, reciter.track)
+                for (entry in QueuePlan.plan(surah, RecitationMode.ARABIC_ONLY, Voices(reciter))) {
+                    val length = timings.durationMs(entry.file.id)
+                    assertNotNull("${entry.file.id} of $surah", length)
+                    val spoken = words[entry.id.ayah] ?: continue
+                    assertTrue("${entry.file.id}", spoken.endMs(spoken.wordCount - 1) <= length!!)
                 }
             }
         }
@@ -95,7 +114,7 @@ class AssetAudioTimingsTest {
     fun `every file of the default voice's queues has a length`() = runTest {
         for (surah in 1..QuranMeta.SURAH_COUNT) {
             for (mode in RecitationMode.entries) {
-                for (entry in QueuePlan.plan(surah, mode, BanglaVoice.DEFAULT)) {
+                for (entry in QueuePlan.plan(surah, mode, Voices())) {
                     assertNotNull("${entry.file.id} of $surah in $mode", timings.durationMs(entry.file.id))
                 }
             }

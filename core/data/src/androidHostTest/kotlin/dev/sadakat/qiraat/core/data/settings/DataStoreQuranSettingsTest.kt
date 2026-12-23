@@ -9,6 +9,7 @@ import dev.sadakat.qiraat.core.domain.hifz.HifzRecord
 import dev.sadakat.qiraat.core.domain.hifz.HifzSchedule
 import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
@@ -16,12 +17,14 @@ import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.UiStyle
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.reels.ReelQueue
 import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import dev.sadakat.qiraat.core.domain.repository.LastPosition
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
@@ -179,6 +182,15 @@ class DataStoreQuranSettingsTest {
         settings.updateRatingMemory { it.used(nowMs = 5).asked(nowMs = 7) }
 
         assertEquals(RatingMemory(daysUsed = 1, lastDayAtMs = 5, lastAskedAtMs = 7), settings.ratingMemory.first())
+    }
+
+    @Test
+    fun `the reciter is Alafasy until another is chosen`() = runTest {
+        assertEquals(ArabicReciter.ALAFASY, settings.arabicReciter.first())
+
+        settings.setArabicReciter(ArabicReciter.HUSARY_MUALLIM)
+
+        assertEquals(Voices(arabic = ArabicReciter.HUSARY_MUALLIM), settings.voices.first())
     }
 
     @Test

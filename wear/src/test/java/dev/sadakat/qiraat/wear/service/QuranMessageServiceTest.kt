@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.sadakat.qiraat.core.data.link.ListeningResetMessage
 import dev.sadakat.qiraat.core.data.link.QuranDownloadMessage
 import dev.sadakat.qiraat.core.data.link.WearPaths
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.Track
@@ -11,6 +12,7 @@ import dev.sadakat.qiraat.core.domain.repository.ListeningCounts
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
+import dev.sadakat.qiraat.wear.sync.VoiceCodes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -70,14 +72,24 @@ class QuranMessageServiceTest {
 
     @Test
     fun `a voice choice is stored as the watch's own`() = runTest {
-        handleBanglaVoice("toha", settings)
+        handleVoices(VoiceCodes(bangla = "toha", arabic = "minshawi"), settings)
 
         assertEquals(BanglaVoice.SAYED_ISMAT_TOHA, settings.banglaVoice.first())
+        assertEquals(ArabicReciter.MINSHAWI, settings.arabicReciter.first())
+    }
+
+    @Test
+    fun `a phone from before the reciters leaves the watch's own`() = runTest {
+        settings.setArabicReciter(ArabicReciter.HUSARY)
+
+        handleVoices(VoiceCodes(bangla = "toha", arabic = null), settings)
+
+        assertEquals(ArabicReciter.HUSARY, settings.arabicReciter.first())
     }
 
     @Test
     fun `an unknown voice code is ignored`() = runTest {
-        handleBanglaVoice("someone-else", settings)
+        handleVoices(VoiceCodes(bangla = "someone-else", arabic = null), settings)
 
         assertEquals(BanglaVoice.DEFAULT, settings.banglaVoice.first())
     }

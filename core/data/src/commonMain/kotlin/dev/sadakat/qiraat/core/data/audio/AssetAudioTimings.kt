@@ -68,6 +68,12 @@ class AssetAudioTimings(private val assets: QuranAssets) : AudioTimings {
 
             Track.ARABIC_SUDAIS -> "ar.sudais"
 
+            Track.ARABIC_HUSARY -> "ar.husary"
+
+            Track.ARABIC_HUSARY_MUALLIM -> "ar.husary-muallim"
+
+            Track.ARABIC_MINSHAWI -> "ar.minshawi"
+
             // Only Arabic tracks reach here (wordTimings returns early for the rest).
             else -> error("$code has no word timings")
         }

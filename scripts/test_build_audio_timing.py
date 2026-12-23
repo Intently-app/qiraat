@@ -112,6 +112,19 @@ class BuildTimingsTest(unittest.TestCase):
         self.assertEqual(per_surah[1][254], [255, [0, 100, 100, 250]])
 
 
+class RemoteLengthTest(unittest.TestCase):
+    def test_an_untagged_file_is_all_sound(self):
+        self.assertEqual(bat.cbr_ms(202420, b"\xff\xfb\x90\x64" + bytes(6), 128), 12651)
+
+    def test_the_id3_tag_is_not_sound(self):
+        # Al-Husary's 112:1: a tag of 4086 bytes and its ten-byte header.
+        head = b"ID3\x03\x00\x00" + bytes([0, 0, 4086 >> 7, 4086 & 127])
+        self.assertEqual(bat.cbr_ms(97428, head, 128), 5833)
+
+    def test_words_move_with_the_recording(self):
+        self.assertEqual(bat.moved([[0, 1, 100, 250]], 26), [[0, 1, 126, 276]])
+
+
 class ProbeTest(unittest.TestCase):
     def test_a_missing_file_is_zero_ms(self):
         # A verse that shares its translation's file with the next verse has none of its own.

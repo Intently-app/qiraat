@@ -4,11 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.AyahRefParser
-import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.model.SurahSearch
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.repository.LastPosition
@@ -17,6 +17,7 @@ import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
 import dev.sadakat.qiraat.core.domain.repository.stateOf
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -100,10 +101,10 @@ class HomeViewModel(
 
     private val listening = combine(player.nowPlaying, settings.lastPosition, ::Listening)
 
-    /** The mode with the voice that plays with it: together they name the tracks acted on. */
-    private data class Recitation(val mode: RecitationMode, val voice: BanglaVoice)
+    /** The mode with the voices that plays with it: together they name the tracks acted on. */
+    private data class Recitation(val mode: RecitationMode, val voices: Voices)
 
-    private val recitation = combine(settings.mode, settings.banglaVoice, ::Recitation)
+    private val recitation = combine(settings.mode, settings.voices, ::Recitation)
 
     private data class Browsing(val query: String, val browse: BrowseMode)
 
@@ -132,7 +133,7 @@ class HomeViewModel(
                 .map {
                     SurahRowUi(
                         it,
-                        downloadStates.stateOf(it.number, recitation.mode.tracks(recitation.voice)),
+                        downloadStates.stateOf(it.number, recitation.mode.tracks(recitation.voices)),
                         it.number == playingSurah,
                     )
                 }

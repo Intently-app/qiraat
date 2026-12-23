@@ -155,8 +155,9 @@ fun PlayerScreen(
     when (sheet) {
         PlayerSheet.RECITATION -> RecitationSheet(
             nowPlaying.mode,
-            state.voice,
+            state.voices,
             actions.onModeChange,
+            actions.onReciterChange,
             actions.onVoiceChange,
             onDismiss = { sheet = null },
         )
@@ -231,10 +232,10 @@ private fun Ayah(state: PlayerUiState, pointer: WordPointer, modifier: Modifier 
 @Composable
 private fun Options(state: PlayerUiState, onOpen: (PlayerSheet) -> Unit) {
     val nowPlaying = state.nowPlaying ?: return
-    val recitation = if (nowPlaying.mode == RecitationMode.ARABIC_BANGLA) {
-        banglaVoiceName(state.voice)
-    } else {
-        modeName(nowPlaying.mode)
+    val recitation = when (nowPlaying.mode) {
+        RecitationMode.ARABIC_ONLY -> reciterName(state.voices.arabic)
+        RecitationMode.ARABIC_ENGLISH -> modeName(nowPlaying.mode)
+        RecitationMode.ARABIC_BANGLA -> banglaVoiceName(state.voices.bangla)
     }
     Row(
         Modifier.fillMaxWidth(),

@@ -1,10 +1,12 @@
 package dev.sadakat.qiraat.shared.presentation.player
 
 import app.cash.turbine.test
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.PlaybackError
@@ -134,13 +136,25 @@ class PlayerViewModelTest {
             RecitationMode.ARABIC_BANGLA,
             isPlaying = true,
             isBuffering = false,
-            voice = BanglaVoice.DEFAULT,
+            voices = Voices(),
         )
 
         viewModel.setVoice(BanglaVoice.SAYED_ISMAT_TOHA)
 
         assertEquals(BanglaVoice.SAYED_ISMAT_TOHA, settings.banglaVoice.value)
         assertEquals(FakeQuranPlayer.PlayCall(2, 7, RecitationMode.ARABIC_BANGLA), player.playCalls.last())
+    }
+
+    @Test
+    fun `changing the reciter remembers them and continues the same ayah`() = runTest {
+        val viewModel = viewModel()
+        player.nowPlaying.value =
+            NowPlaying(2, 7, Track.ARABIC, RecitationMode.ARABIC_ONLY, isPlaying = true, isBuffering = false)
+
+        viewModel.setReciter(ArabicReciter.HUSARY_MUALLIM)
+
+        assertEquals(ArabicReciter.HUSARY_MUALLIM, settings.arabicReciter.value)
+        assertEquals(FakeQuranPlayer.PlayCall(2, 7, RecitationMode.ARABIC_ONLY), player.playCalls.last())
     }
 
     @Test
@@ -153,7 +167,7 @@ class PlayerViewModelTest {
             RecitationMode.ARABIC_BANGLA,
             isPlaying = false,
             isBuffering = false,
-            voice = BanglaVoice.DEFAULT,
+            voices = Voices(),
         )
 
         viewModel.setVoice(BanglaVoice.SAYED_ISMAT_TOHA)
@@ -181,7 +195,7 @@ class PlayerViewModelTest {
             RecitationMode.ARABIC_BANGLA,
             isPlaying = true,
             isBuffering = false,
-            voice = BanglaVoice.SAYED_ISMAT_TOHA,
+            voices = Voices(bangla = BanglaVoice.SAYED_ISMAT_TOHA),
         )
         viewModel.setVoice(BanglaVoice.SAYED_ISMAT_TOHA)
         assertEquals(emptyList<FakeQuranPlayer.PlayCall>(), player.playCalls)
@@ -197,11 +211,11 @@ class PlayerViewModelTest {
             RecitationMode.ARABIC_BANGLA,
             isPlaying = true,
             isBuffering = false,
-            voice = BanglaVoice.SHAREEF_BAEZEED_MAHMOOD,
+            voices = Voices(bangla = BanglaVoice.SHAREEF_BAEZEED_MAHMOOD),
         )
 
         viewModel.uiState.test {
-            assertEquals(BanglaVoice.SHAREEF_BAEZEED_MAHMOOD, awaitWhere { it.nowPlaying != null }.voice)
+            assertEquals(BanglaVoice.SHAREEF_BAEZEED_MAHMOOD, awaitWhere { it.nowPlaying != null }.voices.bangla)
             cancelAndIgnoreRemainingEvents()
         }
     }

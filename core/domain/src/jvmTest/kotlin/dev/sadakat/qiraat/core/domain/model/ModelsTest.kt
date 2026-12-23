@@ -51,13 +51,32 @@ class ModelsTest {
     @Test
     fun `arabic and bangla plays the voice's own arabic, then the voice`() {
         for (voice in BanglaVoice.entries) {
-            assertEquals(listOf(voice.arabic, voice.bangla), RecitationMode.ARABIC_BANGLA.tracks(voice))
+            assertEquals(
+                listOf(voice.arabic, voice.bangla),
+                RecitationMode.ARABIC_BANGLA.tracks(Voices(bangla = voice)),
+            )
             assertTrue(voice.arabic.isArabic)
             assertEquals(Language.BANGLA, voice.bangla.language)
-            assertEquals(listOf(Track.ARABIC), RecitationMode.ARABIC_ONLY.tracks(voice))
-            assertEquals(listOf(Track.ARABIC, Track.ENGLISH), RecitationMode.ARABIC_ENGLISH.tracks(voice))
+            assertEquals(listOf(Track.ARABIC), RecitationMode.ARABIC_ONLY.tracks(Voices(bangla = voice)))
+            assertEquals(
+                listOf(Track.ARABIC, Track.ENGLISH),
+                RecitationMode.ARABIC_ENGLISH.tracks(Voices(bangla = voice)),
+            )
         }
-        assertEquals(listOf(Track.ARABIC, Track.BANGLA), RecitationMode.ARABIC_BANGLA.tracks(BanglaVoice.DEFAULT))
+        assertEquals(listOf(Track.ARABIC, Track.BANGLA), RecitationMode.ARABIC_BANGLA.tracks(Voices()))
+    }
+
+    @Test
+    fun `arabic only plays the chosen reciter, whose choice changes nothing else`() {
+        for (reciter in ArabicReciter.entries) {
+            assertEquals(reciter, ArabicReciter.fromCode(reciter.code))
+            assertTrue(reciter.track.isArabic)
+            assertEquals(listOf(reciter.track), RecitationMode.ARABIC_ONLY.tracks(Voices(reciter)))
+            for (mode in RecitationMode.entries - RecitationMode.ARABIC_ONLY) {
+                assertEquals(mode.tracks(Voices()), mode.tracks(Voices(reciter)))
+            }
+        }
+        assertNull(ArabicReciter.fromCode("xx"))
     }
 
     @Test

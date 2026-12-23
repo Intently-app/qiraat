@@ -4,16 +4,17 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Surah
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
 import dev.sadakat.qiraat.core.domain.repository.stateOf
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -45,23 +46,23 @@ class WearSurahViewModel @Inject constructor(
 
     private val surahFlow = flow { emit(runCatching { quranText.surah(surahNumber) }.getOrNull()) }
 
-    /** The voice the mode's tracks are read in, kept for the actions (no picker on the watch). */
-    private var currentVoice: BanglaVoice = BanglaVoice.DEFAULT
+    /** The voices the mode's tracks are read in, kept for the actions (no picker on the watch). */
+    private var currentVoices: Voices = Voices()
 
     init {
-        viewModelScope.launch { settings.banglaVoice.collect { currentVoice = it } }
+        viewModelScope.launch { settings.voices.collect { currentVoices = it } }
     }
 
     val uiState: StateFlow<WearSurahUiState> = combine(
         surahFlow,
-        combine(settings.mode, settings.banglaVoice, ::Pair),
+        combine(settings.mode, settings.voices, ::Pair),
         surahDownloads.states,
-    ) { surah, (mode, voice), downloads ->
+    ) { surah, (mode, voices), downloads ->
         WearSurahUiState(
             surah = surah,
             mode = mode,
             download = if (surah != null) {
-                downloads.stateOf(surah.number, mode.tracks(voice))
+                downloads.stateOf(surah.number, mode.tracks(voices))
             } else {
                 SurahDownloadState.NotDownloaded
             },
@@ -79,12 +80,12 @@ class WearSurahViewModel @Inject constructor(
     fun download() {
         val state = uiState.value
         val surah = state.surah ?: return
-        surahDownloads.download(surah.number, state.mode.tracks(currentVoice))
+        surahDownloads.download(surah.number, state.mode.tracks(currentVoices))
     }
 
     fun remove() {
         val state = uiState.value
         val surah = state.surah ?: return
-        surahDownloads.remove(surah.number, state.mode.tracks(currentVoice))
+        surahDownloads.remove(surah.number, state.mode.tracks(currentVoices))
     }
 }

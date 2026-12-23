@@ -4,11 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.sadakat.qiraat.core.domain.audio.QueuePlan
 import dev.sadakat.qiraat.core.domain.audio.SurahTimeline
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.Ayah
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.PlaybackError
 import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
@@ -18,10 +20,12 @@ import dev.sadakat.qiraat.core.domain.player.RepeatSetting
 import dev.sadakat.qiraat.core.domain.player.SleepOption
 import dev.sadakat.qiraat.core.domain.player.SleepTimerStatus
 import dev.sadakat.qiraat.core.domain.player.WordPointer
+import dev.sadakat.qiraat.core.domain.player.requeueWith
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -40,8 +45,8 @@ import kotlinx.coroutines.launch
 /** What the mini player and the full player show. */
 data class PlayerUiState(
     val nowPlaying: NowPlaying? = null,
-    /** Who reads the Bangla of the queued surah, from [NowPlaying.voice]; matters only in Arabic + Bangla. */
-    val voice: BanglaVoice = BanglaVoice.DEFAULT,
+    /** The voices of the queued surah. */
+    val voices: Voices = Voices(),
     /** English name of the playing surah; null while unknown. */
     val surahName: String? = null,
     /** The playing ayah's Arabic; null for the basmala (the screen shows it itself). */
@@ -130,13 +135,13 @@ class PlayerViewModel(
 
     /** Where each ayah of the playing queue starts; empty while its files' lengths are unknown. */
     private val ayahStarts = player.nowPlaying
-        .map { playing -> playing?.let { Triple(it.surah, it.mode, it.voice) } }
+        .map { playing -> playing?.let { Triple(it.surah, it.mode, it.voices) } }
         .distinctUntilChanged()
-        .mapLatest { key -> key?.let { (surah, mode, voice) -> ayahStartsOf(surah, mode, voice) }.orEmpty() }
+        .mapLatest { key -> key?.let { (surah, mode, voices) -> ayahStartsOf(surah, mode, voices) }.orEmpty() }
         .catch { emit(emptyList()) }
 
-    private suspend fun ayahStartsOf(surah: Int, mode: RecitationMode, voice: BanglaVoice): List<Long> {
-        val entries = QueuePlan.plan(surah, mode, voice)
+    private suspend fun ayahStartsOf(surah: Int, mode: RecitationMode, voices: Voices): List<Long> {
+        val entries = QueuePlan.plan(surah, mode, voices)
         val timeline = SurahTimeline(entries.map { timings.durationMs(it.file.id) ?: return emptyList() })
         return (1..QuranMeta.ayahCount(surah)).map { ayah ->
             timeline.positionOf(entries.indexOfFirst { it.id.ayah == ayah }, 0)
@@ -161,7 +166,7 @@ class PlayerViewModel(
         val ayah = nowPlaying?.takeIf { it.ayah >= 1 }?.let { reading.ayahs.getOrNull(it.ayah - 1) }
         PlayerUiState(
             nowPlaying = nowPlaying,
-            voice = nowPlaying?.voice ?: BanglaVoice.DEFAULT,
+            voices = nowPlaying?.voices ?: Voices(),
             surahName = nowPlaying?.let { names[it.surah] },
             ayahArabic = ayah?.arabic,
             // Beside the Arabic alone only a translation that was asked for.
@@ -213,12 +218,15 @@ class PlayerViewModel(
     fun setVoice(voice: BanglaVoice) {
         viewModelScope.launch {
             settings.setBanglaVoice(voice)
-            player.nowPlaying.value?.let { current ->
-                if (current.mode == RecitationMode.ARABIC_BANGLA && current.voice != voice) {
-                    // Re-queued in the new voice at the same ayah, playing or paused as it was.
-                    player.play(current.surah, current.ayah, current.mode, playWhenReady = current.isPlaying)
-                }
-            }
+            player.requeueWith(settings.voices.first())
+        }
+    }
+
+    /** Persists [reciter] and continues the queued ayah with them, playing or paused as it was. */
+    fun setReciter(reciter: ArabicReciter) {
+        viewModelScope.launch {
+            settings.setArabicReciter(reciter)
+            player.requeueWith(settings.voices.first())
         }
     }
 

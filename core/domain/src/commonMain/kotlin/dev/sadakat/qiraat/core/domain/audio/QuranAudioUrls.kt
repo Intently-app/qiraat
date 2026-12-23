@@ -6,8 +6,8 @@ import dev.sadakat.qiraat.core.domain.model.Track
 /**
  * Where each verse's audio lives.
  * - Arabic (Alafasy) and English (Saheeh Intl, Ibrahim Walk): the islamic.network CDN.
- * - Arabic of the extra Bangla voices (Abdul Basit mujawwad, Sudais): everyayah.com, by surah and verse
- *   (`001001.mp3`), the recordings quran-align timed.
+ * - The other Arabic reciters (those of the extra Bangla voices, Al-Husary, Al-Minshawi): everyayah.com,
+ *   by surah and verse (`001001.mp3`), the recordings quran-align timed.
  * - Bangla: the Hugging Face dataset [HF_DATASET], which mirrors the local `quran_audio/` folder
  *   (`bangla/bangla-translation-verses/00001.mp3`, `…/intro/002.mp3`, `bangla/toha-verses/00001.mp3`, …).
  *   The dataset also mirrors the Arabic and English sets, so moving those off islamic.network is a URL
@@ -31,6 +31,9 @@ object QuranAudioUrls {
             Track.ARABIC_BASIT_MUJAWWAD -> everyayah("Abdul_Basit_Mujawwad_128kbps", globalAyah)
             Track.BANGLA_TOHA -> "$HF_DATASET/bangla/toha-verses/${fiveDigits(globalAyah)}.mp3"
             Track.ARABIC_SUDAIS -> everyayah("Abdurrahmaan_As-Sudais_192kbps", globalAyah)
+            Track.ARABIC_HUSARY -> everyayah("Husary_128kbps", globalAyah)
+            Track.ARABIC_HUSARY_MUALLIM -> everyayah("Husary_Muallim_128kbps", globalAyah)
+            Track.ARABIC_MINSHAWI -> everyayah("Minshawy_Murattal_128kbps", globalAyah)
             Track.BANGLA_BAEZEED -> "$HF_DATASET/bangla/baezeed-verses/${fiveDigits(globalAyah)}.mp3"
         }
         return AudioFile("${track.code}/$globalAyah", url)

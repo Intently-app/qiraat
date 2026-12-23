@@ -2,15 +2,18 @@ package dev.sadakat.qiraat.core.domain.repository
 
 import dev.sadakat.qiraat.core.domain.hifz.HifzPlan
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.reels.ReelQueue
 import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 data class LastPosition(val ref: AyahRef, val mode: RecitationMode)
 
@@ -27,6 +30,11 @@ interface QuranSettings {
     val banglaVoice: Flow<BanglaVoice>
 
     suspend fun setBanglaVoice(voice: BanglaVoice)
+
+    /** Who recites in Arabic only; defaults to [ArabicReciter.DEFAULT]. */
+    val arabicReciter: Flow<ArabicReciter>
+
+    suspend fun setArabicReciter(reciter: ArabicReciter)
 
     /** Where playback last was; null before anything has played. */
     val lastPosition: Flow<LastPosition?>
@@ -90,3 +98,6 @@ interface QuranSettings {
     /** Applies [transform] to the stored rating memory atomically. */
     suspend fun updateRatingMemory(transform: (RatingMemory) -> RatingMemory)
 }
+
+/** Both choices of voice, which with the mode name the recordings that play ([RecitationMode.tracks]). */
+val QuranSettings.voices: Flow<Voices> get() = combine(arabicReciter, banglaVoice, ::Voices)

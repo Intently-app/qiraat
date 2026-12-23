@@ -28,6 +28,20 @@ class ListenTrackerTest {
     }
 
     @Test
+    fun `an ayah counts whoever recites it`() {
+        for (track in Track.entries.filter { it.isArabic }) {
+            val ayah = QueueItemId(18, 5, track)
+            tracker.start(ayah, 0)
+            assertEquals("$track", AyahRef(18, 5), tracker.finish(ayah))
+        }
+        for (track in Track.entries.filterNot { it.isArabic }) {
+            val ayah = QueueItemId(18, 5, track)
+            tracker.start(ayah, 0)
+            assertNull("$track", tracker.finish(ayah))
+        }
+    }
+
+    @Test
     fun `translations and the basmala never count`() {
         tracker.start(english5, 0)
         assertNull(tracker.finish(english5))

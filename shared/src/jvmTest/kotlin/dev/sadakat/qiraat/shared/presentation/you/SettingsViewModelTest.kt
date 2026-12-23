@@ -1,12 +1,14 @@
 package dev.sadakat.qiraat.shared.presentation.you
 
 import app.cash.turbine.test
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
@@ -30,7 +32,15 @@ class SettingsViewModelTest {
 
     private fun playing(mode: RecitationMode, voice: BanglaVoice = BanglaVoice.DEFAULT, isPlaying: Boolean = true) {
         player.nowPlaying.value =
-            NowPlaying(18, 10, Track.ARABIC, mode, isPlaying = isPlaying, isBuffering = false, voice = voice)
+            NowPlaying(
+                18,
+                10,
+                Track.ARABIC,
+                mode,
+                isPlaying = isPlaying,
+                isBuffering = false,
+                voices = Voices(bangla = voice),
+            )
     }
 
     @Test
@@ -41,7 +51,7 @@ class SettingsViewModelTest {
 
         viewModel().uiState.test {
             val state = awaitWhere { it.mode == RecitationMode.ARABIC_ENGLISH }
-            assertEquals(BanglaVoice.SAYED_ISMAT_TOHA, state.voice)
+            assertEquals(BanglaVoice.SAYED_ISMAT_TOHA, state.voices.bangla)
             assertEquals(WordByWord.BANGLA, state.prefs.wordByWord)
         }
     }
@@ -121,5 +131,21 @@ class SettingsViewModelTest {
         viewModel().setBanglaVoice(BanglaVoice.SHAREEF_BAEZEED_MAHMOOD)
 
         assertTrue(player.playCalls.isEmpty())
+    }
+
+    @Test
+    fun `a new reciter re-queues Arabic only at the same ayah, and leaves other modes alone`() = runTest {
+        playing(RecitationMode.ARABIC_ENGLISH)
+        viewModel().setArabicReciter(ArabicReciter.HUSARY)
+        assertTrue(player.playCalls.isEmpty())
+
+        playing(RecitationMode.ARABIC_ONLY, isPlaying = false)
+        viewModel().setArabicReciter(ArabicReciter.MINSHAWI)
+
+        assertEquals(ArabicReciter.MINSHAWI, settings.arabicReciter.value)
+        assertEquals(
+            FakeQuranPlayer.PlayCall(18, 10, RecitationMode.ARABIC_ONLY, playWhenReady = false),
+            player.playCalls.single(),
+        )
     }
 }

@@ -3,22 +3,33 @@
 
 package dev.sadakat.qiraat.shared.presentation.reader
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.Ayah
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Revelation
 import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
 import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.RepeatSetting
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
+import dev.sadakat.qiraat.shared.designsystem.Celestial
+import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
+import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
 import dev.sadakat.qiraat.shared.designsystem.phoneSnapshot
 import dev.sadakat.qiraat.shared.presentation.about.AboutScreen
 import dev.sadakat.qiraat.shared.presentation.player.PlayerActions
 import dev.sadakat.qiraat.shared.presentation.player.PlayerScreen
 import dev.sadakat.qiraat.shared.presentation.player.PlayerUiState
+import dev.sadakat.qiraat.shared.presentation.player.RecitationSheetContent
 import org.junit.Test
 
 /** The reader reading and as lyrics, word by word, the full player, and About. */
@@ -197,6 +208,23 @@ class ReaderAndPlayerScreenshotTest {
             { PlaybackProgress(0, 83_000, 1_420_000) },
             PlayerActions(),
         )
+    }
+
+    @Test
+    fun choosingAReciter() = phoneSnapshot("player_reciters_night", night = true, reduceMotion = true) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            CelestialSky(Modifier.fillMaxSize())
+            GlassSurface(Modifier.padding(Celestial.spacing.sm), strong = true) {
+                RecitationSheetContent(
+                    RecitationMode.ARABIC_ONLY,
+                    Voices(ArabicReciter.HUSARY),
+                    onModeChange = {},
+                    onReciterChange = {},
+                    onVoiceChange = {},
+                    modifier = Modifier.padding(Celestial.spacing.gutter),
+                )
+            }
+        }
     }
 
     @Test

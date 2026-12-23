@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dev.sadakat.qiraat.core.domain.audio.QuranAudioUrls
 import dev.sadakat.qiraat.core.domain.model.ArabicWords
 import dev.sadakat.qiraat.core.domain.model.Ayah
-import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ListeningProgress
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
@@ -13,6 +12,7 @@ import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.model.SurahListening
 import dev.sadakat.qiraat.core.domain.model.TajweedMark
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.QuranWord
@@ -28,6 +28,7 @@ import dev.sadakat.qiraat.core.domain.repository.TajweedMarks
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
 import dev.sadakat.qiraat.core.domain.repository.stateOf
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -150,11 +151,11 @@ class SurahReaderViewModel(
     private val openedAyah = MutableStateFlow(initialAyah.takeIf { it > 0 })
 
     private var currentMode: RecitationMode = RecitationMode.ARABIC_BANGLA
-    private var currentVoice: BanglaVoice = BanglaVoice.DEFAULT
+    private var currentVoices: Voices = Voices()
 
     init {
         viewModelScope.launch { settings.mode.collect { currentMode = it } }
-        viewModelScope.launch { settings.banglaVoice.collect { currentVoice = it } }
+        viewModelScope.launch { settings.voices.collect { currentVoices = it } }
         openedAyah.value?.let(::followFrom)
         // The recitation starting again, from anywhere, talks over a word still being said.
         viewModelScope.launch {
@@ -213,7 +214,7 @@ class SurahReaderViewModel(
 
     private data class Reading(
         val mode: RecitationMode,
-        val voice: BanglaVoice,
+        val voices: Voices,
         val prefs: ReadingPrefs,
         val meanings: Map<Int, List<String>>,
         val tajweed: Map<Int, List<TajweedMark>>,
@@ -236,7 +237,7 @@ class SurahReaderViewModel(
         }
 
     /** The ayahs with word times in the recitation the mode plays; none if they fail to load. */
-    private val sayable = combine(settings.mode, settings.banglaVoice) { mode, voice -> mode.tracks(voice).first() }
+    private val sayable = combine(settings.mode, settings.voices) { mode, voices -> mode.tracks(voices).first() }
         .distinctUntilChanged()
         .flatMapLatest { reciter ->
             flow { emit(timings.wordTimings(surahNumber, reciter).keys) }.catch { emit(emptySet()) }
@@ -253,7 +254,7 @@ class SurahReaderViewModel(
 
     val uiState: StateFlow<SurahReaderUiState> = combine(
         load,
-        combine(settings.mode, settings.banglaVoice, settings.readingPrefs, meanings, tajweed, ::Reading),
+        combine(settings.mode, settings.voices, settings.readingPrefs, meanings, tajweed, ::Reading),
         combine(downloads.states, heard) { states, heard -> states to heard },
         combine(player.nowPlaying, message, actions) { nowPlaying, message, actions ->
             Triple(nowPlaying, message, actions)
@@ -265,7 +266,7 @@ class SurahReaderViewModel(
             ayahs = load.ayahs,
             loadFailed = load.failed,
             mode = reading.mode,
-            downloadState = states.stateOf(surahNumber, reading.mode.tracks(reading.voice)),
+            downloadState = states.stateOf(surahNumber, reading.mode.tracks(reading.voices)),
             playingAyah = nowPlaying?.takeIf { it.surah == surahNumber }?.ayah,
             initialAyah = initialAyah,
             openedAyah = actions.openedAyah,
@@ -336,17 +337,17 @@ class SurahReaderViewModel(
     }
 
     fun download() {
-        downloads.download(surahNumber, currentMode.tracks(currentVoice))
+        downloads.download(surahNumber, currentMode.tracks(currentVoices))
     }
 
     fun remove() {
-        downloads.remove(surahNumber, currentMode.tracks(currentVoice))
+        downloads.remove(surahNumber, currentMode.tracks(currentVoices))
     }
 
     /** Says word [word] (0-based) of [ayah] alone, as the mode's reciter does; a playing recitation pauses for it. */
     fun sayWord(ayah: Int, word: Int) {
         viewModelScope.launch {
-            val reciter = currentMode.tracks(currentVoice).first()
+            val reciter = currentMode.tracks(currentVoices).first()
             val spanMs = timings.wordTimings(surahNumber, reciter)[ayah]?.spanMs(word) ?: return@launch
             if (player.nowPlaying.value?.isPlaying == true) player.togglePlayPause()
             val file = QuranAudioUrls.verse(reciter, QuranMeta.globalAyah(surahNumber, ayah))
@@ -393,7 +394,7 @@ class SurahReaderViewModel(
             message.value = if (!watch.isWatchReachable()) {
                 ReaderMessage.NoWatch
             } else {
-                watch.sendDownload(surahNumber, currentMode.tracks(currentVoice)).fold(
+                watch.sendDownload(surahNumber, currentMode.tracks(currentVoices)).fold(
                     onSuccess = { ReaderMessage.SentToWatch(it) },
                     onFailure = { ReaderMessage.NoWatch },
                 )
