@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.sadakat.qiraat.core.domain.player.Speakers
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.kit.Toast
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzActions
@@ -342,7 +343,7 @@ internal fun ReaderDestination(
 
 /** The full player. */
 @Composable
-internal fun PlayerDestination(playerViewModel: PlayerViewModel, navigation: Navigation) {
+internal fun PlayerDestination(playerViewModel: PlayerViewModel, navigation: Navigation, speakers: Speakers?) {
     val state by playerViewModel.uiState.collectAsStateWithLifecycle()
     val pointer by playerViewModel.pointer.collectAsStateWithLifecycle()
     val progress = playerViewModel.progress.collectAsStateWithLifecycle()
@@ -379,6 +380,7 @@ internal fun PlayerDestination(playerViewModel: PlayerViewModel, navigation: Nav
             },
             onStop = playerViewModel::stop,
         ),
+        speakers = speakers,
     )
 }
 

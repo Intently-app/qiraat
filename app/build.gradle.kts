@@ -120,6 +120,8 @@ dependencies {
     // Media3 for audio playback
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
+    // Speakers and TVs with Google Cast: in the debug build until tried on real ones (src/debug, src/release)
+    debugImplementation(libs.media3.cast)
 
     // Lifecycle for collectAsStateWithLifecycle
     implementation(libs.androidx.lifecycle.runtime.compose)

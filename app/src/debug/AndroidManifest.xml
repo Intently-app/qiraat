@@ -2,6 +2,7 @@
 <!--
     Android Auto shows the app only if this is declared. It is only in the debug build until it was tried
     in a car: a production release that declares it gets Play's car review, which can hold up the phone's update.
+    Casting is only here too, until it was tried on a real speaker.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -9,5 +10,8 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="dev.sadakat.qiraat.cast.QiraatCastOptions" />
     </application>
 </manifest>

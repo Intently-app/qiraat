@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.shared.app
 
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
+import dev.sadakat.qiraat.core.domain.player.Speakers
 import dev.sadakat.qiraat.core.domain.player.WordAudio
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
@@ -28,6 +29,9 @@ interface QiraatGraph {
     val translations: Translations
     val downloads: SurahDownloads
     val player: QuranPlayer
+
+    /** Speakers and TVs to play on; null where the app can't. */
+    val speakers: Speakers? get() = null
 
     /** Says a single tapped word. */
     val wordAudio: WordAudio
