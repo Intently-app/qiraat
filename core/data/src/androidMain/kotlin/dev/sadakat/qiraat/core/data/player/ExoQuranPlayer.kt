@@ -225,6 +225,8 @@ class ExoQuranPlayer(
             ) {
                 onBoundary()
             } else {
+                // Paused while the next surah was still loading: then nothing is being crossed any more.
+                if (!playWhenReady) crossingBoundary = false
                 publish()
             }
         }
@@ -337,6 +339,8 @@ class ExoQuranPlayer(
         scope.launch {
             // A passage is the surah's items for its ayahs, no basmala: the queue ends where it does.
             val queue = queueOf(surah, fromAyah, mode, passageEnd?.let { fromAyah..it })
+            // What was asked for replaces a surah that was about to follow by itself.
+            crossingBoundary = false
             adopt(queue, target, remember)
             exoPlayer.setMediaItems(queue.items, queue.startIndex, 0L)
             exoPlayer.prepare()
@@ -616,11 +620,6 @@ class ExoQuranPlayer(
             val queue = next.await()
             // Something else may have been asked for while waiting: another surah, a pause, or this one again.
             if (!crossingBoundary || currentId() != ended) return@launch
-            if (!exoPlayer.playWhenReady) {
-                crossingBoundary = false
-                publish()
-                return@launch
-            }
             val chosenSpeed = speed
             adopt(queue, RepeatSetting.Off to RepeatProgress(), remember = true)
             applySpeed(chosenSpeed) // it may have changed since the queue was made

@@ -203,8 +203,37 @@ class ExoQuranPlayerPlayOnTest {
     }
 
     @Test
+    fun `paused while the next surah loads, it shows as paused, and plays on when asked`() {
+        start(1, 7, sources = Replaced(surah = 2, ::Loading))
+        finishLastItem()
+        runMainLooperUntil { player.nowPlaying.value?.surah == 2 }
+        assertTrue(player.nowPlaying.value!!.isPlaying)
+
+        player.togglePlayPause()
+        runMainLooperUntil { !exoPlayer.playWhenReady }
+        assertFalse(player.nowPlaying.value!!.isPlaying)
+        assertFalse(player.nowPlaying.value!!.isBuffering)
+
+        player.togglePlayPause()
+        assertTrue(exoPlayer.playWhenReady)
+        assertTrue(player.nowPlaying.value!!.isBuffering)
+    }
+
+    @Test
+    fun `another surah queued paused while the next one is made ready is paused`() {
+        start(1, 7, text = SlowText(CompletableDeferred()))
+        finishLastItem()
+        runMainLooperUntil { exoPlayer.playbackState == Player.STATE_ENDED }
+
+        player.play(3, 1, RecitationMode.ARABIC_ONLY, playWhenReady = false)
+        runMainLooperUntil { player.nowPlaying.value?.surah == 3 && exoPlayer.playbackState == Player.STATE_READY }
+
+        assertFalse(player.nowPlaying.value!!.isPlaying)
+    }
+
+    @Test
     fun `a next surah that can't be loaded is an error there, not playing`() {
-        start(1, 7, sources = FailingFrom(surah = 2))
+        start(1, 7, sources = Replaced(surah = 2, ::Failing))
 
         finishLastItem()
         runMainLooperUntil { player.error.value != null }
@@ -224,22 +253,28 @@ class ExoQuranPlayerPlayOnTest {
         }
     }
 
-    private class FailingFrom(
+    /** [surah]'s files come from [other]. */
+    private class Replaced(
         private val surah: Int,
+        private val other: (MediaItem) -> MediaSource,
         private val sources: MediaSource.Factory = ExoQuranPlayerRepeatAndSleepTest.TenSecondSources(),
     ) : MediaSource.Factory by sources {
         override fun createMediaSource(mediaItem: MediaItem): MediaSource =
-            if (mediaItem.mediaId.startsWith("$surah:")) Failing(mediaItem) else sources.createMediaSource(mediaItem)
+            if (mediaItem.mediaId.startsWith("$surah:")) other(mediaItem) else sources.createMediaSource(mediaItem)
     }
 
-    private class Failing(private val item: MediaItem) : FakeMediaSource() {
+    /** Never ready, as over a very slow connection. */
+    private open class Loading(private val item: MediaItem) : FakeMediaSource() {
         override fun getMediaItem(): MediaItem = item
 
-        override fun maybeThrowSourceInfoRefreshError() = throw IOException("source failed")
+        override fun maybeThrowSourceInfoRefreshError() = Unit
 
-        // Never ready, as a file that can't be fetched.
         override fun prepareSourceInternal(transferListener: TransferListener?) = Unit
 
         override fun releaseSourceInternal() = Unit
+    }
+
+    private class Failing(item: MediaItem) : Loading(item) {
+        override fun maybeThrowSourceInfoRefreshError() = throw IOException("source failed")
     }
 }
