@@ -104,6 +104,17 @@ object HifzSchedule {
         )
     }
 
+    /**
+     * The most ayahs a day of learning [goalAyahs], [newPerDay] a day, brings back when none slips: a day's
+     * ayahs for each break the plan is long enough to reach, and those that hold once in the longest.
+     */
+    fun mostToRevise(goalAyahs: Int, newPerDay: Int): Int {
+        val returns = BREAKS.runningReduce(Int::plus)
+        val days = daysToLearn(goalAyahs, newPerDay)
+        val holding = (goalAyahs - newPerDay * returns.last()).coerceAtLeast(0)
+        return newPerDay * returns.count { it < days } + holding / BREAKS.last()
+    }
+
     /** How many days [goalAyahs] take to learn, [newPerDay] a day. */
     fun daysToLearn(goalAyahs: Int, newPerDay: Int): Int = (goalAyahs + newPerDay - 1) / newPerDay
 }

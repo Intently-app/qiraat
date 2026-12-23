@@ -16,6 +16,12 @@ data class TranslationPack(
     val translator: String,
 )
 
+/** Which [version] of which [pack] a text is from. */
+data class TranslationSource(val pack: TranslationPack, val version: String) {
+    /** "Muhammad Junagarhi, QuranEnc.com, 1.1.0": what the publisher asks to stand beside its text. */
+    val credit: String get() = "${pack.translator}, QuranEnc.com, $version"
+}
+
 /**
  * The translations offered: those QuranEnc.com lists whose page lets others publish them, unchanged and with
  * their source (README, "Translations"). Add one only after reading its page.

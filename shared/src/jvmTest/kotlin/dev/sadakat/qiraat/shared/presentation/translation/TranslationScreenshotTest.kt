@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import dev.sadakat.qiraat.core.domain.model.Ayah
 import dev.sadakat.qiraat.core.domain.model.TranslatedAyah
 import dev.sadakat.qiraat.core.domain.model.TranslationPacks
+import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.repository.PackState
 import dev.sadakat.qiraat.core.testing.TestQuran
@@ -51,13 +52,11 @@ class TranslationScreenshotTest {
 
     @Test
     fun rightToLeft() = phoneSnapshot("translation_reader_urdu_dawn", night = false) {
-        ReadingIn(TranslationPacks.all.first()) {
-            ReaderScreen(
-                state = SurahReaderUiState(surah = TestQuran.surah(112), ayahs = IKHLAS),
-                pointer = WordPointer.Off,
-                actions = ReaderActions(),
-            )
-        }
+        ReaderScreen(
+            state = SurahReaderUiState(surah = TestQuran.surah(112), ayahs = IKHLAS),
+            pointer = WordPointer.Off,
+            actions = ReaderActions(),
+        )
     }
 
     private companion object {
@@ -72,7 +71,15 @@ class TranslationScreenshotTest {
             "وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ" to
                 "اور نہ کوئی اس کا ہمسر ہے.[1]",
         ).mapIndexed { index, (arabic, urdu) ->
-            Ayah(112, index + 1, 6222 + index, arabic, "", "", TranslatedAyah(urdu))
+            Ayah(
+                112,
+                index + 1,
+                6222 + index,
+                arabic,
+                "",
+                "",
+                TranslatedAyah(urdu, TranslationSource(TranslationPacks.all.first(), "1.1.3")),
+            )
         }
     }
 }

@@ -8,6 +8,7 @@ import dev.sadakat.qiraat.core.domain.model.ArabicWords
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
+import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.WordPointer
@@ -36,6 +37,8 @@ data class HifzAyahUi(
     val arabic: String,
     /** Its meaning, in the recitation's second language, or in English. */
     val translation: String?,
+    /** Whose the translation is, where it was chosen. */
+    val source: TranslationSource? = null,
     /** The ayah before it, to begin from; null for a surah's first. */
     val before: String?,
 ) {
@@ -191,7 +194,7 @@ class HifzSessionViewModel(
         // Nobody recites from memory over a recitation: whatever plays, the listener's own surah too, waits.
         when {
             phase == HifzPhase.LISTEN -> play(ayah)
-            player.nowPlaying.value?.isPlaying == true -> player.togglePlayPause()
+            player.nowPlaying.value?.isActive == true -> player.togglePlayPause()
         }
     }
 
@@ -206,6 +209,7 @@ class HifzSessionViewModel(
             kind = turn.kind,
             arabic = ayah.arabic,
             translation = ayah.meaning(mode),
+            source = ayah.chosen?.source,
             before = ayahs.getOrNull(ref.ayah - 2)?.arabic,
         )
     }
@@ -219,7 +223,7 @@ class HifzSessionViewModel(
 
     private fun pause() {
         val playing = player.nowPlaying.value
-        if (playing?.isPlaying == true && playing.isAt(started)) player.togglePlayPause()
+        if (playing?.isActive == true && playing.isAt(started)) player.togglePlayPause()
     }
 
     private fun NowPlaying.isAt(ref: AyahRef?) = isPassage && ref != null && surah == ref.surah && ayah == ref.ayah

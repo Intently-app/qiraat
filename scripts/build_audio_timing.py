@@ -289,16 +289,30 @@ def probe_ms(path):
     return round(float(out.strip()) * 1000)
 
 
+def frame_at(head, at):
+    """(kbps, bytes) of the mp3 frame that opens at [at] in [head]; None if none does."""
+    # It opens with eleven set bits; then the version, layer III, and in the next byte bitrate, rate and padding.
+    if at + 2 >= len(head) or head[at] != 0xFF or head[at + 1] & 0xE6 != 0xE2:
+        return None
+    bitrate, rate, padding = head[at + 2] >> 4, head[at + 2] >> 2 & 3, head[at + 2] >> 1 & 1
+    if not 0 < bitrate < 15 or rate == 3:
+        return None
+    first = head[at + 1] & 0x18 == 0x18  # MPEG-1; the rest are MPEG-2, of half the rate and half the frame
+    kbps = (MPEG_1_KBPS if first else MPEG_2_KBPS)[bitrate]
+    hertz = (44100, 48000, 32000)[rate] // (1 if first else 2)
+    return kbps, (144000 if first else 72000) * kbps // hertz + padding
+
+
 def cbr_ms(size, head):
     """The length of a constant-bitrate mp3 of [size] bytes that begins with [head], less its ID3 tag."""
     tag = 0
     if head[:3] == b"ID3":  # its size: four bytes of seven bits each
         tag = 10 + sum((byte & 0x7F) << shift for byte, shift in zip(head[6:10], (21, 14, 7, 0)))
-    for at in range(tag, len(head) - 2):
-        # A frame opens with eleven set bits; then the version, layer III, and in the next byte the bitrate.
-        if head[at] == 0xFF and head[at + 1] & 0xE6 == 0xE2 and 0 < head[at + 2] >> 4 < 15:
-            table = MPEG_1_KBPS if head[at + 1] & 0x18 == 0x18 else MPEG_2_KBPS
-            return round((size - tag) * 8 / table[head[at + 2] >> 4])
+    for at in range(tag, len(head)):
+        frame = frame_at(head, at)
+        # Stray bytes can look like a frame too; a real one is followed by another where it ends.
+        if frame and frame_at(head, at + frame[1]):
+            return round((size - tag) * 8 / frame[0])
     raise ValueError(f"No mp3 frame in the first {len(head)} bytes")
 
 
