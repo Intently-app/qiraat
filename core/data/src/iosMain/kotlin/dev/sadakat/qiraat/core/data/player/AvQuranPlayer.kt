@@ -344,7 +344,10 @@ class AvQuranPlayer(
                 _error.value = null
             }
 
-            isPlayingOrCrossing -> pause()
+            isPlayingOrCrossing -> {
+                pause()
+                publish()
+            }
 
             // A queue restored or re-queued paused, or one that ended: play from where it stands,
             // from the last ayah's start when the surah is over (play() alone never leaves an
