@@ -66,7 +66,7 @@ class RevisionViewModel @Inject constructor(
             val day = tracker.standing.first()?.day
             session.value = Session(day?.review.orEmpty().map(::Turn), newWaiting = day?.new?.isNotEmpty() == true)
             // Nobody recites from memory over a recitation: the listener's own waits.
-            if (session.value.turns?.isNotEmpty() == true && player.nowPlaying.value?.isPlaying == true) {
+            if (session.value.turns?.isNotEmpty() == true && player.nowPlaying.value?.isActive == true) {
                 player.togglePlayPause()
             }
             bring()

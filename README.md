@@ -170,8 +170,9 @@ The bundled text assets (`core/data/src/main/assets/quran/`) are generated from 
 The other translations (`TranslationPacks`) are not in this repo or the app: each is downloaded from the public
 API of [QuranEnc.com](https://quranenc.com) when the user asks for it, and shown exactly as published. Each
 page there allows re-publishing on these terms, and the app keeps to them: the text is not changed, the
-translator and QuranEnc.com are named beside it, its version is shown, and a newer version is offered when there
-is one. Only packs whose page says so are listed; English "Noor International" (Saheeh) doesn't, so it isn't.
+translator, QuranEnc.com and its version are named wherever it is shown or shared, and a newer version is
+offered when there is one. Read a pack's page before adding it. The English "Noor International" (Saheeh) isn't
+offered because the app already has that translation.
 
 `urdu_junagarhi`, `indonesian_affairs`, `turkish_rwwad`, `hindi_omari`, `french_rashid`, `spanish_garcia`,
 `german_rwwad`, `bengali_rwwad`, `english_rwwad`

@@ -53,8 +53,8 @@ data class Ayah(
     fun meaning(mode: RecitationMode): String = translation(mode.translation ?: Track.ENGLISH).orEmpty()
 }
 
-/** An ayah's [text] in a translation, as published, and the translator's [footnotes] to it. */
-data class TranslatedAyah(val text: String, val footnotes: String? = null)
+/** An ayah's [text] in a translation, as published, whose it is, and the translator's [footnotes] to it. */
+data class TranslatedAyah(val text: String, val source: TranslationSource, val footnotes: String? = null)
 
 /** A position in the Quran. [ayah] 0 means the basmala played before verse 1. */
 data class AyahRef(val surah: Int, val ayah: Int)

@@ -53,6 +53,7 @@ import dev.sadakat.qiraat.shared.presentation.components.ArchesBehindText
 import dev.sadakat.qiraat.shared.presentation.components.ArchesStrength
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.rememberWordPulse
+import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.player_ayah_of
@@ -221,8 +222,10 @@ private fun Ayah(state: PlayerUiState, pointer: WordPointer, modifier: Modifier 
             Spacer(Modifier.height(Celestial.spacing.lg))
             BasicText(
                 it,
-                style = Celestial.type.body.forTranslation().copy(color = colors.ink, textAlign = TextAlign.Center),
+                style = Celestial.type.body.forTranslation(state.translationSource)
+                    .copy(color = colors.ink, textAlign = TextAlign.Center),
             )
+            TranslationCredit(state.translationSource, textAlign = TextAlign.Center)
         }
     }
 }
