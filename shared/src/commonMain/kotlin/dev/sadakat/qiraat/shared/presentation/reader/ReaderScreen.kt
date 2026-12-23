@@ -37,6 +37,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,6 +96,7 @@ import dev.sadakat.qiraat.shared.resources.reader_offline_failed
 import dev.sadakat.qiraat.shared.resources.reader_offline_progress
 import dev.sadakat.qiraat.shared.resources.reader_quick_settings
 import dev.sadakat.qiraat.shared.resources.reciting_ayah_state
+import dev.sadakat.qiraat.shared.resources.reciting_next_surah
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -118,6 +120,8 @@ fun ReaderScreen(
     modifier: Modifier = Modifier,
     bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     listState: LazyListState = rememberLazyListState(),
+    /** Whether the page may turn by itself now; not under an open sheet. */
+    mayTurn: Boolean = true,
 ) {
     val playing = state.playingAyah
     val follow = rememberFollowAlongState(
@@ -183,15 +187,17 @@ fun ReaderScreen(
             }
         }
         TopBar(state, listState, actions)
+        val chip = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = safe.calculateBottomPadding() + bottomPadding + Celestial.spacing.md)
+        TurnWithRecitation(state, follow, mayTurn, actions.onTurnTo, chip)
         JumpToReciting(
             follow = follow,
             listState = listState,
             playingAyah = playing,
             enabled = state.followAlong && state.openedAyah == null,
             onJump = actions.onFollowRecitation,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = safe.calculateBottomPadding() + bottomPadding + Celestial.spacing.md),
+            modifier = chip,
         )
     }
 }
@@ -487,6 +493,30 @@ private fun ayahTranslation(ayah: Ayah, state: SurahReaderUiState): String? {
 
 private const val FADED_SCALE = 0.97f
 
+/** Reading along, the page turns to the surah the recitation has gone on to; scrolled away, a chip offers it. */
+@Composable
+private fun TurnWithRecitation(
+    state: SurahReaderUiState,
+    follow: FollowAlongState,
+    mayTurn: Boolean,
+    onTurnTo: (surah: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val next = state.recitingOn
+    val along = state.followAlong && follow.following && state.openedAyah == null
+    val turns = along && mayTurn && state.ayahActions == null
+    val turnTo by rememberUpdatedState(onTurnTo)
+    LaunchedEffect(next, turns) {
+        if (next != null && turns) turnTo(next.number)
+    }
+    RecitingChip(
+        visible = next != null && !along,
+        text = stringResource(Res.string.reciting_next_surah, next?.nameEnglish.orEmpty()),
+        onClick = { next?.let { onTurnTo(it.number) } },
+        modifier = modifier.testTag("turn_to_reciting"),
+    )
+}
+
 /** The way back to the reciting ayah, shown while it is off screen and the list isn't following it. */
 @Composable
 private fun JumpToReciting(
@@ -508,29 +538,37 @@ private fun JumpToReciting(
             index !in visible
         }
     }
-    AnimatedVisibility(
+    RecitingChip(
         visible = offScreen,
+        text = stringResource(Res.string.jump_to_reciting_ayah),
+        onClick = {
+            val ayah = playingAyah ?: return@RecitingChip
+            scope.launch {
+                follow.resume()
+                onJump()
+                listState.scrollToReciting(HEADER_COUNT, ayah, animate = glide)
+            }
+        },
+        modifier = modifier.testTag("jump_to_reciting"),
+    )
+}
+
+/** A pill floating over the ayahs that leads to where the recitation is. */
+@Composable
+private fun RecitingChip(visible: Boolean, text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = visible,
         enter = fadeIn() + slideInVertically { it },
         exit = fadeOut() + slideOutVertically { it },
         modifier = modifier,
     ) {
         GlassSurface(
-            Modifier
-                .clip(CircleShape)
-                .clickable {
-                    val ayah = playingAyah ?: return@clickable
-                    scope.launch {
-                        follow.resume()
-                        onJump()
-                        listState.scrollToReciting(HEADER_COUNT, ayah, animate = glide)
-                    }
-                }
-                .testTag("jump_to_reciting"),
+            Modifier.clip(CircleShape).clickable(onClick = onClick),
             radius = 22.dp,
             strong = true,
         ) {
             BasicText(
-                stringResource(Res.string.jump_to_reciting_ayah),
+                text,
                 style = Celestial.type.label.copy(color = Celestial.colors.accent),
                 modifier = Modifier.padding(horizontal = Celestial.spacing.lg, vertical = Celestial.spacing.md),
             )
