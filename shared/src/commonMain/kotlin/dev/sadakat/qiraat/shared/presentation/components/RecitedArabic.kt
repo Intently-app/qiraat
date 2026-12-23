@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -299,7 +301,16 @@ fun WordByWordText(
                         .drawBehind { if (isCurrent) drawWordPill(word, style, baseline, ink.pill) }
                         .padding(horizontal = Celestial.spacing.xs, vertical = WORD_PADDING)
                         .then(
-                            if (taps == null) Modifier else Modifier.wordTaps(index, taps) { index },
+                            if (taps == null) {
+                                Modifier
+                            } else {
+                                Modifier.wordTaps(index, taps) { index }.semantics(mergeDescendants = true) {
+                                    onClick {
+                                        taps.onWord(index)
+                                        true
+                                    }
+                                }
+                            },
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {

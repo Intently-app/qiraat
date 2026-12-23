@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.kit.Toast
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzActions
@@ -52,6 +53,10 @@ import dev.sadakat.qiraat.shared.presentation.reader.ReaderMoreSheet
 import dev.sadakat.qiraat.shared.presentation.reader.ReaderQuickSettingsSheet
 import dev.sadakat.qiraat.shared.presentation.reader.ReaderScreen
 import dev.sadakat.qiraat.shared.presentation.reader.RemoveDownloadSheet
+import dev.sadakat.qiraat.shared.presentation.reader.SurahReaderUiState
+import dev.sadakat.qiraat.shared.presentation.roots.WordSheet
+import dev.sadakat.qiraat.shared.presentation.roots.WordSheetActions
+import dev.sadakat.qiraat.shared.presentation.roots.WordSheetViewModel
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationActions
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationSheet
 import dev.sadakat.qiraat.shared.presentation.you.SettingsViewModel
@@ -71,6 +76,8 @@ internal class Navigation(
     val openReader: (surah: Int, ayah: Int) -> Unit,
     /** The reader on another surah, in place of the one on screen: back leads where that one's did. */
     val turnReaderTo: (surah: Int) -> Unit,
+    /** Another reader over the one on screen: back leads to that one. */
+    val openReaderOver: (surah: Int, ayah: Int) -> Unit,
     val openPlayer: () -> Unit,
     val openProgress: () -> Unit,
     val openAbout: () -> Unit,
@@ -230,6 +237,31 @@ private fun ReaderMessage.text(): String = when (this) {
     ReaderMessage.NoWatch -> stringResource(Res.string.no_watch_found)
 }
 
+/** The open word's sheet, if any; another place of its root opens over this reader. */
+@Composable
+private fun ReaderWordSheet(
+    words: WordSheetViewModel,
+    reader: SurahReaderUiState,
+    onSayWord: (ayah: Int, word: Int) -> Unit,
+    onOpenPlace: (surah: Int, ayah: Int) -> Unit,
+) {
+    val open = words.sheet.collectAsStateWithLifecycle().value ?: return
+    val at = open.word
+    WordSheet(
+        open,
+        WordSheetActions(
+            onDismiss = words::dismiss,
+            onHear = { onSayWord(at.ayah, at.word) }.takeIf { at.ayah in reader.sayableAyahs },
+            onStep = { by -> if (words.step(by)) onSayWord(at.ayah, at.word + by) },
+            onShowMore = words::showMore,
+            onOpenPlace = {
+                words.dismiss()
+                onOpenPlace(it.surah, it.ayah)
+            },
+        ),
+    )
+}
+
 /** A surah to read, with its sheets, its messages and the mini player. */
 @Composable
 internal fun ReaderDestination(
@@ -258,6 +290,13 @@ internal fun ReaderDestination(
         }
     }
     val mini = player.miniPlayer()
+    val words = graph.wordSheetViewModel()
+    val word by words.sheet.collectAsStateWithLifecycle()
+    // The word is said as it opens.
+    val studyWord = { ayah: Int, index: Int ->
+        words.open(QuranWord(route.surah, ayah, index))
+        viewModel.sayWord(ayah, index)
+    }
     Box(Modifier.fillMaxSize()) {
         ReaderScreen(
             state = state,
@@ -269,6 +308,7 @@ internal fun ReaderDestination(
                 onFollowRecitation = viewModel::followRecitation,
                 onTurnTo = navigation.turnReaderTo,
                 onSayWord = viewModel::sayWord,
+                onStudyWord = studyWord,
                 onShowAyahActions = viewModel::showAyahActions,
                 onDismissAyahActions = viewModel::dismissAyahActions,
                 onRepeatAyah = viewModel::repeatAyah,
@@ -287,7 +327,7 @@ internal fun ReaderDestination(
             } else {
                 Celestial.spacing.md
             },
-            mayTurn = !quickSettings && !more && !removing,
+            mayTurn = !quickSettings && !more && !removing && word == null,
         )
         Box(
             Modifier
@@ -318,11 +358,13 @@ internal fun ReaderDestination(
                     onPlayAyah = viewModel::playAyah,
                     onRepeatAyah = viewModel::repeatAyah,
                     onShareAyah = platform::shareText,
+                    onStudyWord = studyWord,
                 ),
                 onCopy = { toast = copied },
             )
         }
     }
+    ReaderWordSheet(words, state, viewModel::sayWord, navigation.openReaderOver)
     if (quickSettings) {
         ReaderQuickSettingsSheet(
             settings = settings,

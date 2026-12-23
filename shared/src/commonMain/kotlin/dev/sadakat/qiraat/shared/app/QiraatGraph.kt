@@ -13,6 +13,7 @@ import dev.sadakat.qiraat.core.domain.repository.TajweedMarks
 import dev.sadakat.qiraat.core.domain.repository.Translations
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
+import dev.sadakat.qiraat.core.domain.repository.WordRoots
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.CoroutineContext
 
@@ -39,6 +40,7 @@ interface QiraatGraph {
     val timings: AudioTimings
     val wordMeanings: WordMeanings
     val tajweedMarks: TajweedMarks
+    val wordRoots: WordRoots
     val watch: WatchConnection
 
     /** Epoch milliseconds now. */

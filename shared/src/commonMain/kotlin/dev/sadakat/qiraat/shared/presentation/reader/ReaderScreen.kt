@@ -449,8 +449,8 @@ private fun AyahItem(
 }
 
 /**
- * The ayah's Arabic: word by word under its meanings when they are on, else the recited text. A tapped word
- * is said, where its time is known; elsewhere a tap is the ayah's own.
+ * The ayah's Arabic: word by word under its meanings when they are on, a tapped word opening its root and
+ * form; else the recited text, a tapped word being said where its time is known, or the tap the ayah's own.
  */
 @Composable
 private fun AyahArabic(
@@ -461,11 +461,11 @@ private fun AyahArabic(
     actions: ReaderActions,
     onPlay: () -> Unit,
 ) {
-    val taps = WordTaps(
-        onWord = { word -> actions.onSayWord(ayah.number, word) },
+    fun taps(onWord: (ayah: Int, word: Int) -> Unit) = WordTaps(
+        onWord = { word -> onWord(ayah.number, word) },
         onBeside = onPlay,
         onLongPress = { actions.onShowAyahActions(ayah.number) },
-    ).takeIf { ayah.number in state.sayableAyahs }
+    )
     val meanings = state.wordMeanings[ayah.number]
     val tajweed = state.tajweed[ayah.number].orEmpty()
     if (!meanings.isNullOrEmpty()) {
@@ -475,7 +475,7 @@ private fun AyahArabic(
             pointer = pointer,
             style = Celestial.quran.label,
             modifier = Modifier.fillMaxWidth(),
-            taps = taps,
+            taps = taps(actions.onStudyWord),
             tajweed = tajweed,
         )
     } else {
@@ -486,7 +486,14 @@ private fun AyahArabic(
         } else {
             Celestial.quran.body
         }
-        RecitedArabicText(ayah.arabic, pointer, style, Modifier.fillMaxWidth(), taps = taps, tajweed = tajweed)
+        RecitedArabicText(
+            ayah.arabic,
+            pointer,
+            style,
+            Modifier.fillMaxWidth(),
+            taps = if (ayah.number in state.sayableAyahs) taps(actions.onSayWord) else null,
+            tajweed = tajweed,
+        )
     }
 }
 

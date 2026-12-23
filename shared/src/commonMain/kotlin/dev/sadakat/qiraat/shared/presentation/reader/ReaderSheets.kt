@@ -28,6 +28,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.SizeSteps
 import dev.sadakat.qiraat.shared.designsystem.kit.ToggleRow
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
+import dev.sadakat.qiraat.shared.presentation.components.WordTaps
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.presentation.translation.translationCredit
 import dev.sadakat.qiraat.shared.presentation.you.SettingsUiState
@@ -132,6 +133,10 @@ fun AyahActionsSheet(
                 pointer = WordPointer.Off,
                 style = Celestial.quran.label,
                 modifier = Modifier.fillMaxWidth(),
+                taps = WordTaps(onWord = { word ->
+                    actions.onDismissAyahActions()
+                    actions.onStudyWord(ayah.ayah, word)
+                }),
             )
         }
     }

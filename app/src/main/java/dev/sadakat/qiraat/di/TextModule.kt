@@ -9,11 +9,13 @@ import dagger.hilt.components.SingletonComponent
 import dev.sadakat.qiraat.core.data.quranAssets
 import dev.sadakat.qiraat.core.data.text.AssetQuranText
 import dev.sadakat.qiraat.core.data.text.AssetTajweedMarks
+import dev.sadakat.qiraat.core.data.text.AssetWordRoots
 import dev.sadakat.qiraat.core.data.translation.androidTranslations
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.TajweedMarks
 import dev.sadakat.qiraat.core.domain.repository.Translations
+import dev.sadakat.qiraat.core.domain.repository.WordRoots
 import dev.sadakat.qiraat.core.domain.translation.TranslatedQuranText
 import javax.inject.Singleton
 
@@ -38,4 +40,8 @@ object TextModule {
     @Singleton
     fun provideTajweedMarks(@ApplicationContext context: Context): TajweedMarks =
         AssetTajweedMarks(context.quranAssets())
+
+    @Provides
+    @Singleton
+    fun provideWordRoots(@ApplicationContext context: Context): WordRoots = AssetWordRoots(context.quranAssets())
 }
