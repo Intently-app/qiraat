@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 data class LastPosition(val ref: AyahRef, val mode: RecitationMode)
 
 /** User preferences and playback memory, persisted across app restarts. */
+@Suppress("TooManyFunctions") // One setter per setting.
 interface QuranSettings {
 
     /** The recitation mode the user picked; defaults to [RecitationMode.ARABIC_BANGLA]. */
@@ -41,6 +42,11 @@ interface QuranSettings {
     val playbackSpeed: Flow<PlaybackSpeed>
 
     suspend fun setPlaybackSpeed(speed: PlaybackSpeed)
+
+    /** Whether the next surah begins when one ends; true until turned off. */
+    val playOn: Flow<Boolean>
+
+    suspend fun setPlayOn(on: Boolean)
 
     /**
      * Whether onboarding is behind the user. Someone updating from a version without onboarding

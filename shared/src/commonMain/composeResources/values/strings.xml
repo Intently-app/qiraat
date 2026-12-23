@@ -134,6 +134,8 @@
     <string name="you_mode_arabic">Arabic</string>
     <string name="you_mode_english">+ English</string>
     <string name="you_mode_bangla">+ Bangla</string>
+    <string name="you_play_on">Play the next surah</string>
+    <string name="you_play_on_detail">When a surah ends, the one after it begins</string>
     <string name="you_follow_along">Follow the recitation</string>
     <string name="you_follow_along_detail">Keep the reciting ayah in view as it plays</string>
     <string name="you_about">About Qira'at</string>

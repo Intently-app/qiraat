@@ -63,6 +63,8 @@
     <string name="repeat_off">Off</string>
     <string name="repeat_three_times">3 times</string>
     <string name="repeat_forever">Forever</string>
+    <string name="play_on_header">After a surah</string>
+    <string name="play_on">Play next</string>
     <string name="sleep_header">Sleep timer</string>
     <string name="sleep_off">Off</string>
     <string name="sleep_minutes">%1$d min</string>

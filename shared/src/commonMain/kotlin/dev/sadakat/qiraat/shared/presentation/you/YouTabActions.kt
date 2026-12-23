@@ -10,6 +10,7 @@ import dev.sadakat.qiraat.core.domain.model.WordByWord
 data class YouTabActions(
     val onModeChange: (RecitationMode) -> Unit = {},
     val onVoiceChange: (BanglaVoice) -> Unit = {},
+    val onPlayOnChange: (Boolean) -> Unit = {},
     val onArabicTextSizeChange: (ArabicTextSize) -> Unit = {},
     val onShowTranslationChange: (Boolean) -> Unit = {},
     val onFollowAlongChange: (Boolean) -> Unit = {},

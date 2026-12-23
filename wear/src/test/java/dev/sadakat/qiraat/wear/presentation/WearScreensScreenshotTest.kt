@@ -218,6 +218,7 @@ private fun OptionsGolden() {
             onSelectSpeed = {},
             onSelectRepeat = {},
             onSelectSleep = {},
+            onPlayOnChange = {},
         )
     }
 }

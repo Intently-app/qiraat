@@ -29,6 +29,8 @@ Runs on the app-wide `ExoPlayer` with a main-thread `CoroutineScope`:
 - `togglePlayPause` re-`prepare()`s when the player sits idle with a queue (after an error)
 - `restoreLast(playWhenReady)` re-queues the saved position (paused by default), no-op if
   something is queued
+- At a surah's end `PlayOn` decides; the next queue is made during the last ayah (`prepareFollowing`) and
+  swapped in from `onPlaybackStateChanged` (`goOn`), without `playWhenReady` ever dropping
 - `sessionPlayer` — an ayah-aware `ForwardingPlayer` handed to the `MediaSession`: its
   `seekToNext`/`seekToNextMediaItem`/`seekToPrevious`/`seekToPreviousMediaItem` call
   `nextAyah()`/`previousAyah()`, so the notification's skip buttons move **by ayah**, not by track

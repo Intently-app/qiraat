@@ -313,7 +313,7 @@ abstract class RoundDisplayTest(private val size: String, private val fontScale:
                     repeat = RepeatSelection.THREE_TIMES,
                     sleepAtEndOfSurah = true,
                 )
-                OptionsScreen(state, {}, {}, {})
+                OptionsScreen(state, {}, {}, {}, {})
             },
             Case("mode") { ModeScreen(WearModeUiState(RecitationMode.ARABIC_BANGLA), {}) },
         )

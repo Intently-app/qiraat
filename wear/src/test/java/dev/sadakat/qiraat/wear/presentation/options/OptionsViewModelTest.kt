@@ -141,6 +141,17 @@ class OptionsViewModelTest {
     }
 
     @Test
+    fun `playing on to the next surah is on until turned off`() = runTest {
+        val viewModel = collected()
+        assertEquals(true, viewModel.uiState.value.playOn)
+
+        viewModel.setPlayOn(false)
+
+        assertEquals(false, settings.playOn.value)
+        assertEquals(false, viewModel.uiState.value.playOn)
+    }
+
+    @Test
     fun `a fading timer keeps the picked option selected`() = runTest {
         val viewModel = collected()
 

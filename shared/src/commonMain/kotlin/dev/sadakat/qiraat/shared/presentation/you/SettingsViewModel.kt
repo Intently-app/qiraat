@@ -20,10 +20,13 @@ data class SettingsUiState(
     val mode: RecitationMode = RecitationMode.ARABIC_BANGLA,
     val voice: BanglaVoice = BanglaVoice.DEFAULT,
     val prefs: ReadingPrefs = ReadingPrefs(),
+    /** Whether the next surah begins when one ends. */
+    val playOn: Boolean = true,
 )
 
 /**
- * Every setting, in one place under You: listening (the mode and the Bangla voice), reading (size,
+ * Every setting, in one place under You: listening (the mode, the Bangla voice, playing
+ * on to the next surah), reading (size,
  * meaning, following along, word by word) and appearance (night or dawn, motion). Each applies at
  * once; a change to what plays re-queues the recitation at the same ayah, playing or paused as it was.
  */
@@ -31,7 +34,7 @@ data class SettingsUiState(
 class SettingsViewModel(private val settings: QuranSettings, private val player: QuranPlayer) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> =
-        combine(settings.mode, settings.banglaVoice, settings.readingPrefs, ::SettingsUiState)
+        combine(settings.mode, settings.banglaVoice, settings.readingPrefs, settings.playOn, ::SettingsUiState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
     fun setMode(mode: RecitationMode) {
@@ -56,6 +59,10 @@ class SettingsViewModel(private val settings: QuranSettings, private val player:
                 }
             }
         }
+    }
+
+    fun setPlayOn(on: Boolean) {
+        viewModelScope.launch { settings.setPlayOn(on) }
     }
 
     fun setArabicTextSize(size: ArabicTextSize) = update { it.copy(arabicTextSize = size) }

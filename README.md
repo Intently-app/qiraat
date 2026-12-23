@@ -72,7 +72,9 @@ Few features, each one made for listening:
   shows how much of the Quran has been heard and for how long, then each surah heard — by recency,
   listens or number — with its full rounds and how far into the next one; the reader shows it per
   surah and per ayah.
-- **Settings** (You tab) — listening (recitation mode, Bangla voice), reading (Arabic text size,
+- **On to the next surah** — when a surah ends the next one begins, so a juz or a night's listening needs no
+  hand; it can be turned off (You, or the watch's options). A repeat, a passage and the sleep timer stop as set.
+- **Settings** (You tab) — listening (recitation mode, Bangla voice, playing on to the next surah), reading (Arabic text size,
   show/hide the translation, follow-along, word by word) and appearance (theme: auto, light or
   dark; reduce motion).
 - **Offline downloads** — download the audio files of any surah for the current mode; progress and
@@ -82,7 +84,7 @@ Few features, each one made for listening:
   file) and moves across ayahs when dragged; next/previous move by ayah.
 - **Wear OS app** — Wear Material 3: a small hub (surahs, juz, downloaded, recitation), surah
   download and play, Now playing with an ayah-progress ring and crown volume, the whole ayah text,
-  and speed / repeat / sleep options. The phone's reader can send a surah download to the watch.
+  and speed / repeat / sleep / next-surah options. The phone's reader can send a surah download to the watch.
 - **Share an ayah as a link** — it opens in the app at that ayah, or on the website without the app.
 - **Ask for it by voice** (Android) — "Play surah Yaseen on Qira'at", said to an assistant that plays from apps.
 - **Home-screen widgets** (Android) — continue listening with play/pause, an ayah for each day with its

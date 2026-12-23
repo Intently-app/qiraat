@@ -72,6 +72,8 @@ import dev.sadakat.qiraat.shared.resources.you_mode
 import dev.sadakat.qiraat.shared.resources.you_mode_arabic
 import dev.sadakat.qiraat.shared.resources.you_mode_bangla
 import dev.sadakat.qiraat.shared.resources.you_mode_english
+import dev.sadakat.qiraat.shared.resources.you_play_on
+import dev.sadakat.qiraat.shared.resources.you_play_on_detail
 import dev.sadakat.qiraat.shared.resources.you_progress_open
 import dev.sadakat.qiraat.shared.resources.you_saved
 import dev.sadakat.qiraat.shared.resources.you_settings_appearance
@@ -222,7 +224,12 @@ private fun ColumnScope.ListeningSection(settings: SettingsUiState, actions: You
                 }
             }
         }
-        Spacer(Modifier.height(Celestial.spacing.md))
+        ToggleRow(
+            title = stringResource(Res.string.you_play_on),
+            detail = stringResource(Res.string.you_play_on_detail),
+            checked = settings.playOn,
+            onCheckedChange = actions.onPlayOnChange,
+        )
     }
 }
 

@@ -23,6 +23,7 @@ import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
+import dev.sadakat.qiraat.core.domain.player.PlayOn
 import dev.sadakat.qiraat.core.domain.player.PlaybackError
 import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
@@ -41,9 +42,12 @@ import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,6 +82,10 @@ import kotlin.math.max
  * [seekTo] work on the whole surah, and so does the media session ([sessionPlayer]), whose
  * notification then shows and seeks the surah instead of one ayah's file. What is heard is written
  * to [history] by a [ListeningRecorder].
+ *
+ * A surah recited to its end is followed by the next one ([PlayOn]). Its queue is made while the last
+ * ayah plays and takes over in the same step the old one ends in, so the player never stops in between
+ * and the media session service stays in the foreground.
  */
 // pauseAtEndOfMediaItems and ForwardingPlayer are marked unstable, but have been stable in practice since Media3 1.0.
 // flatMapLatest: a position change restarts the ticker; mapLatest: a new surah drops a stale lookup.
@@ -136,6 +144,15 @@ class ExoQuranPlayer(
     /** Whether the queue is a passage rather than a surah. */
     private var isPassage = false
 
+    /** Whether the queued surah began by itself, after the one before it. */
+    private var playedOn = false
+
+    /** Whether the listener wants the next surah to follow. */
+    private var playOn = true
+
+    /** The surah after the queued one, made ready while its last ayah plays. */
+    private var following: Deferred<Queue>? = null
+
     private var session: Player? = null
 
     /** The queued surah laid end to end; null while nothing is queued or the file lengths are unknown. */
@@ -175,6 +192,7 @@ class ExoQuranPlayer(
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             updateBoundaryStop()
+            prepareFollowing()
             publish()
         }
 
@@ -215,12 +233,15 @@ class ExoQuranPlayer(
             // With a boundary pause pending, the end-of-item event follows and onBoundary() decides
             // (a looping range must not outlive the end-of-surah stop); otherwise the surah just ended.
             val boundaryPending = exoPlayer.pauseAtEndOfMediaItems
+            val goesOn = playbackState == Player.STATE_ENDED && !boundaryPending && exoPlayer.playWhenReady &&
+                surahAfter() != null
             // Asked before the timer is finished here or in onBoundary(), which forgets it.
             endedForSleep = playbackState == Player.STATE_ENDED &&
                 (endedForSleep || sleep?.option == SleepOption.EndOfSurah)
             if (playbackState == Player.STATE_ENDED && sleep?.option == SleepOption.EndOfSurah && !boundaryPending) {
                 finishSleepTimer()
             }
+            if (goesOn) goOn()
             publish()
         }
 
@@ -232,12 +253,16 @@ class ExoQuranPlayer(
 
         override fun onPlayerError(error: PlaybackException) {
             _error.value = errorOf(error.errorCode)
+            // Stopped on the way across (the next surah can't be loaded, say): nothing plays now.
+            crossingBoundary = false
+            publish()
         }
     }
 
     init {
         exoPlayer.addListener(listener)
         exoPlayer.addListener(ListeningRecorder(exoPlayer, history, scope, clock, wallClock))
+        scope.launch { settings.playOn.collect { playOn = it } }
     }
 
     /** Replaces the queue with [surah] in [mode] and starts at [fromAyah] (0 = basmala). */
@@ -364,6 +389,7 @@ class ExoQuranPlayer(
         savedPosition = null
         rememberPosition = remember
         isPassage = queue.isPassage
+        playedOn = false
         repeat = target.first
         repeatProgress = target.second
         applySpeed(queue.speed)
@@ -451,6 +477,7 @@ class ExoQuranPlayer(
             savedPosition = AyahRef(last.ref.surah, max(last.ref.ayah, 1))
             rememberPosition = true
             isPassage = false
+            playedOn = false
             applySpeed(settings.playbackSpeed.first())
             val items = QuranMediaItems.build(quranText.surah(last.ref.surah), last.mode, voice)
             timeline = timelineOf(last.ref.surah, last.mode, voice)
@@ -564,6 +591,44 @@ class ExoQuranPlayer(
         updateBoundaryStop()
     }
 
+    /** The surah to begin when the queued one ends; null to stop there. */
+    private fun surahAfter(): Int? =
+        currentId()?.let { PlayOn.surahAfter(it.surah, playOn, isPassage, repeat, sleep?.option) }
+
+    /** On the surah's last ayah, makes the next surah's queue, whatever may still be chosen before the end. */
+    private fun prepareFollowing() {
+        following?.cancel()
+        following = currentId()
+            ?.takeIf { !isPassage && it.ayah == QuranMeta.ayahCount(it.surah) && it.surah < QuranMeta.SURAH_COUNT }
+            ?.let { scope.async { queueOf(it.surah + 1, fromAyah = 0, mode) } }
+    }
+
+    /**
+     * The surah ended and the next one begins. With its queue ready, as it is but for a surah left within
+     * moments of reaching its last ayah, all of this happens before the caller goes on.
+     */
+    private fun goOn() {
+        val next = following ?: return
+        val ended = currentId()
+        crossingBoundary = true
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val queue = next.await()
+            // Something else may have been asked for while waiting: another surah, a pause, or this one again.
+            if (!crossingBoundary || currentId() != ended) return@launch
+            if (!exoPlayer.playWhenReady) {
+                crossingBoundary = false
+                publish()
+                return@launch
+            }
+            val chosenSpeed = speed
+            adopt(queue, RepeatSetting.Off to RepeatProgress(), remember = true)
+            applySpeed(chosenSpeed) // it may have changed since the queue was made
+            playedOn = true
+            exoPlayer.setMediaItems(queue.items, queue.startIndex, 0L)
+            exoPlayer.prepare()
+        }
+    }
+
     private fun resumeAcrossBoundary() {
         crossingBoundary = true
         exoPlayer.play()
@@ -671,9 +736,10 @@ class ExoQuranPlayer(
             speed = speed,
             repeat = repeat,
             voice = voice,
-            ended = exoPlayer.playbackState == Player.STATE_ENDED,
+            ended = exoPlayer.playbackState == Player.STATE_ENDED && !crossingBoundary,
             endedForSleep = endedForSleep,
             isPassage = isPassage,
+            playedOn = playedOn,
         )
         savePosition(id)
     }

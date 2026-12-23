@@ -41,6 +41,7 @@ class ExoQuranPlayerListeningTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val history = FakeListeningHistory()
+    private val settings = FakeQuranSettings().apply { playOn.value = false }
     private val timings = FakeAudioTimings(defaultDurationMs = ITEM_MS)
     private var now = 0L
     private lateinit var exoPlayer: ExoPlayer
@@ -56,7 +57,7 @@ class ExoQuranPlayerListeningTest {
             context = context,
             exoPlayer = exoPlayer,
             quranText = FakeQuranText(),
-            settings = FakeQuranSettings(),
+            settings = settings,
             timings = timings,
             history = history,
             scope = scope,
@@ -94,6 +95,17 @@ class ExoQuranPlayerListeningTest {
         assertEquals(WALL_CLOCK_MS, history.counts.value.lastHeardAt[112])
         // 1:1 is the basmala's recording, but the basmala is not Al-Fatiha's first ayah.
         assertEquals(0, history.counts.value.count(1, 1))
+    }
+
+    @Test
+    fun `the last ayah counts once when the next surah follows it`() {
+        settings.playOn.value = true
+        player.play(112, 4, RecitationMode.ARABIC_ONLY)
+
+        runMainLooperUntil { player.nowPlaying.value?.surah == 113 && history.counts.value.count(113, 1) > 0 }
+
+        assertEquals(listOf(0, 0, 0, 1), (1..4).map(::heard))
+        assertEquals(1, history.counts.value.count(113, 1))
     }
 
     @Test
