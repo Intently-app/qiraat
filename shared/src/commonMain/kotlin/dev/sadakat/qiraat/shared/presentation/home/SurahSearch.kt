@@ -29,7 +29,7 @@ internal object SurahSearch {
     private val surahWord = Regex("^(surat|surah|sura)( +|$)")
 
     /** What is no name but folds into part of one: a letter held down (zzz), and Allah, in Al-A'la. */
-    private val noName = Regex("([a-z])\\1+|allah")
+    private val noName = Regex("([a-z])\\1{2,}|allah")
 
     /** The sounds people write two ways, made one; each works on the letters of the one before it. */
     private val sameSounds = listOf(
@@ -53,27 +53,34 @@ internal object SurahSearch {
     }
 
     private fun matchesName(surah: Surah, query: String): Boolean {
-        val latinQuery = latin(query)
         val arabicQuery = arabic(query)
         val names = listOfNotNull(surah.nameEnglish, surah.meaningEnglish, alsoCalled[surah.number])
-        val latinMatch = latinQuery.isNotEmpty() && names.any { latin(it).contains(latinQuery) }
+        // Folding depends on the next letter, which may not be typed yet (Mumino, Bay): so the plain letters count too.
+        val latinMatch = spellings.any { spelled -> names.any { spelled(it).holds(spelled(query)) } }
         val arabicMatch = arabicQuery.isNotEmpty() && arabic(surah.nameArabic).contains(arabicQuery)
         return latinMatch || arabicMatch
     }
 
+    /** The ways a Latin query and name are compared, from the letters as they are to their sounds. */
+    private val spellings = listOf(::letters, ::latin, ::sounds)
+
+    private fun String.holds(query: String) = query.isNotEmpty() && contains(query)
+
     // lowercase() is locale-invariant in Kotlin: no Turkish dotless i.
 
-    /** Lower case letters only, long vowels folded (ee→i, oo→u, doubled letters once), final vowel+h dropped. */
+    private fun letters(text: String): String = text.lowercase().replace(surahWord, "").filter { it in 'a'..'z' }
+
+    /** [letters], long vowels folded (ee→i, oo→u, doubled letters once), final vowel+h dropped. */
     private fun latin(text: String): String {
-        val letters = text.lowercase().replace(surahWord, "")
-            .filter { it in 'a'..'z' }
-            .replace("ee", "i")
-            .replace("oo", "u")
+        val letters = letters(text).replace("ee", "i").replace("oo", "u")
         val collapsed = buildString { for (c in letters) if (isEmpty() || last() != c) append(c) }
         val endsInVowelH = collapsed.length > 1 && collapsed.last() == 'h' && collapsed[collapsed.length - 2] in "aeiou"
-        val name = if (endsInVowelH) collapsed.dropLast(1) else collapsed
-        return sameSounds.fold(name) { letters, (written, sound) -> letters.replace(written, sound) }
+        return if (endsInVowelH) collapsed.dropLast(1) else collapsed
     }
+
+    /** [latin] by its sounds: Tauba and Tawba, Layl and Lail, Mariam and Maryam are the same. */
+    private fun sounds(text: String): String =
+        sameSounds.fold(latin(text)) { letters, (written, sound) -> letters.replace(written, sound) }
 
     /** Arabic letters only: marks removed, alef forms unified, ta marbuta → ha, alef maqsura → ya. */
     private fun arabic(text: String): String = arabicMarks.replace(text, "")

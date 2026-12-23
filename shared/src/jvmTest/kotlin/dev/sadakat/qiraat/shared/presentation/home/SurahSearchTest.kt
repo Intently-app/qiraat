@@ -72,6 +72,16 @@ class SurahSearchTest {
     }
 
     @Test
+    fun `a name or a meaning finds its surah at every letter while it is typed`() {
+        val lost = bundled.flatMap { surah ->
+            listOf(surah.nameEnglish, surah.nameEnglish.substringAfter('-'), surah.meaningEnglish).flatMap { name ->
+                (1..name.length).map { name.take(it) }.filterNot { SurahSearch.matches(surah, it) }
+            } + surah.meaningEnglish.split(' ').filterNot { SurahSearch.matches(surah, it) }
+        }
+        assertEquals(emptyList<String>(), lost)
+    }
+
+    @Test
     fun `other spellings and other names find the right surah`() {
         val expected = mapOf(
             "Tauba" to 9, "Bani Israil" to 17, "Mariam" to 19, "Anbia" to 21, "Surah Yasin" to 36, "Surat Yaseen" to 36,
