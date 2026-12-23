@@ -2,6 +2,7 @@ package dev.sadakat.qiraat
 
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
+import dev.sadakat.qiraat.core.domain.player.WordAudio
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
@@ -25,6 +26,7 @@ class AndroidQiraatGraph @Inject constructor(
     override val settings: QuranSettings,
     override val downloads: SurahDownloads,
     override val player: QuranPlayer,
+    override val wordAudio: WordAudio,
     override val history: ListeningHistory,
     override val savedPassages: SavedPassages,
     override val timings: AudioTimings,

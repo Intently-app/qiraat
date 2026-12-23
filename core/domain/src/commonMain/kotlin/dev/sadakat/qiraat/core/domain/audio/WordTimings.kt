@@ -40,6 +40,12 @@ class WordTimings(private val spans: IntArray) {
     /** When word [index] ends, in ms into the audio file. */
     fun endMs(index: Int): Int = spans[index * 2 + 1]
 
+    /** When word [index] is recited, in ms into the audio file; null for a word it has no time for. */
+    fun spanMs(index: Int): LongRange? {
+        if (index !in 0 until wordCount) return null
+        return (startMs(index).toLong()..endMs(index).toLong()).takeIf { it.first < it.last }
+    }
+
     override fun equals(other: Any?): Boolean = other is WordTimings && spans.contentEquals(other.spans)
 
     override fun hashCode(): Int = spans.contentHashCode()

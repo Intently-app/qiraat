@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.shared.app
 
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
+import dev.sadakat.qiraat.core.domain.player.WordAudio
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
@@ -22,6 +23,9 @@ interface QiraatGraph {
     val settings: QuranSettings
     val downloads: SurahDownloads
     val player: QuranPlayer
+
+    /** Says a single tapped word. */
+    val wordAudio: WordAudio
 
     /** Plays a Khatm plan's day, one surah after the other. */
     val khatmListening: KhatmListening

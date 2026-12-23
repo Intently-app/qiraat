@@ -44,7 +44,7 @@ Few features, each one made for listening:
   today's portion, sized by listening time, and plays it across surahs from where you left off. A missed
   day is shared out over the days left: no streaks, no reminders.
 - **Reader** — Uthmani Arabic with Saheeh International (English) and Muhiuddin Khan (Bangla) text;
-  tap an ayah to play from there. While the surah plays the reader turns to **lyrics mode**: the
+  tap an ayah to play from there, or an Arabic word to hear that word alone, as often as you need. While the surah plays the reader turns to **lyrics mode**: the
   reciting ayah is lit on a line in the upper third and the others fade back, with a
   **word pointer**: the word Alafasy is reciting sits on a solid pill, words behind in full ink,
   words ahead quieter, and in long ayahs the recited line stays on screen. **Word by word** (English

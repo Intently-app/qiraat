@@ -7,7 +7,8 @@ data class ReaderActions(
     val onBack: () -> Unit = {},
     val onPlaySurah: () -> Unit = {},
     val onPlayAyah: (ayah: Int) -> Unit = {},
-    val onPlayFromWord: (ayah: Int, word: Int) -> Unit = { _, _ -> },
+    /** Says one word alone; offered only where the words' times are known. */
+    val onSayWord: (ayah: Int, word: Int) -> Unit = { _, _ -> },
     val onShowAyahActions: (ayah: Int) -> Unit = {},
     val onDismissAyahActions: () -> Unit = {},
     val onRepeatAyah: (ayah: Int) -> Unit = {},
