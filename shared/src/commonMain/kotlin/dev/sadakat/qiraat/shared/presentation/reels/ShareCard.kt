@@ -134,7 +134,7 @@ fun ShareCard(passage: ReelPassage, text: PassageText, translation: Track?, modi
 /** [n] in Arabic-Indic digits, as the mushaf numbers its ayahs. */
 internal fun arabicDigits(n: Int): String = n.toString().map { '\u0660' + (it - '0') }.joinToString("")
 
-/** How much more room the Arabic gets than the translation when both are long. */
+/** The most height the Arabic takes when a translation stands under it; the translation has the rest. */
 private val ARABIC_MAX = 210.dp
 
 /** Past this much Arabic (marks included) the card leaves the translation to the shared text. */
