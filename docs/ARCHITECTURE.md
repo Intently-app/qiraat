@@ -107,6 +107,10 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
   divided by the days left, so a missed day spreads over the others; it is fixed when the day begins.
   `KhatmTracker` follows the plan against the listening counts, the chosen recitation and the day.
   `KhatmListening` plays a share surah by surah, because the player's queue is one surah.
+- `hifz/` — memorising with a plan. `HifzPlan` holds the goal (a `KhatmGoal`), its size a day and a
+  `HifzRecord` for every ayah begun. `HifzSchedule` is the pure rule: what a day asks for, and when a marked
+  ayah comes back (1, 3, 7, 14, 30, 60, 120 days while it is solid; tomorrow, and two breaks shorter, after a
+  slip; at most 40 a day, and nothing new while behind). `HifzTracker` follows it through the days.
 - `reels/AyahOfTheDay` — the widget's ayah for a day, from a list chosen by hand (each one read by itself,
   and short enough to be shown whole; `:app`'s `ArabicPictureTest` holds the list to that).
 - `ListenTracker` — which ayahs count as heard: an ayah counts once its **Arabic** item plays to its
@@ -326,6 +330,9 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
 - `khatm/` — `KhatmCard` (today's share, its play button and the states around it) and `KhatmPlanSheet`
   (what to hear, in how many days, what that asks of a day; ending the plan). `KhatmViewModel` keeps the
   plan's share for the day in the settings and plays it through `KhatmListening`.
+- `hifz/` — `HifzCard` on Home, `HifzPlanSheet`, and `HifzSessionScreen` (its own route): listen, recite with
+  the words hidden, check and mark. `HifzSessionViewModel` plays each ayah on the side
+  (`playPassage(times = …)`, not remembered) and gives the player back as Reels does.
 - `you/` — `YouTab`: a progress card, then the settings grouped as listening (mode, Bangla voice),
   reading (size, translation, follow along, word by word) and appearance (Theme: Auto, Light or
   Dark; Reduce motion), then About. `SettingsViewModel` applies each change at once; a change to

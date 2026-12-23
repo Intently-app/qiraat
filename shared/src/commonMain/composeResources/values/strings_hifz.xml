@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home's card -->
+    <string name="hifz_offer_title">Memorise with a plan</string>
+    <string name="hifz_offer_text">A few ayahs a day, and the earlier ones back before they fade</string>
+    <string name="hifz_progress">Memorising · %1$d of %2$d ayahs</string>
+    <plurals name="hifz_new">
+        <item quantity="one">%1$d new ayah</item>
+        <item quantity="other">%1$d new ayahs</item>
+    </plurals>
+    <string name="hifz_to_revise">%1$d to revise</string>
+    <!-- %1$s: "3 new ayahs"; %2$s: "5 to revise" -->
+    <string name="hifz_new_and_revise">%1$s, %2$s</string>
+    <string name="hifz_day_done">Done for today</string>
+    <string name="hifz_tomorrow">Tomorrow: %1$s</string>
+    <string name="hifz_goal_learned">Every ayah is learnt. Revision keeps it.</string>
+    <string name="hifz_start_day">Begin today’s ayahs</string>
+    <string name="hifz_change_plan">Change the memorising plan</string>
+    <!-- Making and changing a plan -->
+    <string name="hifz_new_title">Memorise with a plan</string>
+    <string name="hifz_edit_title">Your memorising plan</string>
+    <string name="hifz_new_per_day">New ayahs a day</string>
+    <string name="hifz_repeats">Hear each one</string>
+    <string name="hifz_repeats_option">%1$d×</string>
+    <string name="hifz_last_first">Start from the last surah</string>
+    <string name="hifz_last_first_detail">As most begin Juz 30, with An-Nas</string>
+    <plurals name="hifz_days_to_learn">
+        <item quantity="one">%1$d ayah, learnt in %2$d day. Revision comes with it.</item>
+        <item quantity="other">%1$d ayahs, learnt in %2$d days. Revision comes with them.</item>
+    </plurals>
+    <string name="hifz_choose_surahs">Choose the surahs to memorise</string>
+    <string name="hifz_start">Start</string>
+    <string name="hifz_save">Save</string>
+    <string name="hifz_end">End this plan</string>
+    <string name="hifz_end_text">The plan and its record of what is solid go away. What you’ve heard stays in your progress.</string>
+    <string name="hifz_end_confirm">End it</string>
+    <string name="hifz_keep">Keep it</string>
+    <!-- A session: listen, recite with the words hidden, check -->
+    <string name="hifz_close">Close</string>
+    <string name="hifz_step">%1$d of %2$d</string>
+    <string name="hifz_kind_new">New</string>
+    <string name="hifz_kind_review">Revision</string>
+    <string name="hifz_kind_again">Once more</string>
+    <string name="hifz_listen_prompt">Listen, and recite along</string>
+    <string name="hifz_recite_prompt">Recite it from memory</string>
+    <string name="hifz_check_prompt">How did it go?</string>
+    <string name="hifz_after">After</string>
+    <string name="hifz_play">Play the ayah</string>
+    <string name="hifz_pause">Pause the ayah</string>
+    <string name="hifz_try">Hide the words</string>
+    <string name="hifz_hint">First word</string>
+    <string name="hifz_listen_again">Listen again</string>
+    <string name="hifz_show">Show the ayah</string>
+    <string name="hifz_shaky">Still shaky</string>
+    <string name="hifz_solid">Solid</string>
+    <string name="hifz_done_title">Done for today</string>
+    <string name="hifz_done_text">Alhamdulillah. %1$d learnt, %2$d revised.</string>
+    <string name="hifz_done_action">Back to Home</string>
+</resources>

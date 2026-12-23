@@ -33,6 +33,7 @@ class FakeQuranPlayer : QuranPlayer {
         val mode: RecitationMode,
         val remember: Boolean,
         val loop: Boolean = false,
+        val times: Int = 1,
     )
 
     override val nowPlaying = MutableStateFlow<NowPlaying?>(null)
@@ -82,8 +83,9 @@ class FakeQuranPlayer : QuranPlayer {
         mode: RecitationMode,
         remember: Boolean,
         loop: Boolean,
+        times: Int,
     ) {
-        playPassageCalls += PlayPassageCall(surah, fromAyah, toAyah, mode, remember, loop)
+        playPassageCalls += PlayPassageCall(surah, fromAyah, toAyah, mode, remember, loop, times)
         nowPlaying.value = NowPlaying(
             surah,
             fromAyah,
@@ -92,7 +94,7 @@ class FakeQuranPlayer : QuranPlayer {
             isPlaying = true,
             isBuffering = false,
             speed = speed,
-            repeat = if (loop) RepeatSetting.Range(fromAyah, toAyah, null) else RepeatSetting.Off,
+            repeat = RepeatSetting.ofPassage(fromAyah, toAyah, loop, times),
             isPassage = true,
         )
     }

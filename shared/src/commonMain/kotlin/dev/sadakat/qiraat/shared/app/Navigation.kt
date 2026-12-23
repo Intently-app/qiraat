@@ -24,6 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.kit.Toast
+import dev.sadakat.qiraat.shared.presentation.hifz.HifzActions
+import dev.sadakat.qiraat.shared.presentation.hifz.HifzPlanSheet
+import dev.sadakat.qiraat.shared.presentation.hifz.HifzSessionActions
+import dev.sadakat.qiraat.shared.presentation.hifz.HifzSessionScreen
 import dev.sadakat.qiraat.shared.presentation.home.HomeTab
 import dev.sadakat.qiraat.shared.presentation.home.HomeTabActions
 import dev.sadakat.qiraat.shared.presentation.home.QuranTab
@@ -60,12 +64,14 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Where the screens lead; [AppNavigation] binds it to the nav controller. */
+@Suppress("LongParameterList") // One per place to go.
 internal class Navigation(
     val openReader: (surah: Int, ayah: Int) -> Unit,
     val openPlayer: () -> Unit,
     val openProgress: () -> Unit,
     val openAbout: () -> Unit,
     val openSaved: () -> Unit,
+    val openHifz: () -> Unit,
     val back: () -> Unit,
 )
 
@@ -109,7 +115,10 @@ internal fun TabsDestination(
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val player by playerViewModel.uiState.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
+    val hifzViewModel = graph.hifzViewModel()
+    val hifz by hifzViewModel.uiState.collectAsStateWithLifecycle()
     var planning by rememberSaveable { mutableStateOf(false) }
+    var memorising by rememberSaveable { mutableStateOf(false) }
     MainTabs(
         selected = tab,
         onSelect = { tab = it },
@@ -121,12 +130,14 @@ internal fun TabsDestination(
                 home = home,
                 progress = progress,
                 khatm = khatm,
+                hifz = hifz,
                 playing = player.nowPlaying?.isPlaying == true,
                 actions = HomeTabActions(
                     navigation.openReader,
                     homeViewModel::onContinuePlayPause,
                     navigation.openProgress,
                     KhatmActions(onOpenPlan = { planning = true }, onPlayPause = khatmViewModel::playPause),
+                    HifzActions(onOpenPlan = { memorising = true }, onOpenSession = navigation.openHifz),
                 ),
                 contentPadding = padding,
             )
@@ -163,6 +174,14 @@ internal fun TabsDestination(
         }
     }
     if (planning) PlanKhatm(khatmViewModel, khatm, onDismiss = { planning = false })
+    if (memorising) {
+        HifzPlanSheet(
+            state = hifz,
+            onSave = { hifzViewModel.save(it.goal, it.newPerDay, it.repeats, it.lastSurahFirst) },
+            onEnd = hifzViewModel::end,
+            onDismiss = { memorising = false },
+        )
+    }
 }
 
 @Composable
@@ -327,6 +346,27 @@ internal fun PlayerDestination(playerViewModel: PlayerViewModel, navigation: Nav
                 navigation.openReader(surah, ayah)
             },
             onStop = playerViewModel::stop,
+        ),
+    )
+}
+
+/** Today's ayahs to memorise. */
+@Composable
+internal fun HifzDestination(graph: QiraatGraph, navigation: Navigation) {
+    val viewModel = graph.hifzSessionViewModel()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val pointer by viewModel.pointer.collectAsStateWithLifecycle()
+    HifzSessionScreen(
+        state,
+        pointer,
+        HifzSessionActions(
+            onClose = navigation.back,
+            onPlayPause = viewModel::playPause,
+            onHide = viewModel::hide,
+            onHint = viewModel::hint,
+            onListenAgain = viewModel::listenAgain,
+            onShow = viewModel::show,
+            onMark = viewModel::mark,
         ),
     )
 }

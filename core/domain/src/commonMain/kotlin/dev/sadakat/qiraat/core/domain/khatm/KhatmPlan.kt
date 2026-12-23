@@ -28,11 +28,7 @@ class KhatmPlan(
 
     /** The plan as text, for the settings store. */
     fun encode(): String = listOf(
-        when (goal) {
-            KhatmGoal.WholeQuran -> "quran"
-            is KhatmGoal.JuzRange -> "juz:${goal.from}-${goal.to}"
-            is KhatmGoal.Surahs -> "surahs:" + goal.numbers.sorted().joinToString(",")
-        },
+        goal.encode(),
         days.toString(),
         startDay.toString(),
         startedAtMs.toString(),
@@ -51,7 +47,7 @@ class KhatmPlan(
             // Everything malformed (a number, a range, a goal) throws one kind of exception.
             return try {
                 KhatmPlan(
-                    goal = goalOf(parts[0]),
+                    goal = KhatmGoal.decode(parts[0]),
                     days = parts[1].toInt(),
                     startDay = parts[2].toLong(),
                     startedAtMs = parts[3].toLong(),
@@ -67,15 +63,6 @@ class KhatmPlan(
             } catch (_: IllegalArgumentException) {
                 null
             }
-        }
-
-        private fun goalOf(text: String): KhatmGoal = when {
-            text == "quran" -> KhatmGoal.WholeQuran
-
-            text.startsWith("juz:") -> text.removePrefix("juz:").split('-').map { it.toInt() }
-                .let { KhatmGoal.JuzRange(it.first(), it.last()) }
-
-            else -> KhatmGoal.Surahs(text.removePrefix("surahs:").split(',').map { it.toInt() }.toSet())
         }
 
         /** `0,0,0,2` as `0x3,2x1`: most of the Quran was heard equally often. */

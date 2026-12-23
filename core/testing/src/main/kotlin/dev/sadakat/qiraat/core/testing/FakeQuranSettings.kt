@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.core.testing
 
+import dev.sadakat.qiraat.core.domain.hifz.HifzPlan
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
@@ -34,6 +35,7 @@ class FakeQuranSettings(
     override val reelQueue = MutableStateFlow<ReelQueue?>(null)
     override val reelsPrefs = MutableStateFlow(ReelsPrefs())
     override val khatmPlan = MutableStateFlow<KhatmPlan?>(null)
+    override val hifzPlan = MutableStateFlow<HifzPlan?>(null)
     override val ratingMemory = MutableStateFlow(RatingMemory())
 
     override suspend fun setMode(mode: RecitationMode) {
@@ -74,6 +76,10 @@ class FakeQuranSettings(
 
     override suspend fun setKhatmPlan(plan: KhatmPlan?) {
         khatmPlan.value = plan
+    }
+
+    override suspend fun setHifzPlan(plan: HifzPlan?) {
+        hifzPlan.value = plan
     }
 
     override suspend fun updateRatingMemory(transform: (RatingMemory) -> RatingMemory) {

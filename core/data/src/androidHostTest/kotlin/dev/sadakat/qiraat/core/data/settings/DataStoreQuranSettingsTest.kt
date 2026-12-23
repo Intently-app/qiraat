@@ -3,6 +3,8 @@ package dev.sadakat.qiraat.core.data.settings
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.sadakat.qiraat.core.domain.hifz.HifzPlan
+import dev.sadakat.qiraat.core.domain.hifz.HifzRecord
 import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
@@ -123,6 +125,25 @@ class DataStoreQuranSettingsTest {
 
         settings.setKhatmPlan(null)
         assertNull(settings.khatmPlan.first())
+    }
+
+    @Test
+    fun `setHifzPlan round trips a plan with its ayahs, and its end`() = runTest {
+        val plan = HifzPlan(
+            KhatmGoal.JuzRange(30, 30),
+            newPerDay = 3,
+            repeats = 5,
+            lastSurahFirst = true,
+            records = mapOf(
+                6236 to HifzRecord(6236, step = 2, learnedDay = 20_000, reviewedDay = 20_004, dueDay = 20_011),
+            ),
+        )
+
+        settings.setHifzPlan(plan)
+        assertEquals(plan, settings.hifzPlan.first())
+
+        settings.setHifzPlan(null)
+        assertNull(settings.hifzPlan.first())
     }
 
     @Test

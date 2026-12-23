@@ -92,6 +92,7 @@ private fun AppNavigation(
         openProgress = { navController.navigate(ProgressRoute) { launchSingleTop = true } },
         openAbout = { navController.navigate(AboutRoute) { launchSingleTop = true } },
         openSaved = { navController.navigate(SavedRoute) { launchSingleTop = true } },
+        openHifz = { navController.navigate(HifzRoute) { launchSingleTop = true } },
         back = { navController.popBackStack() },
     )
     Box(modifier.fillMaxSize().testTag("app")) {
@@ -111,6 +112,7 @@ private fun AppNavigation(
                 AboutScreen(platform.versionName, onBack = navigation.back, hasWatchApp = platform.hasWatchApp)
             }
             composable<SavedRoute> { SavedDestination(graph, navigation) }
+            composable<HifzRoute> { HifzDestination(graph, navigation) }
         }
         PlaybackErrors(playerViewModel)
     }
