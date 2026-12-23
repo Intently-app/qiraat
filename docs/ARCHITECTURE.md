@@ -338,7 +338,10 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
   upper third, lit, with the gold word pointer, and the others fade back (`FollowAlong`: a drag
   pauses following, a chip jumps back). The header's offline button downloads, retries or removes
   the surah (removing asks first); the "Aa" sheet sets size, translation and word by word; the
-  overflow sends the surah to the watch. With word by word on, tapping a word plays from it.
+  overflow sends the surah to the watch. A tap on an Arabic word says that word alone
+  (`WordTaps`, `SurahReaderViewModel.sayWord`), where the mode's reciter has word timings: `WordAudio` is a
+  second small player (`ExoWordAudio`, `AvWordAudio`), so the surah's place and the listen counts don't
+  move, and a playing recitation pauses for it.
 - `player/` — `PlayerScreen`, full-screen and centred on the ayah: the Arabic large with the word
   pointer, the meaning of the word being recited, and the translation; behind them the voice arches
   as a soft glow that ripples with each recited word. Below: `TimeBar` (the whole surah; drag or tap to

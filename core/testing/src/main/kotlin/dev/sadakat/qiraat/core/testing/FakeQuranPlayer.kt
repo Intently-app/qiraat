@@ -24,8 +24,6 @@ class FakeQuranPlayer : QuranPlayer {
 
     data class PlayCall(val surah: Int, val fromAyah: Int, val mode: RecitationMode, val playWhenReady: Boolean = true)
 
-    data class PlayFromWordCall(val surah: Int, val ayah: Int, val word: Int, val mode: RecitationMode)
-
     data class RepeatAyahCall(val surah: Int, val ayah: Int, val mode: RecitationMode, val times: Int?)
 
     data class PlayPassageCall(
@@ -44,7 +42,6 @@ class FakeQuranPlayer : QuranPlayer {
     override val pointer = MutableStateFlow<WordPointer>(WordPointer.Off)
 
     val playCalls = mutableListOf<PlayCall>()
-    val playFromWordCalls = mutableListOf<PlayFromWordCall>()
     val repeatAyahCalls = mutableListOf<RepeatAyahCall>()
     val playPassageCalls = mutableListOf<PlayPassageCall>()
     var stopCalls = 0
@@ -104,12 +101,6 @@ class FakeQuranPlayer : QuranPlayer {
     fun finishPassage(lastAyah: Int, forSleep: Boolean = false) {
         nowPlaying.value =
             nowPlaying.value?.copy(ayah = lastAyah, isPlaying = false, ended = true, endedForSleep = forSleep)
-    }
-
-    /** Plays from that word's ayah, like [play] there. */
-    override fun playFromWord(surah: Int, ayah: Int, word: Int, mode: RecitationMode) {
-        playFromWordCalls += PlayFromWordCall(surah, ayah, word, mode)
-        play(surah, ayah, mode)
     }
 
     /** Plays that ayah, like [play], with its repeat on. */

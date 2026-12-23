@@ -1,6 +1,7 @@
 package dev.sadakat.qiraat.shared.presentation.reader
 
 import app.cash.turbine.test
+import dev.sadakat.qiraat.core.domain.audio.WordTimings
 import dev.sadakat.qiraat.core.domain.model.ArabicWords
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
@@ -9,14 +10,17 @@ import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
+import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
+import dev.sadakat.qiraat.core.testing.FakeAudioTimings
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
 import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
 import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
 import dev.sadakat.qiraat.core.testing.FakeWatchConnection
+import dev.sadakat.qiraat.core.testing.FakeWordAudio
 import dev.sadakat.qiraat.core.testing.FakeWordMeanings
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
 import dev.sadakat.qiraat.core.testing.TestQuran
@@ -38,6 +42,9 @@ class SurahReaderViewModelTest {
     private val settings = FakeQuranSettings()
     private val downloads = FakeSurahDownloads()
     private val player = FakeQuranPlayer()
+    private val timings =
+        FakeAudioTimings(words = mapOf(2 to mapOf(7 to WordTimings(intArrayOf(0, 900, 1_000, 1_800)))))
+    private val wordAudio = FakeWordAudio()
     private val watch = FakeWatchConnection()
     private val history = FakeListeningHistory()
     private val wordMeanings = FakeWordMeanings(bySurah = mapOf(2 to mapOf(1 to listOf("alif lam mim"))))
@@ -52,6 +59,8 @@ class SurahReaderViewModelTest {
         watch,
         history,
         wordMeanings,
+        timings,
+        wordAudio,
     )
 
     @Test
@@ -296,16 +305,68 @@ class SurahReaderViewModelTest {
     }
 
     @Test
-    fun `playing from a word and repeating an ayah use the current mode`() = runTest {
+    fun `a tapped word is said alone, over a paused recitation`() = runTest {
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            assertEquals(setOf(7), awaitWhere { it.sayableAyahs.isNotEmpty() }.sayableAyahs)
+            player.play(2, fromAyah = 3, mode = RecitationMode.ARABIC_ONLY)
+
+            viewModel.sayWord(ayah = 7, word = 1)
+
+            assertEquals(QuranWord(2, 7, 1), awaitWhere { it.saying != null }.saying)
+            assertEquals(listOf(FakeWordAudio.SayCall(QuranWord(2, 7, 1), "ar/14", 1_000L..1_800L)), wordAudio.sayCalls)
+            // The recitation keeps its place: it was not sent to the word's ayah.
+            assertEquals(3, player.nowPlaying.value?.ayah)
+            assertEquals(false, player.nowPlaying.value?.isPlaying)
+            assertEquals(1, player.playCalls.size)
+
+            wordAudio.finish()
+            awaitWhere { it.saying == null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a word is said by the reciter the mode plays`() = runTest {
+        settings.setBanglaVoice(BanglaVoice.SAYED_ISMAT_TOHA)
+        timings.wordsByReciter =
+            mapOf(Track.ARABIC_BASIT_MUJAWWAD to mapOf(2 to mapOf(7 to WordTimings(intArrayOf(0, 3_000)))))
+        val viewModel = viewModel()
+
+        viewModel.sayWord(ayah = 7, word = 0)
+
+        assertEquals("${Track.ARABIC_BASIT_MUJAWWAD.code}/14", wordAudio.sayCalls.single().fileId)
+        assertEquals(0L..3_000L, wordAudio.sayCalls.single().spanMs)
+    }
+
+    @Test
+    fun `a word without a time is not said, and playback goes on`() = runTest {
+        val viewModel = viewModel()
+        player.play(2, fromAyah = 3, mode = RecitationMode.ARABIC_ONLY)
+
+        viewModel.sayWord(ayah = 8, word = 0)
+        viewModel.sayWord(ayah = 7, word = 2)
+
+        assertTrue(wordAudio.sayCalls.isEmpty())
+        assertEquals(true, player.nowPlaying.value?.isPlaying)
+    }
+
+    @Test
+    fun `the recitation starting again ends the word`() = runTest {
+        val viewModel = viewModel()
+        viewModel.sayWord(ayah = 7, word = 0)
+        assertEquals(QuranWord(2, 7, 0), wordAudio.saying.value)
+
+        player.play(2, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY)
+
+        assertEquals(null, wordAudio.saying.value)
+    }
+
+    @Test
+    fun `repeating an ayah uses the current mode`() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.test {
             awaitWhere { it.surah != null }
-
-            viewModel.playFromWord(ayah = 7, word = 2)
-            assertEquals(
-                listOf(FakeQuranPlayer.PlayFromWordCall(2, 7, 2, RecitationMode.ARABIC_BANGLA)),
-                player.playFromWordCalls,
-            )
 
             viewModel.repeatAyah(ayah = 7)
             assertEquals(

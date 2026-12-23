@@ -351,17 +351,6 @@ class ExoQuranPlayerTest {
     }
 
     @Test
-    fun `playing from a word outside a queued passage queues the surah`() {
-        player.playPassage(2, fromAyah = 255, toAyah = 257, mode = RecitationMode.ARABIC_ONLY)
-        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
-
-        player.playFromWord(2, ayah = 10, word = 0, mode = RecitationMode.ARABIC_ONLY)
-
-        runMainLooperUntil { exoPlayer.currentMediaItem?.mediaId == "2:10:ar" }
-        assertEquals(287, exoPlayer.mediaItemCount)
-    }
-
-    @Test
     fun `the session player is one instance whose next and previous move by ayah`() {
         assertSame(player.sessionPlayer, player.sessionPlayer)
         player.play(2, fromAyah = 255, mode = RecitationMode.ARABIC_ENGLISH)
@@ -514,41 +503,6 @@ class ExoQuranPlayerTest {
         runMainLooperUntil { exoPlayer.currentMediaItem?.mediaId == "2:7:ar" }
         assertEquals(RepeatSetting.Range(7, 7, null), player.nowPlaying.value?.repeat)
         assertEquals(0L, exoPlayer.currentPosition)
-    }
-
-    @Test
-    fun `playFromWord seeks within the queued surah, from the word's start`() {
-        timings.words = mapOf(2 to mapOf(5 to WordTimings(intArrayOf(0, 1_000, 1_500, 2_500))))
-        player.play(2, fromAyah = 5, mode = RecitationMode.ARABIC_ONLY)
-        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
-
-        player.playFromWord(2, ayah = 5, word = 1, mode = RecitationMode.ARABIC_ONLY)
-
-        runMainLooperUntil { exoPlayer.currentPosition == 1_500L }
-        assertEquals(5, exoPlayer.currentMediaItemIndex) // the queue was not rebuilt
-        assertEquals("2:5:ar", exoPlayer.currentMediaItem?.mediaId)
-    }
-
-    @Test
-    fun `playFromWord queues the surah from that ayah at the word when it is not queued`() {
-        timings.words = mapOf(2 to mapOf(5 to WordTimings(intArrayOf(0, 1_000, 1_500, 2_500))))
-
-        player.playFromWord(2, ayah = 5, word = 1, mode = RecitationMode.ARABIC_ENGLISH)
-
-        runMainLooperUntil { exoPlayer.currentMediaItem?.mediaId == "2:5:ar" }
-        runMainLooperUntil { exoPlayer.currentPosition == 1_500L }
-        assertEquals(574, exoPlayer.mediaItemCount) // the basmala pair, then Arabic and English per ayah
-    }
-
-    @Test
-    fun `playFromWord falls back to the ayah's start when the word timings are unknown`() {
-        player.play(2, fromAyah = 5, mode = RecitationMode.ARABIC_ONLY)
-        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
-
-        player.playFromWord(2, ayah = 7, word = 3, mode = RecitationMode.ARABIC_ONLY)
-
-        runMainLooperUntil { exoPlayer.currentMediaItem?.mediaId == "2:7:ar" }
-        runMainLooperUntil { exoPlayer.currentPosition == 0L }
     }
 
     /** Media sources whose windows are seekable, 10 s long and start at 0, so seeks up to 10 s work. */

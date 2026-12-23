@@ -1,12 +1,14 @@
 package dev.sadakat.qiraat.shared.app
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -21,10 +23,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
+import dev.sadakat.qiraat.core.domain.audio.WordTimings
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
+import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.SleepOption
 import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
@@ -36,10 +40,12 @@ import dev.sadakat.qiraat.core.testing.FakeQuranText
 import dev.sadakat.qiraat.core.testing.FakeSavedPassages
 import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
 import dev.sadakat.qiraat.core.testing.FakeWatchConnection
+import dev.sadakat.qiraat.core.testing.FakeWordAudio
 import dev.sadakat.qiraat.core.testing.FakeWordMeanings
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -71,6 +77,7 @@ class QiraatAppTest {
         )
         override val downloads = FakeSurahDownloads()
         override val player = FakeQuranPlayer()
+        override val wordAudio = FakeWordAudio()
         override val khatmListening = KhatmListening(player, CoroutineScope(Dispatchers.Main))
         override val history = FakeListeningHistory()
         override val savedPassages = FakeSavedPassages()
@@ -293,6 +300,22 @@ class QiraatAppTest {
     }
 
     @Test
+    fun `a tapped word is said without playing the ayah`() {
+        val graph = TestGraph()
+        graph.timings.words = mapOf(1 to mapOf(1 to WordTimings(intArrayOf(0, 500))))
+        app(graph) {
+            openSurahOne()
+            val arabic = runBlocking { graph.quranText.ayahs(1) }.first().arabic
+            onNode(hasText(arabic) and hasAnyAncestor(hasTestTag("ayah_1")), useUnmergedTree = true)
+                // The first word is at the right edge; the short line's middle is beside its words.
+                .performTouchInput { click(centerRight - Offset(WORD_IN, 0f)) }
+            settle()
+        }
+        assertEquals(QuranWord(1, 1, 0), graph.wordAudio.sayCalls.single().word)
+        assertTrue(graph.player.playCalls.isEmpty())
+    }
+
+    @Test
     fun `the reader's quick settings sheet opens from Aa`() = app(TestGraph()) {
         openSurahOne()
         tap(onNodeWithContentDescription("Text and translation"))
@@ -387,6 +410,9 @@ class QiraatAppTest {
         const val HEIGHT = (892 * DENSITY).toInt()
         const val NOW = 1_700_000_000_000L
         const val TODAY = 19_675L
+
+        /** Into the first word from the right edge, in px. */
+        const val WORD_IN = 6f
         const val SETTLE_MS = 600L
         val WALK_TIMEOUT = 5.minutes
     }
