@@ -5,6 +5,7 @@ import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.TranslatedAyah
 import dev.sadakat.qiraat.core.domain.model.TranslationPack
 import dev.sadakat.qiraat.core.domain.model.TranslationPacks
+import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import dev.sadakat.qiraat.core.domain.repository.PackState
 import dev.sadakat.qiraat.core.domain.repository.Translations
 import kotlinx.coroutines.CoroutineDispatcher
@@ -58,7 +59,7 @@ class QuranEncTranslations(
         set(pack.key, PackState.Downloading(0, QuranMeta.SURAH_COUNT))
         jobs[pack.key] = scope.launch {
             val state = try {
-                PackState.Downloaded(withContext(io) { fetch(pack.key) })
+                PackState.Downloaded(withContext(io) { fetch(pack) })
             } catch (e: IOException) {
                 logInfo(TAG, "Could not download ${pack.key}", e)
                 failed(pack.key)
@@ -74,8 +75,9 @@ class QuranEncTranslations(
     private fun failed(key: String): PackState =
         versionHere(key)?.let { PackState.Downloaded(it, hasUpdate = true) } ?: PackState.Failed
 
-    /** Brings the current version of [key] and returns it. */
-    private suspend fun fetch(key: String): String {
+    /** Brings the current version of [pack] and returns it. */
+    private suspend fun fetch(pack: TranslationPack): String {
+        val key = pack.key
         val version = retrying { QuranEncParser.versions(http.get(LIST_URL)) }[key]
             ?: throw IOException("$key is no longer published")
         val folder = directory / key / version
@@ -85,7 +87,14 @@ class QuranEncTranslations(
         coroutineScope {
             (1..QuranMeta.SURAH_COUNT).map { surah ->
                 async {
-                    turns.withPermit { if (!files.exists(folder / fileName(surah))) fetchSurah(key, surah, folder) }
+                    turns.withPermit {
+                        if (!files.exists(
+                                folder / fileName(surah),
+                            )
+                        ) {
+                            fetchSurah(TranslationSource(pack, version), surah, folder)
+                        }
+                    }
                     done.update { it + 1 }
                     set(key, PackState.Downloading(done.value, QuranMeta.SURAH_COUNT))
                 }
@@ -98,10 +107,10 @@ class QuranEncTranslations(
         return version
     }
 
-    private suspend fun fetchSurah(key: String, surah: Int, folder: Path) = retrying {
-        val answer = http.get("$SURAH_URL/$key/$surah")
+    private suspend fun fetchSurah(source: TranslationSource, surah: Int, folder: Path) = retrying {
+        val answer = http.get("$SURAH_URL/${source.pack.key}/$surah")
         // Read once here, so that nothing but a whole surah is ever kept.
-        QuranEncParser.ayahs(answer, surah)
+        QuranEncParser.ayahs(answer, surah, source)
         replace(folder / fileName(surah), answer)
     }
 
@@ -154,9 +163,11 @@ class QuranEncTranslations(
     }
 
     override suspend fun ayahs(key: String, surah: Int): List<TranslatedAyah>? = withContext(io) {
+        val pack = TranslationPacks.of(key) ?: return@withContext null
         val version = versionHere(key) ?: return@withContext null
         try {
-            QuranEncParser.ayahs(files.read(directory / key / version / fileName(surah)) { readUtf8() }, surah)
+            val file = files.read(directory / key / version / fileName(surah)) { readUtf8() }
+            QuranEncParser.ayahs(file, surah, TranslationSource(pack, version))
         } catch (e: IOException) {
             logInfo(TAG, "Could not read $key, surah $surah", e)
             null

@@ -22,7 +22,7 @@ import javax.inject.Singleton
 /** What the continue listening widget shows: where the recitation is, or was. */
 data class ContinueState(val surah: String, val ref: AyahRef, val ayahCount: Int, val isPlaying: Boolean)
 
-/** What the ayah of the day widget shows; [translation] is in the language of the mode. */
+/** What the ayah of the day widget shows; [translation] is in the language of the mode, or the one chosen, credited. */
 data class AyahState(val ref: AyahRef, val surah: String, val arabic: String, val translation: String)
 
 /** What the progress widget shows. */
@@ -69,14 +69,16 @@ class WidgetStates(
     val ayahOfTheDay: Flow<AyahState> = combine(
         day,
         settings.mode.map { it.translation ?: Track.ENGLISH }.distinctUntilChanged(),
-        settings.translation,
+        quranText.editions,
     ) { day, language, _ -> ayahOf(day, language) }
 
     private suspend fun ayahOf(day: Long, language: Track): AyahState {
         val ref = AyahOfTheDay.of(day)
         val ayah = quranText.ayahs(ref.surah)[ref.ayah - 1]
         val surah = quranText.surah(ref.surah).nameEnglish
-        return AyahState(ref, surah, ayah.arabic, ayah.translation(language).orEmpty())
+        val translation = ayah.translation(language).orEmpty()
+        val credit = ayah.chosen?.source?.credit
+        return AyahState(ref, surah, ayah.arabic, credit?.let { "$translation\n($it)" } ?: translation)
     }
 
     val progress: Flow<ProgressState> = history.counts.map { counts ->

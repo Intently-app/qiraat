@@ -17,7 +17,6 @@ import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.UiStyle
-import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.rating.RatingMemory
@@ -190,7 +189,7 @@ class DataStoreQuranSettingsTest {
 
         settings.setArabicReciter(ArabicReciter.HUSARY_MUALLIM)
 
-        assertEquals(Voices(arabic = ArabicReciter.HUSARY_MUALLIM), settings.voices.first())
+        assertEquals(ArabicReciter.HUSARY_MUALLIM, settings.voices.first().arabic)
     }
 
     @Test

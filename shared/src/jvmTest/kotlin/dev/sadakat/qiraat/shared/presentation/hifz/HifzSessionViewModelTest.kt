@@ -134,6 +134,19 @@ class HifzSessionViewModelTest {
     }
 
     @Test
+    fun `an ayah still loading does not begin once its words are hidden`() = runTest {
+        plan(records = emptyMap())
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            awaitWhere { it.isPlaying }
+            player.nowPlaying.value = player.nowPlaying.value?.copy(isPlaying = false, isBuffering = true)
+            viewModel.hide()
+            assertEquals(false, player.nowPlaying.value?.isActive)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `an ayah being revised is heard once, as the screen says`() = runTest {
         plan()
         val viewModel = viewModel()

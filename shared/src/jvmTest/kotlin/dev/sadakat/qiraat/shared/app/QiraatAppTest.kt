@@ -34,6 +34,7 @@ import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.model.TranslatedAyah
 import dev.sadakat.qiraat.core.domain.model.TranslationPacks
+import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import dev.sadakat.qiraat.core.domain.model.WordGrammar
 import dev.sadakat.qiraat.core.domain.model.WordKind
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
@@ -64,6 +65,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -86,7 +88,13 @@ class QiraatAppTest {
 
     private class TestGraph(onboardingDone: Boolean = true) : QiraatGraph {
         override val translations = FakeTranslations { key, surah ->
-            TestQuran.ayahs(surah).map { TranslatedAyah("$key ${it.number}", footnotes = "[1] a note") }
+            TestQuran.ayahs(surah).map {
+                TranslatedAyah(
+                    "$key ${it.number}",
+                    TranslationSource(checkNotNull(TranslationPacks.of(key)), "1.0.0"),
+                    "[1] a note",
+                )
+            }
         }
 
         // Reduce motion stills the sky and the arches, so the UI goes idle between steps.
@@ -330,9 +338,28 @@ class QiraatAppTest {
             longPress("ayah_2")
             onNodeWithText("[1] a note").assertExists()
             tap(onNodeWithText("Share"))
-            assertTrue(platform.shared.single().contains("${urdu.key} 2\n(Muhammad Junagarhi, QuranEnc.com)"))
+            assertTrue(platform.shared.single().contains("${urdu.key} 2\n(Muhammad Junagarhi, QuranEnc.com, 1.0.0)"))
         }
         assertEquals(1, graph.translations.updateChecks)
+    }
+
+    @Test
+    fun `a chosen translation that isn't here names nobody, and is read as soon as it is`() {
+        val graph = TestGraph()
+        val platform = TestPlatform()
+        val urdu = TranslationPacks.all.first()
+        // As after a restore: the settings came back, the downloads didn't.
+        graph.settings.translation.value = urdu.key
+        app(graph, platform) {
+            openSurahOne()
+            longPress("ayah_2")
+            tap(onNodeWithText("Share"))
+            assertFalse(platform.shared.single().contains("QuranEnc"))
+            graph.translations.finish(urdu)
+            settle()
+            onNodeWithText("${urdu.key} 2").assertExists()
+            onNodeWithText("Muhammad Junagarhi, QuranEnc.com, 1.0.0").assertExists()
+        }
     }
 
     @Test

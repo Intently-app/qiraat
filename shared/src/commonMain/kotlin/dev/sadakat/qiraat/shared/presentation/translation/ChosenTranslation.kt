@@ -1,32 +1,24 @@
 package dev.sadakat.qiraat.shared.presentation.translation
 
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.em
-import dev.sadakat.qiraat.core.domain.model.TranslationPack
-import dev.sadakat.qiraat.shared.resources.Res
-import dev.sadakat.qiraat.shared.resources.translation_credit
-import org.jetbrains.compose.resources.stringResource
-
-private val LocalTranslation = staticCompositionLocalOf<TranslationPack?> { null }
-
-/** Everything in [content] reads the ayahs' meaning in [pack]; null for the recitation's own translation. */
-@Composable
-fun ReadingIn(pack: TranslationPack?, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalTranslation provides pack, content = content)
+import dev.sadakat.qiraat.core.domain.model.Ayah
+import dev.sadakat.qiraat.core.domain.model.TranslationSource
+import dev.sadakat.qiraat.shared.designsystem.Celestial
 
 /**
- * This style for the ayahs' meaning, in the language it is read in: it runs right to left where the language
- * does, and the phone picks the letters its readers expect (Nastaliq for Urdu, which needs taller lines).
+ * This style for the ayahs' meaning out of [source], in its language: it runs right to left where that does, and
+ * the phone picks the letters its readers expect (Nastaliq for Urdu, which needs taller lines). As it is where
+ * [source] is null: the recitation's own translation.
  */
-@Composable
-@ReadOnlyComposable
-fun TextStyle.forTranslation(): TextStyle = LocalTranslation.current?.let { inLanguage(it.language) } ?: this
+fun TextStyle.forTranslation(source: TranslationSource?): TextStyle =
+    source?.let { inLanguage(it.pack.language) } ?: this
 
 /** This style for text in [language] (ISO 639-1). */
 private fun TextStyle.inLanguage(language: String): TextStyle = copy(
@@ -35,11 +27,22 @@ private fun TextStyle.inLanguage(language: String): TextStyle = copy(
     lineHeight = if (language in NASTALIQ) NASTALIQ_LINE_HEIGHT.em else lineHeight,
 )
 
-/** "Muhammad Junagarhi, QuranEnc.com": who a chosen translation is by; null for the recitation's own. */
+/** Who the translation above it is by, in which version; nothing for the recitation's own. */
 @Composable
-fun translationCredit(): String? = LocalTranslation.current?.let {
-    stringResource(Res.string.translation_credit, it.translator)
+fun TranslationCredit(source: TranslationSource?, modifier: Modifier = Modifier, textAlign: TextAlign? = null) {
+    if (source == null) return
+    BasicText(
+        source.credit,
+        modifier,
+        style = Celestial.type.caption.copy(
+            color = Celestial.colors.inkMuted,
+            textAlign = textAlign ?: TextAlign.Unspecified,
+        ),
+    )
 }
+
+/** Whose the translations of these ayahs are, where they were chosen and not the recitation's own. */
+val List<Ayah>.source: TranslationSource? get() = firstNotNullOfOrNull { it.chosen?.source }
 
 private val NASTALIQ = setOf("ur")
 private const val NASTALIQ_LINE_HEIGHT = 2f

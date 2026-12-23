@@ -27,9 +27,13 @@ Qira'at streams and downloads recitation audio directly from these hosts:
 - `everyayah.com` (Abdul Basit and As-Sudais)
 - `huggingface.co` (the verse-by-verse Bangla translation audio)
 
-Like any website, these hosts can see your IP address and which audio file was requested. Their own
-privacy policies apply to those requests. The Quran text, translations, word meanings and word
-timings are bundled in the app and need no network.
+It asks one more host for text, and only once you download a translation under You:
+
+- `quranenc.com` (the translation you chose, and whether a newer version of it is out)
+
+Like any website, these hosts can see your IP address and which file was requested. Their own
+privacy policies apply to those requests. The Quran text, the English and Bangla translations, word meanings
+and word timings are bundled in the app and need no network.
 
 ## Permissions
 

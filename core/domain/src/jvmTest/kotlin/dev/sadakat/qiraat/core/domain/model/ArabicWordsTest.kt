@@ -1,6 +1,8 @@
 package dev.sadakat.qiraat.core.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ArabicWordsTest {
@@ -26,6 +28,14 @@ class ArabicWordsTest {
         for (mark in listOf("ۖ", "ۗ", "ۘ", "ۙ", "ۚ", "ۛ", "ۜ", "۞", "۩")) {
             assertEquals(mark, 1, ArabicWords.count("كَلِمَةٌ $mark"))
         }
+    }
+
+    @Test
+    fun `a word is told to have a pause sign over it`() {
+        assertTrue(ArabicWords.hasPauseSign("رَيْبَ ۛ"))
+        assertTrue(ArabicWords.hasPauseSign("خَلَقَۖ"))
+        assertFalse(ArabicWords.hasPauseSign("خَلَقَ"))
+        assertFalse("nor is the rub el hizb one", ArabicWords.hasPauseSign("۞ أَفَتَطْمَعُونَ"))
     }
 
     @Test

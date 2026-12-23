@@ -123,7 +123,8 @@ class FakeQuranPlayer : QuranPlayer {
     }
 
     override fun togglePlayPause() {
-        nowPlaying.value = nowPlaying.value?.let { it.copy(isPlaying = !it.isPlaying, ended = false) }
+        nowPlaying.value =
+            nowPlaying.value?.let { it.copy(isPlaying = !it.isActive, isBuffering = false, ended = false) }
     }
 
     override fun nextAyah() {

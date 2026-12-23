@@ -25,9 +25,10 @@
     <string name="hifz_last_first">Start from the last surah</string>
     <string name="hifz_last_first_detail">As most begin Juz 30, with An-Nas</string>
     <plurals name="hifz_days_to_learn">
-        <item quantity="one">%1$d ayah, learnt in %2$d day. Revision comes with it.</item>
-        <item quantity="other">%1$d ayahs, learnt in %2$d days. Revision comes with them.</item>
+        <item quantity="one">%1$d ayah, learnt in %2$d day.</item>
+        <item quantity="other">%1$d ayahs, learnt in %2$d days.</item>
     </plurals>
+    <string name="hifz_revision_a_day">Revision grows with them, up to about %1$d a day, and more after slips.</string>
     <string name="hifz_choose_surahs">Choose the surahs to memorise</string>
     <string name="hifz_start">Start</string>
     <string name="hifz_save">Save</string>

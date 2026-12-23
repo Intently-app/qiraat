@@ -12,6 +12,4 @@
     <string name="translation_update">Update</string>
     <string name="translation_remove">Remove</string>
     <string name="translation_note">Texts from QuranEnc.com, kept on this phone. What you hear stays Arabic, English or Bangla.</string>
-    <!-- Beside a shown or shared translation. %1$s: the translator -->
-    <string name="translation_credit">%1$s, QuranEnc.com</string>
 </resources>

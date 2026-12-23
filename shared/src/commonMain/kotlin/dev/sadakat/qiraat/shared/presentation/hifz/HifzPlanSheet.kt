@@ -46,6 +46,7 @@ import dev.sadakat.qiraat.shared.resources.hifz_new_per_day
 import dev.sadakat.qiraat.shared.resources.hifz_new_title
 import dev.sadakat.qiraat.shared.resources.hifz_repeats
 import dev.sadakat.qiraat.shared.resources.hifz_repeats_option
+import dev.sadakat.qiraat.shared.resources.hifz_revision_a_day
 import dev.sadakat.qiraat.shared.resources.hifz_save
 import dev.sadakat.qiraat.shared.resources.hifz_start
 import org.jetbrains.compose.resources.pluralStringResource
@@ -140,7 +141,9 @@ internal fun ColumnScope.HifzPlanSheetContent(
 private fun daysToLearn(goal: KhatmGoal, newPerDay: Int): String {
     val ayahs = remember(goal) { goal.ayahs.size }
     val days = HifzSchedule.daysToLearn(ayahs, newPerDay)
-    return pluralStringResource(Res.plurals.hifz_days_to_learn, ayahs, ayahs, days)
+    val learnt = pluralStringResource(Res.plurals.hifz_days_to_learn, ayahs, ayahs, days)
+    val revision = HifzSchedule.mostToRevise(ayahs, newPerDay)
+    return if (revision == 0) learnt else "$learnt " + stringResource(Res.string.hifz_revision_a_day, revision)
 }
 
 @Composable

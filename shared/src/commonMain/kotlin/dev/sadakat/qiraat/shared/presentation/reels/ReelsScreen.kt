@@ -76,6 +76,7 @@ import dev.sadakat.qiraat.shared.presentation.components.ArchesStrength
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
 import dev.sadakat.qiraat.shared.presentation.components.rememberWordPulse
+import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.reels_context
@@ -418,8 +419,10 @@ private fun AyahLines(
             Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
                 translation,
-                style = Celestial.type.body.forTranslation().copy(color = colors.ink, textAlign = TextAlign.Center),
+                style = Celestial.type.body.forTranslation(ayah.chosen?.source)
+                    .copy(color = colors.ink, textAlign = TextAlign.Center),
             )
+            TranslationCredit(ayah.chosen?.source, textAlign = TextAlign.Center)
         }
     }
 }

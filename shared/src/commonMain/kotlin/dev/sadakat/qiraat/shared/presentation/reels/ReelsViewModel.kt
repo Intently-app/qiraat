@@ -121,7 +121,7 @@ class ReelsViewModel(
         viewModelScope.launch { start() }
         // Another translation: what was loaded is read again, the page on screen first.
         viewModelScope.launch {
-            settings.translation.distinctUntilChanged().drop(1).collect { reloadText() }
+            quranText.editions.distinctUntilChanged().drop(1).collect { reloadText() }
         }
     }
 
