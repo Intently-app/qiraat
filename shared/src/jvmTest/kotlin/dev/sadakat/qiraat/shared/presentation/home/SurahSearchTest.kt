@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.shared.presentation.home
 
 import dev.sadakat.qiraat.core.domain.model.Revelation
 import dev.sadakat.qiraat.core.domain.model.Surah
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,8 +55,166 @@ class SurahSearchTest {
     }
 
     @Test
+    fun `every bundled name finds its surah, however it is written`() {
+        val missed = bundled.filterNot { surah ->
+            val name = surah.nameEnglish
+            listOf(
+                name,
+                name.replace('-', ' '),
+                name.replace("-", ""),
+                name.uppercase(),
+                "Surah $name",
+                surah.nameArabic,
+            )
+                .all { SurahSearch.matches(surah, it) }
+        }
+        assertEquals(emptyList<Surah>(), missed)
+    }
+
+    @Test
+    fun `other spellings and other names find the right surah`() {
+        val expected = mapOf(
+            "Tauba" to 9, "Bani Israil" to 17, "Mariam" to 19, "Anbia" to 21, "Surah Yasin" to 36, "Surat Yaseen" to 36,
+            "Rehman" to 55, "Muddassir" to 74, "Dahr" to 76, "Ghashia" to 88, "Al-Layl" to 92, "Duha" to 93,
+            "Inshirah" to 94, "Kauthar" to 108, "Kausar" to 108, "Lahab" to 111, "The Family of Imran" to 3,
+        )
+        assertEquals(expected.mapValues { listOf(it.value) }, expected.mapValues { found(it.key) })
+    }
+
+    @Test
+    fun `a held letter and Allah are no surah's name, and the word surah alone is no search yet`() {
+        for (query in listOf("zzz", "Allah")) assertEquals(query, emptyList<Int>(), found(query))
+        for (query in listOf("surah", "Surah ")) assertEquals(query, bundled.size, found(query).size)
+    }
+
+    /** All 114 surahs as bundled: number, English name, meaning and Arabic name. */
+    private val bundled: List<Surah> = BUNDLED.trim().lines().map { line ->
+        val (english, meaning, arabic) = line.substringAfter('|').split('|')
+        surah(line.substringBefore('|').toInt(), english, meaning, arabic)
+    }
+
+    private fun found(query: String) = bundled.filter { SurahSearch.matches(it, query) }.map { it.number }
+
+    @Test
     fun `unrelated text matches nothing`() {
         assertFalse(SurahSearch.matches(fatiha, "zzz"))
         assertFalse(SurahSearch.matches(baqara, "الفاتحة"))
     }
 }
+
+private const val BUNDLED = """
+1|Al-Faatiha|The Opening|سُورَةُ ٱلْفَاتِحَةِ
+2|Al-Baqara|The Cow|سُورَةُ البَقَرَةِ
+3|Aal-i-Imraan|The Family of Imraan|سُورَةُ آلِ عِمۡرَانَ
+4|An-Nisaa|The Women|سُورَةُ النِّسَاءِ
+5|Al-Maaida|The Table|سُورَةُ المَائـِدَةِ
+6|Al-An'aam|The Cattle|سُورَةُ الأَنۡعَامِ
+7|Al-A'raaf|The Heights|سُورَةُ الأَعۡرَافِ
+8|Al-Anfaal|The Spoils of War|سُورَةُ الأَنفَالِ
+9|At-Tawba|The Repentance|سُورَةُ التَّوۡبَةِ
+10|Yunus|Jonas|سُورَةُ يُونُسَ
+11|Hud|Hud|سُورَةُ هُودٍ
+12|Yusuf|Joseph|سُورَةُ يُوسُفَ
+13|Ar-Ra'd|The Thunder|سُورَةُ الرَّعۡدِ
+14|Ibrahim|Abraham|سُورَةُ إِبۡرَاهِيمَ
+15|Al-Hijr|The Rock|سُورَةُ الحِجۡرِ
+16|An-Nahl|The Bee|سُورَةُ النَّحۡلِ
+17|Al-Israa|The Night Journey|سُورَةُ الإِسۡرَاءِ
+18|Al-Kahf|The Cave|سُورَةُ الكَهۡفِ
+19|Maryam|Mary|سُورَةُ مَرۡيَمَ
+20|Taa-Haa|Taa-Haa|سُورَةُ طه
+21|Al-Anbiyaa|The Prophets|سُورَةُ الأَنبِيَاءِ
+22|Al-Hajj|The Pilgrimage|سُورَةُ الحَجِّ
+23|Al-Muminoon|The Believers|سُورَةُ المُؤۡمِنُونَ
+24|An-Noor|The Light|سُورَةُ النُّورِ
+25|Al-Furqaan|The Criterion|سُورَةُ الفُرۡقَانِ
+26|Ash-Shu'araa|The Poets|سُورَةُ الشُّعَرَاءِ
+27|An-Naml|The Ant|سُورَةُ النَّمۡلِ
+28|Al-Qasas|The Stories|سُورَةُ القَصَصِ
+29|Al-Ankaboot|The Spider|سُورَةُ العَنكَبُوتِ
+30|Ar-Room|The Romans|سُورَةُ الرُّومِ
+31|Luqman|Luqman|سُورَةُ لُقۡمَانَ
+32|As-Sajda|The Prostration|سُورَةُ السَّجۡدَةِ
+33|Al-Ahzaab|The Clans|سُورَةُ الأَحۡزَابِ
+34|Saba|Sheba|سُورَةُ سَبَإٍ
+35|Faatir|The Originator|سُورَةُ فَاطِرٍ
+36|Yaseen|Yaseen|سُورَةُ يسٓ
+37|As-Saaffaat|Those drawn up in Ranks|سُورَةُ الصَّافَّاتِ
+38|Saad|The letter Saad|سُورَةُ صٓ
+39|Az-Zumar|The Groups|سُورَةُ الزُّمَرِ
+40|Ghafir|The Forgiver|سُورَةُ غَافِرٍ
+41|Fussilat|Explained in detail|سُورَةُ فُصِّلَتۡ
+42|Ash-Shura|Consultation|سُورَةُ الشُّورَىٰ
+43|Az-Zukhruf|Ornaments of gold|سُورَةُ الزُّخۡرُفِ
+44|Ad-Dukhaan|The Smoke|سُورَةُ الدُّخَانِ
+45|Al-Jaathiya|Crouching|سُورَةُ الجَاثِيَةِ
+46|Al-Ahqaf|The Dunes|سُورَةُ الأَحۡقَافِ
+47|Muhammad|Muhammad|سُورَةُ مُحَمَّدٍ
+48|Al-Fath|The Victory|سُورَةُ الفَتۡحِ
+49|Al-Hujuraat|The Inner Apartments|سُورَةُ الحُجُرَاتِ
+50|Qaaf|The letter Qaaf|سُورَةُ قٓ
+51|Adh-Dhaariyat|The Winnowing Winds|سُورَةُ الذَّارِيَاتِ
+52|At-Tur|The Mount|سُورَةُ الطُّورِ
+53|An-Najm|The Star|سُورَةُ النَّجۡمِ
+54|Al-Qamar|The Moon|سُورَةُ القَمَرِ
+55|Ar-Rahmaan|The Beneficent|سُورَةُ الرَّحۡمَٰن
+56|Al-Waaqia|The Inevitable|سُورَةُ الوَاقِعَةِ
+57|Al-Hadid|The Iron|سُورَةُ الحَدِيدِ
+58|Al-Mujaadila|The Pleading Woman|سُورَةُ المُجَادلَةِ
+59|Al-Hashr|The Exile|سُورَةُ الحَشۡرِ
+60|Al-Mumtahana|She that is to be examined|سُورَةُ المُمۡتَحنَةِ
+61|As-Saff|The Ranks|سُورَةُ الصَّفِّ
+62|Al-Jumu'a|Friday|سُورَةُ الجُمُعَةِ
+63|Al-Munaafiqoon|The Hypocrites|سُورَةُ المُنَافِقُونَ
+64|At-Taghaabun|Mutual Disillusion|سُورَةُ التَّغَابُنِ
+65|At-Talaaq|Divorce|سُورَةُ الطَّلَاقِ
+66|At-Tahrim|The Prohibition|سُورَةُ التَّحۡرِيمِ
+67|Al-Mulk|The Sovereignty|سُورَةُ المُلۡكِ
+68|Al-Qalam|The Pen|سُورَةُ القَلَمِ
+69|Al-Haaqqa|The Reality|سُورَةُ الحَاقَّةِ
+70|Al-Ma'aarij|The Ascending Stairways|سُورَةُ المَعَارِجِ
+71|Nooh|Noah|سُورَةُ نُوحٍ
+72|Al-Jinn|The Jinn|سُورَةُ الجِنِّ
+73|Al-Muzzammil|The Enshrouded One|سُورَةُ المُزَّمِّلِ
+74|Al-Muddaththir|The Cloaked One|سُورَةُ المُدَّثِّرِ
+75|Al-Qiyaama|The Resurrection|سُورَةُ القِيَامَةِ
+76|Al-Insaan|Man|سُورَةُ الإِنسَانِ
+77|Al-Mursalaat|The Emissaries|سُورَةُ المُرۡسَلَاتِ
+78|An-Naba|The Announcement|سُورَةُ النَّبَإِ
+79|An-Naazi'aat|Those who drag forth|سُورَةُ النَّازِعَاتِ
+80|Abasa|He frowned|سُورَةُ عَبَسَ
+81|At-Takwir|The Overthrowing|سُورَةُ التَّكۡوِيرِ
+82|Al-Infitaar|The Cleaving|سُورَةُ الانفِطَارِ
+83|Al-Mutaffifin|Defrauding|سُورَةُ المُطَفِّفِينَ
+84|Al-Inshiqaaq|The Splitting Open|سُورَةُ الانشِقَاقِ
+85|Al-Burooj|The Constellations|سُورَةُ البُرُوجِ
+86|At-Taariq|The Morning Star|سُورَةُ الطَّارِقِ
+87|Al-A'laa|The Most High|سُورَةُ الأَعۡلَىٰ
+88|Al-Ghaashiya|The Overwhelming|سُورَةُ الغَاشِيَةِ
+89|Al-Fajr|The Dawn|سُورَةُ الفَجۡرِ
+90|Al-Balad|The City|سُورَةُ البَلَدِ
+91|Ash-Shams|The Sun|سُورَةُ الشَّمۡسِ
+92|Al-Lail|The Night|سُورَةُ اللَّيۡلِ
+93|Ad-Dhuhaa|The Morning Hours|سُورَةُ الضُّحَىٰ
+94|Ash-Sharh|The Consolation|سُورَةُ الشَّرۡحِ
+95|At-Tin|The Fig|سُورَةُ التِّينِ
+96|Al-Alaq|The Clot|سُورَةُ العَلَقِ
+97|Al-Qadr|The Power, Fate|سُورَةُ القَدۡرِ
+98|Al-Bayyina|The Evidence|سُورَةُ البَيِّنَةِ
+99|Az-Zalzala|The Earthquake|سُورَةُ الزَّلۡزَلَةِ
+100|Al-Aadiyaat|The Chargers|سُورَةُ العَادِيَاتِ
+101|Al-Qaari'a|The Calamity|سُورَةُ القَارِعَةِ
+102|At-Takaathur|Competition|سُورَةُ التَّكَاثُرِ
+103|Al-Asr|The Declining Day, Epoch|سُورَةُ العَصۡرِ
+104|Al-Humaza|The Traducer|سُورَةُ الهُمَزَةِ
+105|Al-Fil|The Elephant|سُورَةُ الفِيلِ
+106|Quraish|Quraysh|سُورَةُ قُرَيۡشٍ
+107|Al-Maa'un|Almsgiving|سُورَةُ المَاعُونِ
+108|Al-Kawthar|Abundance|سُورَةُ الكَوۡثَرِ
+109|Al-Kaafiroon|The Disbelievers|سُورَةُ الكَافِرُونَ
+110|An-Nasr|Divine Support|سُورَةُ النَّصۡرِ
+111|Al-Masad|The Palm Fibre|سُورَةُ المَسَدِ
+112|Al-Ikhlaas|Sincerity|سُورَةُ الإِخۡلَاصِ
+113|Al-Falaq|The Dawn|سُورَةُ الفَلَقِ
+114|An-Naas|Mankind|سُورَةُ النَّاسِ
+"""
