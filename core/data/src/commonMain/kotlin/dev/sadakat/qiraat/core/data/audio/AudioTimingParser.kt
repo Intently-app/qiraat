@@ -25,9 +25,9 @@ internal class AudioDurations(private val verses: Map<String, List<Int>>, privat
 }
 
 // Top level, not in a companion: the serialization plugin puts the class's serializer there.
-// A track code is letters and dots ("ar", "bn", "bn.toha").
-private val VERSE_ID = Regex("([a-z.]+)/(\\d{1,5})")
-private val INTRO_ID = Regex("([a-z.]+)/intro/(\\d{1,3})")
+// A track code is letters, dots and hyphens ("ar", "bn.toha", "ar.husary-muallim").
+private val VERSE_ID = Regex("([a-z.-]+)/(\\d{1,5})")
+private val INTRO_ID = Regex("([a-z.-]+)/intro/(\\d{1,3})")
 
 /** Parses the timing assets (`scripts/build_audio_timing.py`). Pure Kotlin, so it is cheap to test on the JVM. */
 internal object AudioTimingParser {
