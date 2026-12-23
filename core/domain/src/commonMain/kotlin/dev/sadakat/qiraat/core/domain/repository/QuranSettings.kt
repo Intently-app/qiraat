@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.core.domain.repository
 
+import dev.sadakat.qiraat.core.domain.hifz.HifzPlan
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
@@ -71,6 +72,12 @@ interface QuranSettings {
     val khatmPlan: Flow<KhatmPlan?>
 
     suspend fun setKhatmPlan(plan: KhatmPlan?)
+
+    /** What is being memorised, and how well each ayah holds; null without a plan. */
+    val hifzPlan: Flow<HifzPlan?>
+
+    /** Changes the plan in one step: what another part of the app, or the watch, changes meanwhile isn't lost. */
+    suspend fun updateHifzPlan(transform: (HifzPlan?) -> HifzPlan?)
 
     /** When the app was used and last asked for a store rating. */
     val ratingMemory: Flow<RatingMemory>

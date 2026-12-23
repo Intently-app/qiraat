@@ -3,6 +3,10 @@ package dev.sadakat.qiraat.core.data.settings
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.sadakat.qiraat.core.domain.hifz.HifzMark
+import dev.sadakat.qiraat.core.domain.hifz.HifzPlan
+import dev.sadakat.qiraat.core.domain.hifz.HifzRecord
+import dev.sadakat.qiraat.core.domain.hifz.HifzSchedule
 import dev.sadakat.qiraat.core.domain.khatm.KhatmGoal
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
@@ -18,7 +22,10 @@ import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.reels.ReelQueue
 import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
 import dev.sadakat.qiraat.core.domain.repository.LastPosition
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -126,6 +133,46 @@ class DataStoreQuranSettingsTest {
     }
 
     @Test
+    fun `updateHifzPlan round trips a plan with its ayahs, and its end`() = runTest {
+        val plan = HifzPlan(
+            KhatmGoal.JuzRange(30, 30),
+            newPerDay = 3,
+            repeats = 5,
+            lastSurahFirst = true,
+            records = mapOf(
+                6236 to HifzRecord(6236, step = 2, learnedDay = 20_000, reviewedDay = 20_004, dueDay = 20_011),
+            ),
+        )
+
+        settings.updateHifzPlan { plan }
+        assertEquals(plan, settings.hifzPlan.first())
+
+        settings.updateHifzPlan { null }
+        assertNull(settings.hifzPlan.first())
+    }
+
+    @Test
+    fun `marks made at once are all kept, and none brings an ended plan back`() = runTest {
+        val plan = HifzPlan(KhatmGoal.JuzRange(30, 30), newPerDay = 3, repeats = 5, lastSurahFirst = false)
+        settings.updateHifzPlan { plan }
+        (1..MARKS).map { n ->
+            launch(Dispatchers.Default) {
+                settings.updateHifzPlan { it?.let { plan -> HifzSchedule.marked(plan, n, HifzMark.SOLID, 20_000) } }
+            }
+        }.joinAll()
+        assertEquals((1..MARKS).toSet(), settings.hifzPlan.first()!!.records.keys)
+
+        val late = (1..MARKS).map { n ->
+            launch(Dispatchers.Default) {
+                settings.updateHifzPlan { it?.let { plan -> HifzSchedule.marked(plan, n, HifzMark.SHAKY, 20_001) } }
+            }
+        }
+        settings.updateHifzPlan { null }
+        late.joinAll()
+        assertNull(settings.hifzPlan.first())
+    }
+
+    @Test
     fun `updateRatingMemory round trips, from nothing used or asked`() = runTest {
         assertEquals(RatingMemory(), settings.ratingMemory.first())
 
@@ -189,5 +236,9 @@ class DataStoreQuranSettingsTest {
 
         settings.setOnboardingDone(true)
         assertTrue(settings.onboardingDone.first())
+    }
+
+    private companion object {
+        const val MARKS = 50
     }
 }

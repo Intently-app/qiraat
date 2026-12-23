@@ -8,6 +8,25 @@ sealed interface KhatmGoal {
     /** The goal's global ayahs, in the Quran's order. */
     val ayahs: List<Int>
 
+    /** The goal as text, for the settings store. */
+    fun encode(): String = when (this) {
+        WholeQuran -> "quran"
+        is JuzRange -> "juz:$from-$to"
+        is Surahs -> "surahs:" + numbers.sorted().joinToString(",")
+    }
+
+    companion object {
+        /** The inverse of [encode]; throws [IllegalArgumentException] for anything else. */
+        fun decode(text: String): KhatmGoal = when {
+            text == "quran" -> WholeQuran
+
+            text.startsWith("juz:") -> text.removePrefix("juz:").split('-').map { it.toInt() }
+                .let { JuzRange(it.first(), it.last()) }
+
+            else -> Surahs(text.removePrefix("surahs:").split(',').map { it.toInt() }.toSet())
+        }
+    }
+
     data object WholeQuran : KhatmGoal {
         override val ayahs: List<Int> get() = (1..QuranMeta.TOTAL_AYAHS).toList()
     }

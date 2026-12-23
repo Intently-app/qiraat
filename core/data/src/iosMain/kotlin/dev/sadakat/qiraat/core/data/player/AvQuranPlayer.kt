@@ -297,11 +297,12 @@ class AvQuranPlayer(
         mode: RecitationMode,
         remember: Boolean,
         loop: Boolean,
+        times: Int,
     ) = queue(
         surah,
         fromAyah,
         mode,
-        repeat = if (loop) RepeatSetting.Range(fromAyah, toAyah, null) else RepeatSetting.Off,
+        repeat = RepeatSetting.ofPassage(fromAyah, toAyah, loop, times),
         passageEnd = toAyah,
         remember = remember,
     )
@@ -546,6 +547,7 @@ class AvQuranPlayer(
 
                 RepeatStep.Finish -> {
                     repeat = RepeatSetting.Off
+                    ended = next == null
                     publish()
                 }
             }

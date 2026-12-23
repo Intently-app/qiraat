@@ -44,6 +44,9 @@ import dev.sadakat.qiraat.shared.designsystem.kit.OctagramBadge
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.presentation.components.listenTime
+import dev.sadakat.qiraat.shared.presentation.hifz.HifzActions
+import dev.sadakat.qiraat.shared.presentation.hifz.HifzCard
+import dev.sadakat.qiraat.shared.presentation.hifz.HifzUiState
 import dev.sadakat.qiraat.shared.presentation.khatm.KhatmActions
 import dev.sadakat.qiraat.shared.presentation.khatm.KhatmCard
 import dev.sadakat.qiraat.shared.presentation.khatm.KhatmUiState
@@ -71,8 +74,8 @@ import kotlin.math.roundToInt
 
 /**
  * Home: the voice arches glowing in the sky over the wordmark; then the one thing most often wanted,
- * to continue listening; today's share of a Khatm plan, if there is one; then the surahs heard lately, and a
- * glance at the whole Quran's progress.
+ * to continue listening; today's share of a Khatm plan and today's ayahs to memorise, if there are such
+ * plans; then the surahs heard lately, and a glance at the whole Quran's progress.
  * As the page scrolls the arches drift up slower than the page and settle back, and the stars
  * move apart: the depth is in the motion.
  */
@@ -85,6 +88,7 @@ fun HomeTab(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     khatm: KhatmUiState = KhatmUiState(),
+    hifz: HifzUiState = HifzUiState(),
     listState: LazyListState = rememberLazyListState(),
 ) {
     val clock = Celestial.clock
@@ -132,6 +136,7 @@ fun HomeTab(
                 }
             }
             if (khatm.hasPlan) khatm(khatm, actions.khatm)
+            if (hifz.hasPlan) hifz(hifz, actions.hifz)
             if (progress.rows.isNotEmpty()) {
                 item(key = "recent_title") {
                     Eyebrow(
@@ -166,6 +171,7 @@ fun HomeTab(
             }
             // Without a plan the offer to make one waits at the end, out of the way.
             if (!khatm.hasPlan) khatm(khatm, actions.khatm)
+            if (!hifz.hasPlan) hifz(hifz, actions.hifz)
         }
     }
 }
@@ -174,6 +180,17 @@ private fun LazyListScope.khatm(state: KhatmUiState, actions: KhatmActions) {
     if (state.isLoading) return
     item(key = "khatm") {
         KhatmCard(
+            state,
+            actions,
+            Modifier.padding(horizontal = Celestial.spacing.gutter).padding(top = Celestial.spacing.md),
+        )
+    }
+}
+
+private fun LazyListScope.hifz(state: HifzUiState, actions: HifzActions) {
+    if (state.isLoading) return
+    item(key = "hifz") {
+        HifzCard(
             state,
             actions,
             Modifier.padding(horizontal = Celestial.spacing.gutter).padding(top = Celestial.spacing.md),

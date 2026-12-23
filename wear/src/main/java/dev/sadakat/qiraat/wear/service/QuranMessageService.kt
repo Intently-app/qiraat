@@ -12,6 +12,7 @@ import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import dagger.hilt.android.AndroidEntryPoint
+import dev.sadakat.qiraat.core.data.link.HifzSync
 import dev.sadakat.qiraat.core.data.link.ListeningResetMessage
 import dev.sadakat.qiraat.core.data.link.QuranDownloadMessage
 import dev.sadakat.qiraat.core.data.link.WearPaths
@@ -20,6 +21,7 @@ import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.wear.sync.hifzMessageOf
 import dev.sadakat.qiraat.wear.tile.KhatmTileService
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -40,6 +42,9 @@ class QuranMessageService : WearableListenerService() {
     @Inject
     lateinit var settings: QuranSettings
 
+    @Inject
+    lateinit var hifzSync: HifzSync
+
     override fun onMessageReceived(messageEvent: MessageEvent) {
         handleQuranMessage(messageEvent.path, messageEvent.data, surahDownloads)
     }
@@ -50,6 +55,7 @@ class QuranMessageService : WearableListenerService() {
         for (event in dataEvents) {
             resetIfSent(dataClient, event)
             voiceIfSent(event)
+            hifzIfSent(dataClient, event)
         }
         // Deleted or changed alike: the tile reads the item itself.
         if (dataEvents.any { it.dataItem.uri.path == WearPaths.KHATM }) {
@@ -65,6 +71,13 @@ class QuranMessageService : WearableListenerService() {
             val bytes = resetBytes(dataClient, item) ?: return@runBlocking
             handleListeningReset(bytes, listeningHistory)
         }
+    }
+
+    /** Takes in the event's payload when it is the phone's changed memorising plan; others are ignored. */
+    private fun hifzIfSent(dataClient: DataClient, event: DataEvent) {
+        val item = event.dataItem
+        if (event.type != DataEvent.TYPE_CHANGED || item.uri.path != WearPaths.HIFZ) return
+        runBlocking { dataClient.hifzMessageOf(item)?.let { hifzSync.receive(it) } }
     }
 
     /** Applies the event's payload when it is a changed Bangla voice; others are ignored. */

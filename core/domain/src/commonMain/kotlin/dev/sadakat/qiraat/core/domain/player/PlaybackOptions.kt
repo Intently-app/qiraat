@@ -26,6 +26,15 @@ sealed interface RepeatSetting {
             require(times == null || times >= 2) { "A range repeats at least twice, got $times" }
         }
     }
+
+    companion object {
+        /** The repeat a passage is queued with: on and on with [loop], else [times] times in all. */
+        fun ofPassage(from: Int, to: Int, loop: Boolean, times: Int): RepeatSetting = when {
+            loop -> Range(from, to, null)
+            times > 1 -> Range(from, to, times)
+            else -> Off
+        }
+    }
 }
 
 /** When the sleep timer stops playback. */

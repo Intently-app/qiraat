@@ -125,6 +125,7 @@ class HomeScreenTest {
         AppScaffold {
             HomeScreen(
                 uiState = state,
+                onReviseClick = {},
                 onSurahsClick = onSurahsClick,
                 onJuzClick = onJuzClick,
                 onDownloadedClick = onDownloadedClick,

@@ -13,6 +13,20 @@
     <string name="now_playing">Now playing</string>
     <string name="continue_chip">Continue %1$s</string>
     <string name="loading">Loading…</string>
+    <string name="revise_row">Revise (%1$d)</string>
+    <!-- Revising memorised ayahs -->
+    <string name="revise_title">Recite %1$d:%2$d</string>
+    <string name="revise_step">%1$d of %2$d</string>
+    <string name="revise_after">After</string>
+    <string name="revise_from_start">From the start of the surah</string>
+    <string name="revise_show">Show</string>
+    <string name="revise_play">Play the ayah</string>
+    <string name="revise_pause">Pause the ayah</string>
+    <string name="revise_shaky">Still shaky</string>
+    <string name="revise_solid">Solid</string>
+    <string name="revise_done">All revised for today</string>
+    <string name="revise_done_new">All revised. New ayahs wait on the phone.</string>
+    <string name="revise_done_action">Done</string>
     <!-- Surah list -->
     <string name="surah_label">%1$d · %2$s</string>
     <string name="surah_fallback_name">Surah %1$d</string>

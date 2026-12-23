@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -243,6 +244,33 @@ class QiraatAppTest {
         openSurahOne()
         tap(onNodeWithContentDescription("Back"))
         onNodeWithTag("tab_bar").assertExists()
+    }
+
+    @Test
+    fun `a memorising plan is made on Home, and its first ayah marked`() {
+        val graph = TestGraph()
+        app(graph) {
+            onNodeWithTag("home_list").performScrollToNode(hasTestTag("hifz_offer"))
+            tap(onNodeWithTag("hifz_offer"))
+            tap(onNodeWithTag("hifz_save"))
+            settle()
+            onNodeWithTag("home_list").performScrollToNode(hasTestTag("hifz_card"))
+            tap(onNodeWithTag("hifz_card"))
+            onNodeWithTag("hifz_session").assertExists()
+            tap(onNodeWithTag("hifz_hide"))
+            onNodeWithTag("hifz_ayah").assertDoesNotExist()
+            tap(onNodeWithTag("hifz_show"))
+            onNodeWithTag("hifz_ayah").assertExists()
+            tap(onNodeWithTag("hifz_solid"))
+            tap(onNodeWithContentDescription("Close"))
+            settle()
+            onNodeWithTag("tab_bar").assertExists()
+        }
+        // An-Nas first, heard five times, on the side.
+        assertEquals(114, graph.player.playPassageCalls.first().surah)
+        assertEquals(5, graph.player.playPassageCalls.first().times)
+        assertEquals(1, graph.settings.hifzPlan.value!!.records.size)
+        assertTrue(graph.player.restoreCalls >= 1)
     }
 
     @Test

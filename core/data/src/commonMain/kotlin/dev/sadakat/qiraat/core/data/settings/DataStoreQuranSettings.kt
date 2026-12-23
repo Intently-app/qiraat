@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import dev.sadakat.qiraat.core.domain.hifz.HifzPlan
 import dev.sadakat.qiraat.core.domain.khatm.KhatmPlan
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.AyahRef
@@ -137,6 +138,16 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
         dataStore.edit { if (plan == null) it.remove(KHATM_PLAN) else it[KHATM_PLAN] = plan.encode() }
     }
 
+    override val hifzPlan: Flow<HifzPlan?> =
+        dataStore.data.map { it[HIFZ_PLAN] }.distinctUntilChanged().map { plan -> plan?.let(HifzPlan::decode) }
+
+    override suspend fun updateHifzPlan(transform: (HifzPlan?) -> HifzPlan?) {
+        dataStore.edit { preferences ->
+            val plan = transform(preferences[HIFZ_PLAN]?.let(HifzPlan::decode))
+            if (plan == null) preferences.remove(HIFZ_PLAN) else preferences[HIFZ_PLAN] = plan.encode()
+        }
+    }
+
     override val ratingMemory: Flow<RatingMemory> =
         dataStore.data.map { it.ratingMemory() }
 
@@ -198,6 +209,7 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
         val REELS_LOOP = booleanPreferencesKey("reels_loop")
         val REELS_HINT_SEEN = booleanPreferencesKey("reels_hint_seen")
         val KHATM_PLAN = stringPreferencesKey("khatm_plan")
+        val HIFZ_PLAN = stringPreferencesKey("hifz_plan")
         val RATING_DAYS_USED = intPreferencesKey("rating_days_used")
         val RATING_LAST_DAY = longPreferencesKey("rating_last_day")
         val RATING_LAST_ASKED = longPreferencesKey("rating_last_asked")

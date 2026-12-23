@@ -202,8 +202,9 @@ private fun ColumnScope.EndPlan(onEnd: () -> Unit, onKeep: () -> Unit) {
     }
 }
 
+/** What a plan is about: the whole Quran, some juz, or chosen surahs. */
 @Composable
-private fun GoalChoice(draft: KhatmDraft, surahs: List<Surah>, onChange: (KhatmDraft) -> Unit) {
+internal fun GoalChoice(draft: KhatmDraft, surahs: List<Surah>, onChange: (KhatmDraft) -> Unit) {
     val labels = mapOf(
         GoalKind.QURAN to Res.string.khatm_goal_quran,
         GoalKind.JUZ to Res.string.khatm_goal_juz,

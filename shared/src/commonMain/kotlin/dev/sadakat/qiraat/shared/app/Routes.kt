@@ -22,6 +22,10 @@ data object ProgressRoute
 @Serializable
 data object AboutRoute
 
+/** Today's ayahs to memorise, one at a time. */
+@Serializable
+data object HifzRoute
+
 /** The passages saved from Reels. */
 @Serializable
 data object SavedRoute

@@ -7,6 +7,7 @@ import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import dagger.hilt.android.AndroidEntryPoint
+import dev.sadakat.qiraat.core.data.link.HifzSync
 import dev.sadakat.qiraat.core.data.link.ListeningSnapshotMessage
 import dev.sadakat.qiraat.core.data.link.WearPaths
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
@@ -14,8 +15,9 @@ import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
 /**
- * Receives the watches' listening items (see [WearPaths.LISTENING]): each watch keeps one data
- * item current, and its changes arrive here as CHANGED events. Runs on a background thread, so
+ * Receives the watches' listening items (see [WearPaths.LISTENING]) and what was revised on them (see
+ * [WearPaths.HIFZ_WATCH]): each watch keeps one data item of each current, and its changes arrive here as
+ * CHANGED events. Runs on a background thread, so
  * blocking reads are fine.
  */
 @AndroidEntryPoint
@@ -24,10 +26,16 @@ class ListeningSyncService : WearableListenerService() {
     @Inject
     lateinit var history: ListeningHistory
 
+    @Inject
+    lateinit var hifzSync: HifzSync
+
     override fun onDataChanged(dataEvents: DataEventBuffer) {
         runBlocking {
             val dataClient = Wearable.getDataClient(this@ListeningSyncService)
-            for (event in dataEvents) importIfListeningItem(dataClient, event)
+            for (event in dataEvents) {
+                importIfListeningItem(dataClient, event)
+                importIfHifzItem(dataClient, event)
+            }
         }
     }
 
@@ -37,6 +45,13 @@ class ListeningSyncService : WearableListenerService() {
         if (event.type != DataEvent.TYPE_CHANGED || item.uri.path != WearPaths.LISTENING) return
         val bytes = dataClient.listeningAssetOf(item) ?: return
         importListeningSnapshot(item.uri.host, bytes, history)
+    }
+
+    /** Takes in the event's payload when it is a watch's changed memorising item; others are ignored. */
+    private suspend fun importIfHifzItem(dataClient: DataClient, event: DataEvent) {
+        val item = event.dataItem
+        if (event.type != DataEvent.TYPE_CHANGED || item.uri.path != WearPaths.HIFZ_WATCH) return
+        dataClient.hifzMessageOf(item)?.let { hifzSync.receive(it) }
     }
 }
 

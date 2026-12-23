@@ -3,7 +3,10 @@ package dev.sadakat.qiraat.shared.app
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.sadakat.qiraat.core.domain.hifz.HifzTracker
 import dev.sadakat.qiraat.core.domain.khatm.KhatmTracker
+import dev.sadakat.qiraat.shared.presentation.hifz.HifzSessionViewModel
+import dev.sadakat.qiraat.shared.presentation.hifz.HifzViewModel
 import dev.sadakat.qiraat.shared.presentation.home.HomeViewModel
 import dev.sadakat.qiraat.shared.presentation.khatm.KhatmViewModel
 import dev.sadakat.qiraat.shared.presentation.onboarding.OnboardingViewModel
@@ -37,6 +40,17 @@ internal fun QiraatGraph.khatmViewModel(): KhatmViewModel = viewModel {
         background = background,
     )
 }
+
+private fun QiraatGraph.hifzTracker() = HifzTracker(settings, today = ::today, background = background)
+
+@Composable
+internal fun QiraatGraph.hifzViewModel(): HifzViewModel = viewModel {
+    HifzViewModel(hifzTracker(), quranText, now = ::now)
+}
+
+@Composable
+internal fun QiraatGraph.hifzSessionViewModel(): HifzSessionViewModel =
+    viewModel { HifzSessionViewModel(hifzTracker(), quranText, settings, player) }
 
 @Composable
 internal fun QiraatGraph.settingsViewModel(): SettingsViewModel = viewModel { SettingsViewModel(settings, player) }

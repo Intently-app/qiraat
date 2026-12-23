@@ -107,6 +107,11 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
   divided by the days left, so a missed day spreads over the others; it is fixed when the day begins.
   `KhatmTracker` follows the plan against the listening counts, the chosen recitation and the day.
   `KhatmListening` plays a share surah by surah, because the player's queue is one surah.
+- `hifz/` — memorising with a plan. `HifzPlan` holds the goal (a `KhatmGoal`), its size a day and a
+  `HifzRecord` for every ayah begun. `HifzSchedule` is the pure rule: what a day asks for, and when a marked
+  ayah comes back (1, 3, 7, 14, 30, 60, 120 days while it is solid; tomorrow, and two breaks shorter, after a
+  slip; a day asks for at most twice the plan's ordinary revision, and nothing new while behind, so a plan
+  ends when its sheet says). `HifzTracker` follows it through the days.
 - `reels/AyahOfTheDay` — the widget's ayah for a day, from a list chosen by hand (each one read by itself,
   and short enough to be shown whole; `:app`'s `ArabicPictureTest` holds the list to that).
 - `ListenTracker` — which ayahs count as heard: an ayah counts once its **Arabic** item plays to its
@@ -326,6 +331,9 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
 - `khatm/` — `KhatmCard` (today's share, its play button and the states around it) and `KhatmPlanSheet`
   (what to hear, in how many days, what that asks of a day; ending the plan). `KhatmViewModel` keeps the
   plan's share for the day in the settings and plays it through `KhatmListening`.
+- `hifz/` — `HifzCard` on Home, `HifzPlanSheet`, and `HifzSessionScreen` (its own route): listen, recite with
+  the words hidden, check and mark. `HifzSessionViewModel` plays each ayah on the side
+  (`playPassage(times = …)`, not remembered) and gives the player back as Reels does.
 - `you/` — `YouTab`: a progress card, then the settings grouped as listening (mode, Bangla voice),
   reading (size, translation, follow along, word by word) and appearance (Theme: Auto, Light or
   Dark; Reduce motion), then About. `SettingsViewModel` applies each change at once; a change to
@@ -480,6 +488,14 @@ surahs/tracks are logged and dropped, anything valid goes to `SurahDownloads.dow
 after (each as it is if nothing more is heard) as one data item at `/quran/khatm` (`KhatmMessage`, JSON in
 an asset) when the plan, the day or what has been heard changes. So a new day is right on the watch
 without the phone's app being opened. The watch only shows it; what it hears goes back as listening.
+
+**Memorising plan, phone ↔ watch.** `HifzSync` (`:core:data`, one instance on each side) sends the device's
+own copy of the plan as one data item on every change: the phone's at `/quran/hifz`, each watch's at
+`/quran/hifz/watch` (`HifzMessage`, JSON in an asset). A device marks its own copy, also away from the other,
+and merges what comes (`HifzPlan.mergedWith`): for each ayah the later recitation counts, and on one day the
+mark that brings it back sooner, so the order of arrival doesn't matter. Only the phone makes, changes or ends
+a plan; `startedAt` keeps marks of an ended plan out of the next. The watch revises (`presentation/revision`);
+new ayahs are learnt on the phone.
 
 **Listening, watch → phone.** Each device records what it hears into its own `ListeningHistory`
 (the player records wherever it plays). The watch's `sync/ListeningPublisher` keeps one Wearable
