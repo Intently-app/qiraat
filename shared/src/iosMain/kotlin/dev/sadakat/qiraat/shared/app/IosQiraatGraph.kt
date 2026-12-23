@@ -6,12 +6,14 @@ import dev.sadakat.qiraat.core.data.audio.UrlSessionSurahDownloads
 import dev.sadakat.qiraat.core.data.listening.createListeningHistory
 import dev.sadakat.qiraat.core.data.listening.createSavedPassages
 import dev.sadakat.qiraat.core.data.player.AvQuranPlayer
+import dev.sadakat.qiraat.core.data.player.AvWordAudio
 import dev.sadakat.qiraat.core.data.settings.createQuranSettings
 import dev.sadakat.qiraat.core.data.text.AssetQuranText
 import dev.sadakat.qiraat.core.data.text.AssetWordMeanings
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
+import dev.sadakat.qiraat.core.domain.player.WordAudio
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
@@ -74,6 +76,8 @@ class IosQiraatGraph : QiraatGraph {
         downloads = urlDownloads,
         scope = scope,
     )
+
+    override val wordAudio: WordAudio = AvWordAudio(urlDownloads, scope)
 
     override val khatmListening = KhatmListening(player, scope)
 

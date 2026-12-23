@@ -1,7 +1,6 @@
 package dev.sadakat.qiraat.shared.presentation.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -34,7 +33,6 @@ import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
@@ -52,6 +50,14 @@ import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.model.ArabicWords
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.shared.designsystem.Celestial
+
+/** The word the pointer marks, recited or said on its own; null for none. */
+private val WordPointer.marked: Int?
+    get() = when (this) {
+        is WordPointer.Reciting -> word
+        is WordPointer.Saying -> word
+        WordPointer.Off, WordPointer.Translating -> null
+    }
 
 /** The word pointer's inks: recited words, the word on the pill, words to come, and the pill. */
 private class PointerInk(val recited: Color, val current: Color, val upcoming: Color, val pill: Color)
@@ -75,7 +81,7 @@ private fun pointerInk(): PointerInk {
  * a pill tall enough for it would cover the line above.
  *
  * With [keepCurrentLineInView], the line holding the current word is scrolled into view by the
- * nearest scrolling parent (long ayahs outgrow the screen).
+ * nearest scrolling parent (long ayahs outgrow the screen). With [taps] the text answers taps word by word.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -86,10 +92,11 @@ fun RecitedArabicText(
     modifier: Modifier = Modifier,
     textAlign: TextAlign = TextAlign.Right,
     keepCurrentLineInView: Boolean = false,
+    taps: WordTaps? = null,
 ) {
     val ink = pointerInk()
     val words = remember(text) { ArabicWords.ranges(text) }
-    val currentWord = (pointer as? WordPointer.Reciting)?.let { words.getOrNull(it.word) }
+    val currentWord = pointer.marked?.let(words::getOrNull)
     val annotated = remember(text, words, pointer, ink.upcoming) { pointedText(text, words, pointer, ink) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val requester = remember { BringIntoViewRequester() }
@@ -112,6 +119,15 @@ fun RecitedArabicText(
         onTextLayout = { layout = it },
         modifier = modifier
             .bringIntoViewRequester(requester)
+            .then(
+                if (taps == null) {
+                    Modifier
+                } else {
+                    Modifier.wordTaps(words, taps) { at ->
+                        layout?.let { wordAt(it, words, at, style.fontSize.toPx()) }
+                    }
+                },
+            )
             .drawWithCache {
                 val textLayout = layout
                 // A layout of the previous text can outlive it by a frame.
@@ -143,7 +159,7 @@ fun RecitedArabicText(
  * after a space can wrap to the next line), a little wider than the glyphs and as tall as the
  * stacked marks reach.
  */
-private fun wordPills(layout: TextLayoutResult, range: IntRange, fontSizePx: Float): List<Rect> {
+internal fun wordPills(layout: TextLayoutResult, range: IntRange, fontSizePx: Float): List<Rect> {
     val end = range.last + 1
     val padding = fontSizePx * PILL_PADDING_EM
     return (layout.getLineForOffset(range.first)..layout.getLineForOffset(range.last)).mapNotNull { line ->
@@ -178,6 +194,12 @@ private fun pointedText(text: String, words: List<IntRange>, pointer: WordPointe
 
         WordPointer.Translating -> buildAnnotatedString { withStyle(SpanStyle(color = ink.upcoming)) { append(text) } }
 
+        is WordPointer.Saying -> buildAnnotatedString {
+            append(text)
+            // Drawn with its pill, as the recited word is.
+            words.getOrNull(pointer.word)?.let { addStyle(SpanStyle(color = Color.Transparent), it.first, it.last + 1) }
+        }
+
         is WordPointer.Reciting -> buildAnnotatedString {
             append(text)
             words.forEachIndexed { index, range ->
@@ -205,8 +227,8 @@ private fun onlyWord(text: String, range: IntRange): AnnotatedString = buildAnno
 /**
  * An ayah's Arabic word by word, each word over its meaning, flowing right to left, lit by the
  * word pointer as [RecitedArabicText] is. [meanings] holds one meaning per word of [text] as
- * [ArabicWords] splits it. Rows start at the right edge, or are [centred]. With [onWordClick] a tap on a
- * word reports its index (to play from it).
+ * [ArabicWords] splits it. Rows start at the right edge, or are [centred]. With [taps] a tap on a
+ * word reports its index; one beside the words is left to the parent.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -217,13 +239,12 @@ fun WordByWordText(
     style: TextStyle,
     modifier: Modifier = Modifier,
     centred: Boolean = false,
-    onWordClick: ((Int) -> Unit)? = null,
-    onLongPress: () -> Unit = {},
+    taps: WordTaps? = null,
 ) {
     val ink = pointerInk()
     val meaningInk = Celestial.colors.wordMeaning
     val words = remember(text) { ArabicWords.ranges(text).map { text.substring(it) } }
-    val current = (pointer as? WordPointer.Reciting)?.word
+    val current = pointer.marked
     // Right to left like the Arabic itself: the first word starts the row at the right edge.
     val emToDp = with(LocalDensity.current) { style.fontSize.toDp() }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -238,7 +259,8 @@ fun WordByWordText(
         ) {
             words.forEachIndexed { index, word ->
                 val isCurrent = index == current
-                val dimmed = pointer == WordPointer.Translating || (current != null && index > current)
+                val dimmed =
+                    pointer == WordPointer.Translating || (pointer is WordPointer.Reciting && index > pointer.word)
                 var baseline by remember { mutableFloatStateOf(0f) }
                 Column(
                     Modifier
@@ -255,13 +277,7 @@ fun WordByWordText(
                         }
                         .padding(horizontal = Celestial.spacing.xs, vertical = WORD_PADDING)
                         .then(
-                            if (onWordClick == null) {
-                                Modifier
-                            } else {
-                                Modifier.pointerInput(index, onWordClick) {
-                                    detectTapGestures(onTap = { onWordClick(index) }, onLongPress = { onLongPress() })
-                                }
-                            },
+                            if (taps == null) Modifier else Modifier.wordTaps(index, taps) { index },
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {

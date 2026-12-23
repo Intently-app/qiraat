@@ -40,6 +40,19 @@ class WordTimingsTest {
     }
 
     @Test
+    fun `a word's span is what to play to hear it alone`() {
+        assertEquals(1320L..2450L, basmala.spanMs(2))
+    }
+
+    @Test
+    fun `a word without a time has no span`() {
+        assertEquals(null, basmala.spanMs(-1))
+        assertEquals(null, basmala.spanMs(4))
+        assertEquals(null, WordTimings(IntArray(0)).spanMs(0))
+        assertEquals(null, WordTimings(intArrayOf(0, 500, 500, 500)).spanMs(1)) // nothing to hear
+    }
+
+    @Test
     fun `an ayah without timings has no word`() {
         assertEquals(-1, WordTimings(IntArray(0)).wordAt(100))
     }

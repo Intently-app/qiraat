@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.shared.presentation.reader
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.sadakat.qiraat.core.domain.audio.QuranAudioUrls
 import dev.sadakat.qiraat.core.domain.model.ArabicWords
 import dev.sadakat.qiraat.core.domain.model.Ayah
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
@@ -13,7 +14,10 @@ import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.model.SurahListening
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
+import dev.sadakat.qiraat.core.domain.player.QuranWord
+import dev.sadakat.qiraat.core.domain.player.WordAudio
 import dev.sadakat.qiraat.core.domain.player.WordPointer
+import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
@@ -76,6 +80,10 @@ data class SurahReaderUiState(
     val wordMeanings: Map<Int, List<String>> = emptyMap(),
     /** The long-pressed ayah's actions (its words with their meanings); null while they are closed. */
     val ayahActions: AyahActionsUi? = null,
+    /** The ayahs whose words can be tapped to hear: those the reciter's word times are known for. */
+    val sayableAyahs: Set<Int> = emptySet(),
+    /** The tapped word being said, if any. */
+    val saying: QuranWord? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest: drop the meanings of a language switched away from.
@@ -94,6 +102,8 @@ class SurahReaderViewModel(
     private val watch: WatchConnection,
     history: ListeningHistory,
     wordMeanings: WordMeanings,
+    private val timings: AudioTimings,
+    private val wordAudio: WordAudio,
 ) : ViewModel() {
 
     private data class ReaderLoad(
@@ -124,6 +134,10 @@ class SurahReaderViewModel(
     init {
         viewModelScope.launch { settings.mode.collect { currentMode = it } }
         viewModelScope.launch { settings.banglaVoice.collect { currentVoice = it } }
+        // The recitation starting again, from anywhere, talks over a word still being said.
+        viewModelScope.launch {
+            player.nowPlaying.map { it?.isPlaying == true }.distinctUntilChanged().collect { if (it) wordAudio.stop() }
+        }
     }
 
     private data class Heard(val perAyah: List<Int>, val listening: SurahListening?)
@@ -170,6 +184,13 @@ class SurahReaderViewModel(
             }
         }
 
+    /** The ayahs with word times in the recitation the mode plays; none if they fail to load. */
+    private val sayable = combine(settings.mode, settings.banglaVoice) { mode, voice -> mode.tracks(voice).first() }
+        .distinctUntilChanged()
+        .flatMapLatest { reciter ->
+            flow { emit(timings.wordTimings(surahNumber, reciter).keys) }.catch { emit(emptySet()) }
+        }
+
     private data class Actions(val openAyah: Int?, val mode: RecitationMode, val meanings: Map<Int, List<String>>)
 
     private val actions = combine(openAyah, settings.mode, glossaryMeanings, ::Actions)
@@ -181,7 +202,8 @@ class SurahReaderViewModel(
         combine(player.nowPlaying, message, actions) { nowPlaying, message, actions ->
             Triple(nowPlaying, message, actions)
         },
-    ) { load, reading, (states, heard), (nowPlaying, message, actions) ->
+        combine(sayable, wordAudio.saying, ::Pair),
+    ) { load, reading, (states, heard), (nowPlaying, message, actions), (sayable, saying) ->
         SurahReaderUiState(
             surah = load.surah,
             ayahs = load.ayahs,
@@ -197,6 +219,8 @@ class SurahReaderViewModel(
             listening = heard.listening,
             wordMeanings = reading.meanings,
             ayahActions = actionsOf(load, actions),
+            sayableAyahs = sayable,
+            saying = saying?.takeIf { it.surah == surahNumber },
         )
     }.stateIn(
         viewModelScope,
@@ -244,9 +268,19 @@ class SurahReaderViewModel(
         downloads.remove(surahNumber, currentMode.tracks(currentVoice))
     }
 
-    /** Plays from word [word] (0-based) of [ayah] in the current mode. */
-    fun playFromWord(ayah: Int, word: Int) {
-        player.playFromWord(surahNumber, ayah, word, currentMode)
+    /** Says word [word] (0-based) of [ayah] alone, as the mode's reciter does; a playing recitation pauses for it. */
+    fun sayWord(ayah: Int, word: Int) {
+        viewModelScope.launch {
+            val reciter = currentMode.tracks(currentVoice).first()
+            val spanMs = timings.wordTimings(surahNumber, reciter)[ayah]?.spanMs(word) ?: return@launch
+            if (player.nowPlaying.value?.isPlaying == true) player.togglePlayPause()
+            val file = QuranAudioUrls.verse(reciter, QuranMeta.globalAyah(surahNumber, ayah))
+            wordAudio.say(QuranWord(surahNumber, ayah, word), file, spanMs)
+        }
+    }
+
+    override fun onCleared() {
+        wordAudio.stop()
     }
 
     /** Repeats [ayah] in the current mode until changed. */
