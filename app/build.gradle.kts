@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.kover)
     alias(libs.plugins.baselineprofile)
+    alias(libs.plugins.roborazzi)
 }
 
 val qiraatVersionCode = providers.gradleProperty("qiraat.versionCode").get().toInt()
@@ -83,6 +84,10 @@ hilt {
     enableAggregatingTask = false
 }
 
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
+}
+
 dependencies {
     implementation(project(":core:data"))
     // The UI, shared with iOS: the phone app hosts it (MainActivity) and provides its ports.
@@ -103,6 +108,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
 
+    // Home-screen widgets
+    implementation(libs.glance.appwidget)
+
     // Wearable Data Layer
     implementation(libs.play.services.wearable)
 
@@ -119,6 +127,7 @@ dependencies {
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.kotlinx.coroutines.guava)
 
     // Hilt
     implementation(libs.hilt.android)
@@ -136,6 +145,7 @@ dependencies {
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.compiler)
     testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
     testImplementation(libs.androidx.test.core.ktx)
     testImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

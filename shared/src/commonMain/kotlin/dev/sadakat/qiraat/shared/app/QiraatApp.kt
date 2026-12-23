@@ -20,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -35,15 +36,23 @@ import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.playback_error_failed
 import dev.sadakat.qiraat.shared.resources.playback_error_network
 import dev.sadakat.qiraat.shared.resources.playback_retry
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Qira'at, the same on every platform: onboarding on a new install, then the tabs, the reader,
  * the full player, Progress and About, in the Celestial theme the settings choose. Until the
- * settings are read nothing is drawn, so the first frame already has the right sky.
+ * settings are read nothing is drawn, so the first frame already has the right sky. [openings] are the
+ * places the platform is asked to open, by a widget for one.
  */
 @Composable
-fun QiraatApp(graph: QiraatGraph, platform: QiraatPlatform, modifier: Modifier = Modifier) {
+fun QiraatApp(
+    graph: QiraatGraph,
+    platform: QiraatPlatform,
+    modifier: Modifier = Modifier,
+    openings: Flow<AppOpening> = emptyFlow(),
+) {
     val prefs by graph.settings.readingPrefs.collectAsStateWithLifecycle(null)
     val onboarded by graph.settings.onboardingDone.collectAsStateWithLifecycle(null)
     val loadedPrefs = prefs ?: return
@@ -62,13 +71,18 @@ fun QiraatApp(graph: QiraatGraph, platform: QiraatPlatform, modifier: Modifier =
             reduceMotion = loadedPrefs.reduceMotion,
             arabicScale = loadedPrefs.arabicTextSize.scale,
         ) {
-            AppNavigation(graph, platform, modifier)
+            AppNavigation(graph, platform, openings, modifier)
         }
     }
 }
 
 @Composable
-private fun AppNavigation(graph: QiraatGraph, platform: QiraatPlatform, modifier: Modifier = Modifier) {
+private fun AppNavigation(
+    graph: QiraatGraph,
+    platform: QiraatPlatform,
+    openings: Flow<AppOpening>,
+    modifier: Modifier = Modifier,
+) {
     val navController = rememberNavController()
     // One player ViewModel for the whole app: the mini player, the full player and errors share it.
     val playerViewModel = graph.playerViewModel()
@@ -101,6 +115,18 @@ private fun AppNavigation(graph: QiraatGraph, platform: QiraatPlatform, modifier
         PlaybackErrors(playerViewModel)
     }
     RatingRequests(graph, platform)
+    LaunchedEffect(navController, openings) { openings.collect(navController::open) }
+}
+
+/** Goes to [opening] from the tabs, whatever was open: back then leads there. */
+private fun NavHostController.open(opening: AppOpening) {
+    popBackStack<TabsRoute>(inclusive = false)
+    when (opening) {
+        AppOpening.Home -> Unit
+        AppOpening.Player -> navigate(PlayerRoute)
+        AppOpening.Progress -> navigate(ProgressRoute)
+        is AppOpening.Reader -> navigate(ReaderRoute(opening.surah, opening.ayah))
+    }
 }
 
 /** Watches for a finished surah while the app is on screen (see [RatingPrompt]). */

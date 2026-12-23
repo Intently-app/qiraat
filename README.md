@@ -83,6 +83,8 @@ Few features, each one made for listening:
 - **Wear OS app** — Wear Material 3: a small hub (surahs, juz, downloaded, recitation), surah
   download and play, Now playing with an ayah-progress ring and crown volume, the whole ayah text,
   and speed / repeat / sleep options. The phone's reader can send a surah download to the watch.
+- **Home-screen widgets** (Android) — continue listening with play/pause, an ayah for each day with its
+  meaning, and how much of the Quran you have heard.
 - **Wear OS tiles** — continue listening, or see the ayah and pause, one swipe from the watch face; and
   today's portion of your Khatm plan, played with one tap.
 

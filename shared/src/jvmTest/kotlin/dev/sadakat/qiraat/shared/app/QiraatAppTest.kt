@@ -45,6 +45,8 @@ import dev.sadakat.qiraat.core.testing.FakeWordMeanings
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -96,6 +98,7 @@ class QiraatAppTest {
         val shared = mutableListOf<String>()
         val images = mutableListOf<ByteArray>()
         var ratingRequests = 0
+        val openings = Channel<AppOpening>(Channel.CONFLATED)
         override fun shareText(text: String) {
             shared += text
         }
@@ -119,7 +122,7 @@ class QiraatAppTest {
             setContent {
                 // A phone's layout in dp at a low density: every frame draws the sky on the CPU here.
                 CompositionLocalProvider(LocalDensity provides Density(DENSITY)) {
-                    QiraatApp(graph, platform)
+                    QiraatApp(graph, platform, openings = platform.openings.receiveAsFlow())
                 }
             }
             settle()
@@ -393,6 +396,24 @@ class QiraatAppTest {
             mainClock.advanceTimeBy(RatingPrompt.REST_MS + SETTLE_MS)
         }
         assertEquals(1, platform.ratingRequests)
+    }
+
+    @Test
+    fun `a widget opens its place over the tabs, whatever was open`() {
+        val platform = TestPlatform()
+        platform.openings.trySend(AppOpening.Reader(surah = 1, ayah = 3))
+        app(TestGraph(), platform) {
+            onNodeWithTag("reader").assertExists()
+
+            platform.openings.trySend(AppOpening.Progress)
+            settle()
+            onNodeWithTag("progress_list").assertExists()
+
+            platform.openings.trySend(AppOpening.Home)
+            settle()
+            onNodeWithTag("progress_list").assertDoesNotExist()
+            onNodeWithTag("reader").assertDoesNotExist()
+        }
     }
 
     @Test

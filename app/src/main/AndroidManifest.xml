@@ -49,6 +49,41 @@
         </service>
 
 
+        <!-- Home-screen widgets -->
+        <receiver
+            android:name=".widget.ContinueWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_continue_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_continue" />
+        </receiver>
+        <receiver
+            android:name=".widget.AyahWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_ayah_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ayah" />
+        </receiver>
+        <receiver
+            android:name=".widget.ProgressWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_progress_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_progress" />
+        </receiver>
+
         <!-- Shares Reels' passage pictures from the cache (see MainActivity.shareImage). -->
         <provider
             android:name="androidx.core.content.FileProvider"
