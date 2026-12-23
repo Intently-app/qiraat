@@ -72,6 +72,8 @@ Few features, each one made for listening:
   Foundation translation with Alafasy, **Sayed Ismat Toha** with Abdul Basit (mujawwad), or
   **Shareef Baezeed Mahmood** with Sudais. Each voice plays with its own recording's reciter (and
   that reciter's word pointer); the watch follows the phone's choice.
+- **Play on a speaker or TV** (Android, debug builds until tried on a real one) — Google Cast, from the full
+  player: the surah goes on where it was, with repeat, speed and the sleep timer, and comes back to the phone.
 - **Mini player and full player** — the mini player floats over the tabs and shows what plays and
   how far through the surah; tap it for the full-screen player, centred on the ayah, with the voice
   arches as a soft glow behind it: the ayah large with the word pointer (and, word by word, the
