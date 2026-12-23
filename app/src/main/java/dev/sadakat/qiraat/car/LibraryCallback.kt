@@ -103,8 +103,9 @@ class LibraryCallback(
     }
 
     /** What was heard and downloaded is for the car and the system (and this app), not for any app that asks. */
-    private fun MediaSession.maySeePersonal(browser: ControllerInfo): Boolean =
-        browser.isTrusted || isAutoCompanionController(browser) || isAutomotiveController(browser)
+    private fun MediaSession.maySeePersonal(browser: ControllerInfo): Boolean = browser.isTrusted ||
+        // These two go by the package's name alone.
+        (browser.isPackageNameVerified && (isAutoCompanionController(browser) || isAutomotiveController(browser)))
 
     private fun pageOf(
         items: List<MediaItem>,

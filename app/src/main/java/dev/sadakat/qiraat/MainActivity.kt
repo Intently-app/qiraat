@@ -105,6 +105,8 @@ class MainActivity :
         openingOf(intent)?.let(openings::trySend)
         if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
             lifecycleScope.launch {
+                // On a new install the welcome comes first, and then what was asked for.
+                graph.settings.onboardingDone.first { it }
                 val start = library.startOfSpoken(intent.getStringExtra(SearchManager.QUERY).orEmpty())
                 graph.player.play(start.surah, start.ayah, start.mode)
                 openings.trySend(AppOpening.Player)

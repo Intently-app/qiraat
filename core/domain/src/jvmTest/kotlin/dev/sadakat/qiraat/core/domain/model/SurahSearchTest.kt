@@ -25,15 +25,34 @@ class SurahSearchTest {
     }
 
     @Test
-    fun `spoken words find one surah`() {
-        val nasr = surah(110, "An-Nasr", "Divine Support", "سُورَةُ النَّصۡرِ")
-        val surahs = listOf(fatiha, baqara, yaseen, rahman, nasr, ikhlaas, naas)
+    fun `every surah is found by its own name, with and without the article, in Arabic, and by number`() {
+        val article = Regex("^(Al|An|Ar|As|Ash|At|Ad|Adh|Az)-")
+        for (surah in bundled) {
+            val plain = surah.nameEnglish.replace(article, "")
+            for (words in listOf(
+                surah.nameEnglish,
+                "surah $plain",
+                "play surah ${surah.nameEnglish.replace('-', ' ')} on Qira'at",
+                plain.replace("aa", "a").replace("ee", "i").replace("oo", "u").replace("'", ""),
+                surah.nameArabic,
+                "surah ${surah.number}",
+                "play surah number ${surah.number}",
+            )) {
+                assertEquals(words, surah.nameEnglish, SurahSearch.best(bundled, words)?.nameEnglish)
+            }
+        }
+    }
 
-        assertEquals(naas, SurahSearch.best(surahs, "play surah Nas"))
-        assertEquals(nasr, SurahSearch.best(surahs, "An-Nasr"))
-        assertEquals(yaseen, SurahSearch.best(surahs, "Surah Yasin"))
-        assertEquals(baqara, SurahSearch.best(surahs, "recite 2"))
-        for (words in listOf("", "surah", "play", "some music")) assertNull(words, SurahSearch.best(surahs, words))
+    @Test
+    fun `spoken words that name no surah find none, and a meaning or a part of a name finds one`() {
+        val none = listOf("", "surah", "play", "play it", "it", "in", "me", "the", "al", "some music", "surah 115")
+        for (words in none) {
+            assertNull(words, SurahSearch.best(bundled, words))
+        }
+        assertEquals(2, SurahSearch.best(bundled, "the cow")?.number)
+        assertEquals(114, SurahSearch.best(bundled, "play surah Nas")?.number)
+        assertEquals(3, SurahSearch.best(bundled, "Imran")?.number)
+        assertEquals(1, SurahSearch.best(bundled, "surah Fateha")?.number)
     }
 
     @Test

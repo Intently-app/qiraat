@@ -15,6 +15,7 @@ object SurahSearch {
 
     /** Common names that no folding reaches. */
     private val alsoCalled = mapOf(
+        1 to "Al-Fateha",
         17 to "Bani Israil",
         62 to "Juma",
         74 to "Al-Muddassir",
@@ -26,8 +27,21 @@ object SurahSearch {
 
     private val surahWord = Regex("^(surat|surah|sura)( +|$)")
 
-    /** What an assistant may leave before the name. */
-    private val command = Regex("^(play|recite|listen to)( +|$)")
+    /** What an assistant may leave around the name, in the order it is taken off. */
+    private val aroundTheName = listOf(
+        Regex(" (on|in|with) qira.?at$"),
+        Regex("^(play|recite|listen to)( +|$)"),
+        Regex("^(surat|surah|sura|سورة)( +|$)"),
+        Regex("^(number|no\\.?)( +|$)"),
+    )
+
+    /** The before a name or a meaning, however the next letter changes it. */
+    private val article = Regex("^(al|an|ar|as|ash|at|ath|ad|adh|az|the)[- ]")
+    private const val ARABIC_SURAH = "سوره"
+    private const val ARABIC_ARTICLE = "ال"
+
+    /** Shorter words are in too many names to mean one of them. */
+    private const val SHORTEST_PART = 4
 
     /** What is no name but folds into part of one: a letter held down (zzz), and Allah, in Al-A'la. */
     private val noName = Regex("([a-z])\\1{2,}|allah")
@@ -54,14 +68,33 @@ object SurahSearch {
     }
 
     /**
-     * The one surah of [surahs] that [spoken] words ask for ("play surah An-Nas"): of those that match, the
-     * one with the shortest name, so Nas is An-Nas and not An-Nasr. Null when they name none.
+     * The one surah of [surahs] that [spoken] words ask for ("play surah An-Nas", "surah 18"), or null when they
+     * name none. A whole name comes first, then what one means, then a part of either: so Alaq is Al-Alaq and
+     * not At-Talaaq, and small words that are in many names pick nothing.
      */
     fun best(surahs: List<Surah>, spoken: String): Surah? {
-        val query = spoken.trim().lowercase().replace(command, "").trim()
-        if (query.isEmpty() || surahWord.matches(query)) return null
-        return surahs.filter { matches(it, query) }.minByOrNull { latin(it.nameEnglish).length }
+        val asked = aroundTheName.fold(spoken.trim().lowercase()) { words, extra -> words.replace(extra, "").trim() }
+        asked.toIntOrNull()?.let { number -> return surahs.firstOrNull { it.number == number } }
+        val wanted = keys(asked) + arabicName(asked) - ""
+        val part = wanted.filter { it.length >= SHORTEST_PART }
+        return surahs.firstOrNull { surah -> names(surah).any { it in wanted } }
+            ?: surahs.firstOrNull { surah -> keys(surah.meaningEnglish).any { it in wanted } }
+            ?: surahs.firstOrNull { surah -> names(surah).any { name -> part.any(name::startsWith) } }
+            ?: surahs.firstOrNull { surah ->
+                (names(surah) + keys(surah.meaningEnglish)).any { name -> part.any(name::contains) }
+            }
     }
+
+    /** What [surah] is called, as [best] compares it: in Latin letters with and without the article, and in Arabic. */
+    private fun names(surah: Surah): Set<String> =
+        listOfNotNull(surah.nameEnglish, alsoCalled[surah.number]).flatMap(::keys).toSet() +
+            arabicName(surah.nameArabic)
+
+    private fun keys(name: String): Set<String> =
+        setOf(sounds(name), sounds(name.lowercase().replace(article, ""))) - ""
+
+    /** An Arabic name's letters, without the word surah and the article. */
+    private fun arabicName(name: String): String = arabic(name).removePrefix(ARABIC_SURAH).removePrefix(ARABIC_ARTICLE)
 
     private fun matchesName(surah: Surah, query: String): Boolean {
         val arabicQuery = arabic(query)
