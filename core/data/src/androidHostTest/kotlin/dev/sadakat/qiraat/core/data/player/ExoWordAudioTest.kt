@@ -1,6 +1,8 @@
 package dev.sadakat.qiraat.core.data.player
 
 import android.content.Context
+import android.media.AudioManager
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -19,6 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import java.io.File
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -32,7 +35,9 @@ class ExoWordAudioTest {
     private var made = 0
     private val player: ExoPlayer by lazy {
         made++
-        TestExoPlayerBuilder(context).build()
+        TestExoPlayerBuilder(context).build().apply {
+            setAudioAttributes(AudioAttributes.Builder().setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
+        }
     }
     private val audio = ExoWordAudio { player }
     private val word = QuranWord(2, 5, 1)
@@ -78,6 +83,17 @@ class ExoWordAudioTest {
         audio.say(word, file, 0L..500L)
         assertEquals(word, audio.saying.value)
         runMainLooperUntil { audio.saying.value == null && player.playbackState == Player.STATE_IDLE }
+    }
+
+    /** ExoPlayer waits out a short interruption and then goes on: too late for a word. */
+    @Test
+    fun `a word interrupted for a moment is over too`() {
+        audio.say(word, silence(seconds = 4), 0L..3_000L)
+        runMainLooperUntil { player.isPlaying }
+        val shadow = shadowOf(context.getSystemService(AudioManager::class.java))
+        shadow.lastAudioFocusRequest.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        runMainLooperUntil { audio.saying.value == null }
+        assertEquals(Player.STATE_IDLE, player.playbackState)
     }
 
     @Test

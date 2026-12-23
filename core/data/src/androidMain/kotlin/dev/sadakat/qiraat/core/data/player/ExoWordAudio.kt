@@ -35,6 +35,11 @@ class ExoWordAudio(private val createPlayer: () -> ExoPlayer) : WordAudio {
             // A call or another app's sound took over, or the headphones were unplugged: a word isn't resumed.
             if (!playWhenReady) stop()
         }
+
+        // A short interruption: ExoPlayer would wait silently and say the word afterwards.
+        override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) stop()
+        }
     }
 
     override fun say(word: QuranWord, file: QuranAudioUrls.AudioFile, spanMs: LongRange) {
