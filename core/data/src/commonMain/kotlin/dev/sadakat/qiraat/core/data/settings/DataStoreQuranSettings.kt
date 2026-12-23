@@ -31,7 +31,9 @@ import kotlinx.coroutines.flow.map
  * store for that file (Android: the Context delegate; iOS: a store under Application Support), so
  * the stored keys and the file name are the same everywhere.
  */
-class DataStoreQuranSettings(private val dataStore: DataStore<Preferences>) : QuranSettings {
+class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
+
+    private val dataStore = BackgroundDataStore(store)
 
     override val mode: Flow<RecitationMode> =
         dataStore.data.map { preferences ->

@@ -66,6 +66,10 @@ class MainActivityTest {
         assertTrue(waiting.getBoolean("waiting"))
         assertTrue(savedAfter(waiting).getBoolean("waiting"))
 
+        val reopened = Robolectric.buildActivity(MainActivity::class.java, link).create()
+        reopened.newIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
+        assertEquals(link.data, reopened.get().intent.data)
+
         waiting.putBoolean("waiting", false)
         assertFalse(savedAfter(waiting).getBoolean("waiting"))
     }

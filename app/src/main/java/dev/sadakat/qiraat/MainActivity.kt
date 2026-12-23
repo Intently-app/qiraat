@@ -77,17 +77,18 @@ class MainActivity :
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Made anew (after a rotation, or from the recent apps), it was opened by its intent already.
-        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        val stillWaiting = savedInstanceState?.getBoolean(STATE_WAITING) == true
-        if (stillWaiting || (savedInstanceState == null && !fromHistory)) follow(intent)
-
         val settings = graph.settings
         val prefs = runBlocking { settings.readingPrefs.first() }
         paintWindow(prefs.themeMode.isNight(isSystemNight()))
 
         // A new install is asked as it finishes onboarding, once it knows what the app is for.
         if (runBlocking { settings.onboardingDone.first() }) askForNotifications()
+
+        // After the blocking reads above: what this starts reads the settings on this thread too.
+        // Made anew (after a rotation, or from the recent apps), it was opened by its intent already.
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val stillWaiting = savedInstanceState?.getBoolean(STATE_WAITING) == true
+        if (stillWaiting || (savedInstanceState == null && !fromHistory)) follow(intent)
 
         setContent {
             val current by settings.readingPrefs.collectAsStateWithLifecycle(null)
@@ -103,7 +104,8 @@ class MainActivity :
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
+        // Come back to by its icon, the app still owes what it was opened for before.
+        if (asksForSomething(intent)) setIntent(intent)
         follow(intent)
     }
 
@@ -111,6 +113,9 @@ class MainActivity :
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_WAITING, waiting)
     }
+
+    private fun asksForSomething(intent: Intent): Boolean =
+        intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH || openingOf(intent) != null
 
     /** Opens the place [intent] names, or plays what was asked of an assistant. */
     private fun follow(intent: Intent) {
