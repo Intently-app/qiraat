@@ -72,7 +72,7 @@ Strings: `shared/src/commonMain/composeResources/values/strings*.xml` (`Res.stri
 | `di/QuranModule.kt`, `di/MediaModule.kt`, `di/WatchModule.kt` | Hilt |
 | `service/QuranPlaybackService.kt` | `MediaSessionService` |
 | `watch/WatchLink.kt` | `WatchConnection` over the Wearable Data Layer |
-| `watch/ListeningSync.kt`, `watch/ListeningSyncService.kt`, `watch/BanglaVoiceSync.kt` | sync with the watch |
+| `watch/ListeningSync.kt`, `watch/ListeningSyncService.kt`, `watch/BanglaVoiceSync.kt`, `watch/KhatmSync.kt` | sync with the watch |
 
 ## Design tokens for the watch — `core/designsystem/src/main/kotlin/dev/sadakat/qiraat/core/designsystem/`
 `QiraatTheme.kt`, `ref/` (palettes), `color/QiraatColors.kt`, `scale/`, `type/`, `shape/`,

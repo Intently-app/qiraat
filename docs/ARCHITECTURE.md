@@ -103,6 +103,7 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
   the days, how often each ayah had been heard when it began (an ayah counts once it is heard more often)
   and today's share. `KhatmPlanner` splits by listening time: a day's share is what is still unheard
   divided by the days left, so a missed day spreads over the others; it is fixed when the day begins.
+  `KhatmTracker` follows the plan against the listening counts, the chosen recitation and the day.
   `KhatmListening` plays a share surah by surah, because the player's queue is one surah.
 - `ListenTracker` — which ayahs count as heard: an ayah counts once its **Arabic** item plays to its
   end; skipping it, starting it in the middle or jumping forward inside it doesn't count; each
@@ -429,6 +430,11 @@ action); continue and resume launch `MainActivity` with `WearIntents` extras, be
 is in the foreground and may start the playback service. `TileRefresher` requests a redraw
 (debounced) when the surah, ayah or play state changes.
 
+A second tile (`tile/KhatmTileService`) shows today's portion of the phone's Khatm plan
+(`khatmTileStateOf(message, today)`). It reads the phone's data item each time it is drawn, is redrawn
+when that changes and at midnight, and its Play launches `MainActivity`, which plays the portion through
+the same `KhatmListening` as the phone.
+
 ## Phone ↔ watch
 
 The reader's "send to watch" action (and onboarding's offline step) calls `WatchConnection`, a
@@ -441,6 +447,11 @@ nodes by the `qandeel_watch_app` capability (declared in each app's `res/values/
 On the watch, `service/QuranMessageService` (a `WearableListenerService`) receives it; payload
 handling lives in the top-level `handleQuranMessage` function (unit-tested): bad payloads or invalid
 surahs/tracks are logged and dropped, anything valid goes to `SurahDownloads.download`.
+
+**Khatm plan, phone → watch.** `watch/KhatmSync` puts the plan's portions for today and the six days
+after (each as it is if nothing more is heard) as one data item at `/quran/khatm` (`KhatmMessage`, JSON in
+an asset) when the plan, the day or what has been heard changes. So a new day is right on the watch
+without the phone's app being opened. The watch only shows it; what it hears goes back as listening.
 
 **Listening, watch → phone.** Each device records what it hears into its own `ListeningHistory`
 (the player records wherever it plays). The watch's `sync/ListeningPublisher` keeps one Wearable
