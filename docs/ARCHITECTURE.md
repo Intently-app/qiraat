@@ -99,6 +99,8 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
 - `SleepTimer` — status, fade volume and "is due" from explicit timestamps: the last 20 s fade out
   on an equal-power curve, and the end-of-surah stop fades over the last seconds of recitation in
   wall time (media time divided by the speed).
+- `PlayOn` — which surah follows when one has been recited to its end: the next one, unless the listener
+  turned that off, a repeat or a passage was playing, the sleep timer stops there, or it was An-Nas.
 - `khatm/` — a plan to hear the Quran, some juz or some surahs in so many days. `KhatmPlan` holds the goal,
   the days, how often each ayah had been heard when it began (an ayah counts once it is heard more often)
   and today's share. `KhatmPlanner` splits by listening time: a day's share is what is still unheard
@@ -119,7 +121,7 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
 | Port | Package | What it gives |
 | --- | --- | --- |
 | `QuranText` | `repository/` | All surahs and every surah's ayahs (offline, from assets) |
-| `QuranSettings` | `repository/` | `Flow<RecitationMode>`, `Flow<BanglaVoice>`, `Flow<LastPosition?>`, `Flow<ReadingPrefs>`, `Flow<PlaybackSpeed>` and `Flow<Boolean>` onboarding done (an update from a version without onboarding counts as done), persisted; Reels' `ReelQueue` (the shuffled round and position) and `ReelsPrefs` (loop, the swipe hint) |
+| `QuranSettings` | `repository/` | `Flow<RecitationMode>`, `Flow<BanglaVoice>`, `Flow<LastPosition?>`, `Flow<ReadingPrefs>`, `Flow<PlaybackSpeed>`, `Flow<Boolean>` play on to the next surah (on by default) and `Flow<Boolean>` onboarding done (an update from a version without onboarding counts as done), persisted; Reels' `ReelQueue` (the shuffled round and position) and `ReelsPrefs` (loop, the swipe hint) |
 | `SurahDownloads` | `repository/` | `StateFlow<Map<Int, Map<Track, SurahDownloadState>>>` (surah number → track → state), `download(surah, tracks)`, `remove(surah, tracks)` |
 | `QuranPlayer` | `player/` | `StateFlow<NowPlaying?>` (with speed and repeat), `StateFlow<String?>` error, `StateFlow<SleepTimerStatus>`, `Flow<PlaybackProgress>` (ticks while playing) and `Flow<WordPointer>` (once per word); `play`, `togglePlayPause`, `nextAyah`, `previousAyah`, `seekTo(surahPositionMs)`, `stop`, `restoreLast`, `setRepeat`, `setSpeed`, `setSleepTimer`; `playPassage(surah, from, to, mode, remember, loop)` plays a passage alone, once (then `NowPlaying.ended`), without moving the saved position unless asked |
 | `AudioTimings` | `repository/` | Each surah's `WordTimings` by ayah (ayah 0 = the basmala, recited from 1:1's file) and every audio file's length |
@@ -248,6 +250,12 @@ a translation the repeat waits for it. `NowPlaying.isPlaying` stays true across 
 ticks `SleepTimer` on a monotonic clock (every second, ten times a second while fading), sets the
 player's volume, pauses when due and restores the volume; the end-of-surah stop wins over a range
 that loops the last ayah.
+
+**On to the next surah.** At a surah's end both players ask `PlayOn`. On Android the next surah's queue is
+made while the last ayah plays and replaces the old one inside the player's own "ended" callback, so
+`playWhenReady` never drops and the session service stays in the foreground (Android wouldn't let it come
+back there from the background). `NowPlaying.playedOn` marks a surah that began this way: the rating prompt
+then waits for the listener's next pause. Khatm, Reels and onboarding's sample are passages, so they stop.
 
 **The surah as one timeline.** Each ayah (and its translation) is a file of its own, but the
 bundled file lengths (`AudioTimings.durationMs`) lay the queue end to end (`SurahTimeline`, built
@@ -440,7 +448,7 @@ Wear Material 3 throughout (`MaterialLibraryTest` keeps the legacy library out):
 `ScreenScaffold` + `TransformingLazyColumn` (rotary scrolling built in) with edge buttons for each
 screen's main action. A small hub (surahs, juz, downloaded, recitation), the surah screen, Now
 playing as a pager (controls with an ayah-progress ring and crown volume through `StreamVolume`,
-then the whole ayah text) and an options screen (speed, repeat, sleep).
+then the whole ayah text) and an options screen (speed, repeat, sleep, the next surah).
 
 The tile (`tile/QuranTileService`, a `Material3TileService`) renders `tileStateOf(nowPlaying,
 lastPosition)`: continue, or what's queued with pause/resume. Pause is handled in place (a load

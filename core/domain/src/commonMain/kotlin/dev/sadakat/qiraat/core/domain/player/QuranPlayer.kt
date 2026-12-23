@@ -26,6 +26,8 @@ data class NowPlaying(
     val endedForSleep: Boolean = false,
     /** The queue is a passage of [QuranPlayer.playPassage], not a surah. */
     val isPassage: Boolean = false,
+    /** The surah began by itself, when the one before it had been recited to its end ([PlayOn]). */
+    val playedOn: Boolean = false,
 ) {
     /** Ayahs in the playing surah. */
     val ayahCount: Int get() = QuranMeta.ayahCount(surah)
@@ -79,6 +81,7 @@ interface QuranPlayer {
      * Replaces the queue with [surah] in [mode] and starts at [fromAyah] (0 = basmala), playing unless
      * [playWhenReady] is false (then it waits, paused, at that ayah). Arabic + Bangla uses the
      * [dev.sadakat.qiraat.core.domain.repository.QuranSettings.banglaVoice] stored at the time.
+     * When the surah ends the next one begins, unless [PlayOn] says to stop there.
      */
     fun play(surah: Int, fromAyah: Int = 1, mode: RecitationMode, playWhenReady: Boolean = true)
 

@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.map
  * store for that file (Android: the Context delegate; iOS: a store under Application Support), so
  * the stored keys and the file name are the same everywhere.
  */
+@Suppress("TooManyFunctions") // One setter per setting.
 class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
 
     private val dataStore = BackgroundDataStore(store)
@@ -92,6 +93,12 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
 
     override suspend fun setPlaybackSpeed(speed: PlaybackSpeed) {
         dataStore.edit { it[PLAYBACK_SPEED] = speed.name }
+    }
+
+    override val playOn: Flow<Boolean> = dataStore.data.map { it[PLAY_ON] ?: true }
+
+    override suspend fun setPlayOn(on: Boolean) {
+        dataStore.edit { it[PLAY_ON] = on }
     }
 
     // Never set: a new install has no settings at all, while someone updating from a version
@@ -183,6 +190,7 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val UI_STYLE = stringPreferencesKey("ui_style")
         val PLAYBACK_SPEED = stringPreferencesKey("playback_speed")
+        val PLAY_ON = booleanPreferencesKey("play_on")
         val BANGLA_VOICE = stringPreferencesKey("bangla_voice")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")

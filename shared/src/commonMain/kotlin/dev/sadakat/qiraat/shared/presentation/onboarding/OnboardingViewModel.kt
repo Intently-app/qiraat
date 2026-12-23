@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
+import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
 import dev.sadakat.qiraat.core.domain.model.WordByWord
@@ -127,7 +128,14 @@ class OnboardingViewModel(
         previewVoice.value = voice
         viewModelScope.launch {
             settings.setBanglaVoice(voice)
-            player.play(SAMPLE_SURAH, fromAyah = 1, mode = RecitationMode.ARABIC_BANGLA)
+            // A passage, so that Al-Baqara doesn't follow the sample.
+            player.playPassage(
+                SAMPLE_SURAH,
+                fromAyah = 1,
+                toAyah = QuranMeta.ayahCount(SAMPLE_SURAH),
+                mode = RecitationMode.ARABIC_BANGLA,
+                remember = true,
+            )
         }
     }
 

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /** In-memory [QuranSettings]. */
+@Suppress("TooManyFunctions") // One setter per setting.
 class FakeQuranSettings(
     mode: RecitationMode = RecitationMode.ARABIC_BANGLA,
     lastPosition: LastPosition? = null,
@@ -27,6 +28,7 @@ class FakeQuranSettings(
     override val lastPosition = MutableStateFlow(lastPosition)
     override val readingPrefs = MutableStateFlow(readingPrefs)
     override val playbackSpeed = MutableStateFlow(playbackSpeed)
+    override val playOn = MutableStateFlow(true)
     override val banglaVoice = MutableStateFlow(banglaVoice)
     override val onboardingDone = MutableStateFlow(onboardingDone)
     override val reelQueue = MutableStateFlow<ReelQueue?>(null)
@@ -52,6 +54,10 @@ class FakeQuranSettings(
 
     override suspend fun setPlaybackSpeed(speed: PlaybackSpeed) {
         playbackSpeed.value = speed
+    }
+
+    override suspend fun setPlayOn(on: Boolean) {
+        playOn.value = on
     }
 
     override suspend fun setOnboardingDone(done: Boolean) {

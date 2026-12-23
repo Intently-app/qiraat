@@ -79,6 +79,7 @@ internal fun SettingsViewModel.youActions(
 ) = YouTabActions(
     onModeChange = ::setMode,
     onVoiceChange = ::setBanglaVoice,
+    onPlayOnChange = ::setPlayOn,
     onArabicTextSizeChange = ::setArabicTextSize,
     onShowTranslationChange = ::setShowTranslation,
     onFollowAlongChange = ::setFollowAlong,

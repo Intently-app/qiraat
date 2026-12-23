@@ -71,6 +71,17 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `playing on to the next surah is on until turned off`() = runTest {
+        val vm = viewModel()
+        vm.uiState.test {
+            assertTrue(awaitItem().playOn)
+            vm.setPlayOn(false)
+            assertEquals(false, awaitWhere { !it.playOn }.playOn)
+        }
+        assertEquals(false, settings.playOn.value)
+    }
+
+    @Test
     fun `a new mode is stored, and what plays continues in it at the same ayah`() = runTest {
         playing(RecitationMode.ARABIC_BANGLA, isPlaying = false)
 

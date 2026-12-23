@@ -1,6 +1,7 @@
 package dev.sadakat.qiraat.shared.app
 
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
+import dev.sadakat.qiraat.core.domain.player.PlaybackError
 import dev.sadakat.qiraat.core.domain.player.SleepOption
 import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
@@ -129,6 +130,75 @@ class RatingPromptTest {
         play()
         finish()
         open {}
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun `a surah the next one followed asks at the listener's next pause`() = runTest {
+        open {
+            play()
+            player.playOn()
+            runCurrent()
+            advanceTimeBy(RatingPrompt.REST_MS + 1)
+            assertEquals("not during recitation", 0, asked)
+            player.togglePlayPause()
+            runCurrent()
+        }
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun `not when the listener resumes at once, waits for the network, or it failed`() = runTest {
+        open {
+            play()
+            player.playOn()
+            runCurrent()
+            player.togglePlayPause()
+            runCurrent()
+            player.togglePlayPause()
+        }
+        open {
+            play()
+            player.playOn()
+            runCurrent()
+            player.nowPlaying.value = player.nowPlaying.value?.copy(isPlaying = false, isBuffering = true)
+        }
+        open {
+            play()
+            player.playOn()
+            runCurrent()
+            player.error.value = PlaybackError.NETWORK
+            player.togglePlayPause()
+        }
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun `an end-of-surah timer is remembered through a pause`() = runTest {
+        open {
+            play()
+            player.setSleepTimer(SleepOption.EndOfSurah)
+            runCurrent()
+            player.togglePlayPause()
+            runCurrent()
+            player.togglePlayPause()
+            runCurrent()
+            player.setSleepTimer(null)
+            finish()
+        }
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun `not when the sleep timer stops a later surah`() = runTest {
+        open {
+            play()
+            player.setSleepTimer(SleepOption.Minutes(15))
+            player.playOn()
+            runCurrent()
+            player.togglePlayPause()
+            player.setSleepTimer(null)
+        }
         assertEquals(0, asked)
     }
 

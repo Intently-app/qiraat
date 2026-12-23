@@ -248,6 +248,7 @@ class ExoQuranPlayerRepeatAndSleepTest {
 
     @Test
     fun `a surah that ends without the sleep timer didn't end for sleep`() {
+        settings.playOn.value = false
         start(1, 7)
         val seen = mutableListOf<Boolean>()
 
@@ -304,7 +305,7 @@ class ExoQuranPlayerRepeatAndSleepTest {
     }
 
     /** Every item is a seekable 10 s source. */
-    private class TenSecondSources : androidx.media3.exoplayer.source.MediaSource.Factory {
+    internal class TenSecondSources : androidx.media3.exoplayer.source.MediaSource.Factory {
         override fun createMediaSource(mediaItem: androidx.media3.common.MediaItem) = FakeMediaSource(
             FakeTimeline(
                 FakeTimeline.TimelineWindowDefinition.Builder()

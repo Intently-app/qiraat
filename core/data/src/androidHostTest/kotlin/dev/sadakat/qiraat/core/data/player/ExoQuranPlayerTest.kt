@@ -424,6 +424,7 @@ class ExoQuranPlayerTest {
 
     @Test
     fun `togglePlayPause replays the last ayah after the surah ended`() {
+        settings.playOn.value = false
         player.play(2, fromAyah = 286, mode = RecitationMode.ARABIC_ONLY)
         runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
         exoPlayer.pause()

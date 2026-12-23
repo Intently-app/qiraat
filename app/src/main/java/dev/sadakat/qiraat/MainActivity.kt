@@ -172,8 +172,8 @@ class MainActivity :
         reviews.requestReviewFlow().addOnSuccessListener(this) { review ->
             // Play answers over the network: by now the app may be away, or something recited (or loading) again.
             val inFront = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-            val stillEnded = graph.player.nowPlaying.value?.ended == true
-            if (inFront && stillEnded) reviews.launchReviewFlow(this, review)
+            val silent = graph.player.nowPlaying.value?.let { it.isPlaying || it.isBuffering } != true
+            if (inFront && silent) reviews.launchReviewFlow(this, review)
         }
     }
 

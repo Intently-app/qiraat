@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** The repeat choices the watch offers; the phone can also set ranges, which the watch shows as Off. */
@@ -30,11 +31,14 @@ data class WearOptionsUiState(
     val sleepRemainingMs: Long? = null,
     /** True while the timer runs to the end of the surah. */
     val sleepAtEndOfSurah: Boolean = false,
+    /** Whether the next surah begins when one ends. */
+    val playOn: Boolean = true,
 )
 
 /** Playback options: speed, ayah repeat and the sleep timer, driven straight through the player. */
 @HiltViewModel
-class OptionsViewModel @Inject constructor(settings: QuranSettings, private val player: QuranPlayer) : ViewModel() {
+class OptionsViewModel @Inject constructor(private val settings: QuranSettings, private val player: QuranPlayer) :
+    ViewModel() {
 
     // Which minutes option is running: the timer's status no longer says, so the watch remembers.
     private val sleepChoice = MutableStateFlow<SleepSelection?>(null)
@@ -49,7 +53,8 @@ class OptionsViewModel @Inject constructor(settings: QuranSettings, private val 
         player.nowPlaying,
         player.sleepTimer,
         sleepChoice,
-    ) { speed, nowPlaying, sleepTimer, choice ->
+        settings.playOn,
+    ) { speed, nowPlaying, sleepTimer, choice, playOn ->
         WearOptionsUiState(
             speed = speed,
             repeat = selectionOf(nowPlaying?.repeat),
@@ -60,8 +65,13 @@ class OptionsViewModel @Inject constructor(settings: QuranSettings, private val 
                 SleepTimerStatus.Off, SleepTimerStatus.EndOfSurah -> null
             },
             sleepAtEndOfSurah = sleepTimer is SleepTimerStatus.EndOfSurah,
+            playOn = playOn,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WearOptionsUiState())
+
+    fun setPlayOn(on: Boolean) {
+        viewModelScope.launch { settings.setPlayOn(on) }
+    }
 
     fun selectSpeed(speed: PlaybackSpeed) = player.setSpeed(speed)
 

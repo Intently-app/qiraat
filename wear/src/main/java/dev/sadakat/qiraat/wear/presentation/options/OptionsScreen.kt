@@ -19,6 +19,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
@@ -34,17 +35,19 @@ fun OptionsRoute(modifier: Modifier = Modifier, viewModel: OptionsViewModel = hi
         onSelectSpeed = viewModel::selectSpeed,
         onSelectRepeat = viewModel::selectRepeat,
         onSelectSleep = viewModel::selectSleep,
+        onPlayOnChange = viewModel::setPlayOn,
         modifier = modifier,
     )
 }
 
-/** Speed, ayah repeat and the sleep timer, one radio group each. */
+/** Speed, ayah repeat and the sleep timer, one radio group each, and whether the next surah follows. */
 @Composable
 fun OptionsScreen(
     uiState: WearOptionsUiState,
     onSelectSpeed: (PlaybackSpeed) -> Unit,
     onSelectRepeat: (RepeatSelection) -> Unit,
     onSelectSleep: (SleepSelection) -> Unit,
+    onPlayOnChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberTransformingLazyColumnState()
@@ -88,6 +91,9 @@ fun OptionsScreen(
                     )
                 }
             }
+
+            item(key = "play-on-header") { HeaderRow(stringResource(R.string.play_on_header)) }
+            item(key = "play-on") { PlayOnRow(uiState.playOn, onPlayOnChange) }
         }
     }
 }
@@ -128,6 +134,22 @@ private fun TransformingLazyColumnItemScope.OptionRow(label: String, selected: B
         transformation = SurfaceTransformation(transformationSpec),
     ) {
         Text(label)
+    }
+}
+
+@Composable
+private fun TransformingLazyColumnItemScope.PlayOnRow(on: Boolean, onChange: (Boolean) -> Unit) {
+    val transformationSpec = rememberTransformationSpec()
+    SwitchButton(
+        checked = on,
+        onCheckedChange = onChange,
+        modifier = Modifier
+            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding)
+            .fillMaxWidth()
+            .transformedHeight(this, transformationSpec),
+        transformation = SurfaceTransformation(transformationSpec),
+    ) {
+        Text(stringResource(R.string.play_on))
     }
 }
 

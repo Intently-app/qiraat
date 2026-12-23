@@ -142,6 +142,15 @@ class DataStoreQuranSettingsTest {
     }
 
     @Test
+    fun `the next surah follows until turned off`() = runTest {
+        assertEquals(true, settings.playOn.first())
+
+        settings.setPlayOn(false)
+
+        assertEquals(false, settings.playOn.first())
+    }
+
+    @Test
     fun `setPlaybackSpeed round trips the chosen speed`() = runTest {
         settings.setPlaybackSpeed(PlaybackSpeed.X1_25)
 

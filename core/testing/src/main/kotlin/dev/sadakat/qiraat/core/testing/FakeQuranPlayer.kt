@@ -103,6 +103,11 @@ class FakeQuranPlayer : QuranPlayer {
             nowPlaying.value?.copy(ayah = lastAyah, isPlaying = false, ended = true, endedForSleep = forSleep)
     }
 
+    /** What the real player does at a surah's end when it plays on: the next one begins, with its basmala. */
+    fun playOn() {
+        nowPlaying.value = nowPlaying.value?.let { it.copy(surah = it.surah + 1, ayah = 0, playedOn = true) }
+    }
+
     /** Plays that ayah, like [play], with its repeat on. */
     override fun repeatAyah(surah: Int, ayah: Int, mode: RecitationMode, times: Int?) {
         repeatAyahCalls += RepeatAyahCall(surah, ayah, mode, times)

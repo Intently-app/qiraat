@@ -1,6 +1,7 @@
 package dev.sadakat.qiraat.wear.presentation.options
 
 import android.app.Application
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -83,6 +84,7 @@ class OptionsScreenTest {
                     onSelectSpeed = { speeds += it },
                     onSelectRepeat = {},
                     onSelectSleep = {},
+                    onPlayOnChange = {},
                 )
             }
         }
@@ -101,6 +103,7 @@ class OptionsScreenTest {
                     onSelectSpeed = {},
                     onSelectRepeat = { repeats += it },
                     onSelectSleep = {},
+                    onPlayOnChange = {},
                 )
             }
         }
@@ -108,6 +111,18 @@ class OptionsScreenTest {
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(REPEAT_FOREVER_INDEX)
         composeRule.onNodeWithText("Forever").performClick()
         assertEquals(listOf(RepeatSelection.FOREVER), repeats)
+    }
+
+    @Test
+    fun `turning off the next surah reports it`() {
+        val changes = mutableListOf<Boolean>()
+        composeRule.setContent {
+            AppScaffold { OptionsScreen(WearOptionsUiState(), {}, {}, {}, onPlayOnChange = { changes += it }) }
+        }
+
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(PLAY_ON_INDEX)
+        composeRule.onNodeWithText("Play next").assertIsOn().performClick()
+        assertEquals(listOf(false), changes)
     }
 
     private fun options(state: WearOptionsUiState) {
@@ -118,6 +133,7 @@ class OptionsScreenTest {
                     onSelectSpeed = {},
                     onSelectRepeat = {},
                     onSelectSleep = {},
+                    onPlayOnChange = {},
                 )
             }
         }
@@ -127,5 +143,6 @@ class OptionsScreenTest {
         // Item positions in the list: speed header + 4 speeds + repeat header + 3 repeats…
         const val REPEAT_FOREVER_INDEX = 8
         const val SLEEP_HEADER_INDEX = 9
+        const val PLAY_ON_INDEX = 16
     }
 }

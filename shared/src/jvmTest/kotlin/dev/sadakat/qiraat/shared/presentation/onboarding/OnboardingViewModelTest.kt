@@ -159,7 +159,11 @@ class OnboardingViewModelTest {
 
         vm.toggleSample(BanglaVoice.SAYED_ISMAT_TOHA)
 
-        assertEquals(FakeQuranPlayer.PlayCall(1, 1, RecitationMode.ARABIC_BANGLA), player.playCalls.single())
+        // A passage: Al-Baqara must not follow a sample left playing.
+        assertEquals(
+            FakeQuranPlayer.PlayPassageCall(1, 1, 7, RecitationMode.ARABIC_BANGLA, remember = true),
+            player.playPassageCalls.single(),
+        )
         assertEquals(BanglaVoice.SAYED_ISMAT_TOHA, settings.banglaVoice.value)
         assertEquals(BanglaVoice.SAYED_ISMAT_TOHA, vm.uiState.value.previewing)
         assertEquals(BanglaVoice.SAYED_ISMAT_TOHA, vm.uiState.value.choices.voice)
@@ -178,7 +182,7 @@ class OnboardingViewModelTest {
 
         vm.setVoice(BanglaVoice.SHAREEF_BAEZEED_MAHMOOD)
 
-        assertEquals(2, player.playCalls.size)
+        assertEquals(2, player.playPassageCalls.size)
         assertEquals(BanglaVoice.SHAREEF_BAEZEED_MAHMOOD, vm.uiState.value.previewing)
     }
 
