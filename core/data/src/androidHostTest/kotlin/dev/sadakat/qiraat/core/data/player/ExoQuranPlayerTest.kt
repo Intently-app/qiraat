@@ -265,13 +265,26 @@ class ExoQuranPlayerTest {
 
         player.restoreLast(playWhenReady = false)
 
-        runMainLooperUntil { player.nowPlaying.value?.isBuffering == false }
+        runMainLooperUntil { player.nowPlaying.value != null }
+        // It loads now, but isn't about to play.
+        assertEquals(Player.STATE_BUFFERING, exoPlayer.playbackState)
         assertEquals(
             NowPlaying(2, 255, Track.ARABIC, RecitationMode.ARABIC_ONLY, isPlaying = false, isBuffering = false),
             nowPlaying(),
         )
         assertFalse(exoPlayer.playWhenReady)
         assertEquals(255, exoPlayer.currentMediaItemIndex)
+    }
+
+    @Test
+    fun `paused from outside while it loads, it no longer waits to play`() {
+        player.play(1, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY)
+        runMainLooperUntil { player.nowPlaying.value?.isBuffering == true }
+
+        exoPlayer.pause()
+
+        runMainLooperUntil { player.nowPlaying.value?.isBuffering == false }
+        assertEquals(Player.STATE_BUFFERING, exoPlayer.playbackState)
     }
 
     @Test

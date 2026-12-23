@@ -14,6 +14,7 @@ data class NowPlaying(
     val track: Track,
     val mode: RecitationMode,
     val isPlaying: Boolean,
+    /** It is to play, and waits for its audio. Loading while paused isn't this. */
     val isBuffering: Boolean,
     val speed: PlaybackSpeed = PlaybackSpeed.X1,
     val repeat: RepeatSetting = RepeatSetting.Off,
