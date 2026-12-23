@@ -191,7 +191,7 @@ class HifzSessionViewModel(
         // Nobody recites from memory over a recitation: whatever plays, the listener's own surah too, waits.
         when {
             phase == HifzPhase.LISTEN -> play(ayah)
-            player.nowPlaying.value?.isPlaying == true -> player.togglePlayPause()
+            player.nowPlaying.value?.isActive == true -> player.togglePlayPause()
         }
     }
 
@@ -219,7 +219,7 @@ class HifzSessionViewModel(
 
     private fun pause() {
         val playing = player.nowPlaying.value
-        if (playing?.isPlaying == true && playing.isAt(started)) player.togglePlayPause()
+        if (playing?.isActive == true && playing.isAt(started)) player.togglePlayPause()
     }
 
     private fun NowPlaying.isAt(ref: AyahRef?) = isPassage && ref != null && surah == ref.surah && ayah == ref.ayah
