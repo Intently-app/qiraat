@@ -9,7 +9,7 @@ import org.junit.Test
 /**
  * WCAG 2 contrast of the text colours on what they are drawn on, at night and at dawn, over the top and
  * the bottom of the sky, and under its lights, the arches' glow and the drifting nebula: 4.5:1. Not here:
- * Arabic words still to come, quiet on purpose, the light end of dawn's gold (issue 29), and stars.
+ * Arabic words still to come, quiet on purpose, and stars.
  * Under the glow only `ink` and `wordMeaning` may be on the recited ayah. `inkFaint` can't be read
  * under the lights; `DesignSystemArchitectureTest` lists where text may use it.
  */
@@ -50,7 +50,7 @@ class CelestialContrastTest {
 
     @Test
     fun `text on gold is readable`() = assertReadable { c ->
-        mapOf("onAccent" to c.onAccent) to mapOf("accent" to c.accent)
+        mapOf("onAccent" to c.onAccent) to mapOf("accent" to c.accent, "accentBright" to c.accentBright)
     }
 
     private fun assertReadable(
