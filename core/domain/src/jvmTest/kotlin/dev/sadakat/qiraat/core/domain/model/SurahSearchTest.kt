@@ -53,6 +53,10 @@ class SurahSearchTest {
         assertEquals(114, SurahSearch.best(bundled, "play surah Nas")?.number)
         assertEquals(3, SurahSearch.best(bundled, "Imran")?.number)
         assertEquals(1, SurahSearch.best(bundled, "surah Fateha")?.number)
+        for ((name, number) in mapOf("Bakara" to 2, "Qadar" to 97, "Zilzal" to 99, "Takasur" to 102)) {
+            assertEquals(name, number, SurahSearch.best(bundled, name)?.number)
+            assertEquals(name, listOf(number), found(name))
+        }
     }
 
     @Test

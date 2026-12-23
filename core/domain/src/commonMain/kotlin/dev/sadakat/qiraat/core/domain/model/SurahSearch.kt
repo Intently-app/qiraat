@@ -16,11 +16,15 @@ object SurahSearch {
     /** Common names that no folding reaches. */
     private val alsoCalled = mapOf(
         1 to "Al-Fateha",
+        2 to "Al-Bakara",
         17 to "Bani Israil",
         62 to "Juma",
         74 to "Al-Muddassir",
         76 to "Ad-Dahr",
         94 to "Al-Inshirah",
+        97 to "Al-Qadar",
+        99 to "Az-Zilzal",
+        102 to "At-Takasur",
         108 to "Al-Kausar",
         111 to "Al-Lahab",
     )
