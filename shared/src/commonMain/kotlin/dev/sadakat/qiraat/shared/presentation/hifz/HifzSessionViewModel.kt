@@ -8,6 +8,7 @@ import dev.sadakat.qiraat.core.domain.model.ArabicWords
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
+import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.WordPointer
@@ -36,6 +37,8 @@ data class HifzAyahUi(
     val arabic: String,
     /** Its meaning, in the recitation's second language, or in English. */
     val translation: String?,
+    /** Whose the translation is, where it was chosen. */
+    val source: TranslationSource? = null,
     /** The ayah before it, to begin from; null for a surah's first. */
     val before: String?,
 ) {
@@ -206,6 +209,7 @@ class HifzSessionViewModel(
             kind = turn.kind,
             arabic = ayah.arabic,
             translation = ayah.meaning(mode),
+            source = ayah.chosen?.source,
             before = ayahs.getOrNull(ref.ayah - 2)?.arabic,
         )
     }

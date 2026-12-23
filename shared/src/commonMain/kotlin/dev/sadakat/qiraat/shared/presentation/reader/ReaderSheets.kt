@@ -28,8 +28,8 @@ import dev.sadakat.qiraat.shared.designsystem.kit.SheetAction
 import dev.sadakat.qiraat.shared.designsystem.kit.SizeSteps
 import dev.sadakat.qiraat.shared.designsystem.kit.ToggleRow
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
+import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
-import dev.sadakat.qiraat.shared.presentation.translation.translationCredit
 import dev.sadakat.qiraat.shared.presentation.you.SettingsUiState
 import dev.sadakat.qiraat.shared.presentation.you.YouTabActions
 import dev.sadakat.qiraat.shared.resources.Res
@@ -72,8 +72,7 @@ fun AyahActionsSheet(
     val colors = Celestial.colors
     val clipboard = LocalClipboardManager.current
     val reference = stringResource(Res.string.ayah_share_reference, surah.nameEnglish, surah.number, ayah.ayah)
-    val credit = translationCredit()
-    val shareText = ayahShareText(ayah.arabic, ayah.translation, reference, credit)
+    val shareText = ayahShareText(ayah.arabic, ayah.translation, reference, ayah.source?.credit)
     CelestialSheet(onDismiss = actions.onDismissAyahActions, modifier = modifier) {
         Eyebrow(stringResource(Res.string.ayah_actions_title, surah.nameEnglish, surah.number, ayah.ayah))
         Spacer(Modifier.height(Celestial.spacing.md))
@@ -86,7 +85,7 @@ fun AyahActionsSheet(
             Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
                 it,
-                style = Celestial.type.body.forTranslation().copy(color = colors.inkMuted),
+                style = Celestial.type.body.forTranslation(ayah.source).copy(color = colors.inkMuted),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -94,13 +93,13 @@ fun AyahActionsSheet(
             Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
                 it,
-                style = Celestial.type.caption.forTranslation().copy(color = colors.inkMuted),
+                style = Celestial.type.caption.forTranslation(ayah.source).copy(color = colors.inkMuted),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        credit?.let {
+        ayah.source?.let {
             Spacer(Modifier.height(Celestial.spacing.xs))
-            BasicText(it, style = Celestial.type.caption.copy(color = colors.inkMuted))
+            TranslationCredit(it)
         }
         Spacer(Modifier.height(Celestial.spacing.md))
         SheetAction(stringResource(Res.string.ayah_action_play), onClick = {
