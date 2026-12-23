@@ -9,6 +9,7 @@ import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SavedPassages
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.core.domain.repository.Tafsir
 import dev.sadakat.qiraat.core.domain.repository.TajweedMarks
 import dev.sadakat.qiraat.core.domain.repository.Translations
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
@@ -41,6 +42,7 @@ interface QiraatGraph {
     val wordMeanings: WordMeanings
     val tajweedMarks: TajweedMarks
     val wordRoots: WordRoots
+    val tafsir: Tafsir
     val watch: WatchConnection
 
     /** Epoch milliseconds now. */

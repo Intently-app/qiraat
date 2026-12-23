@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tafsir_open">What it means</string>
+    <string name="tafsir_title">%1$s · %2$d:%3$d</string>
+    <string name="tafsir_title_range">%1$s · %2$d:%3$d–%4$d</string>
+    <string name="tafsir_english">English</string>
+    <string name="tafsir_bangla">বাংলা</string>
+    <string name="tafsir_none">There is no explanation for this ayah.</string>
+    <string name="tafsir_previous">Previous</string>
+    <string name="tafsir_next">Next</string>
+    <string name="tafsir_source">From Al-Mukhtasar fi al-Tafsir (the abridged explanation), by the Tafsir Center for Quranic Studies (tafsir.net), CC BY 4.0</string>
+</resources>

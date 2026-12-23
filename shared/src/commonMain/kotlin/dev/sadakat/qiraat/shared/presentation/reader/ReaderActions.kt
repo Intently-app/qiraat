@@ -17,6 +17,8 @@ data class ReaderActions(
     val onStudyWord: (ayah: Int, word: Int) -> Unit = { _, _ -> },
     val onShowAyahActions: (ayah: Int) -> Unit = {},
     val onDismissAyahActions: () -> Unit = {},
+    /** Opens what an ayah means, explained. */
+    val onExplain: (ayah: Int) -> Unit = {},
     val onRepeatAyah: (ayah: Int) -> Unit = {},
     val onShareAyah: (text: String) -> Unit = {},
     val onModeChange: (RecitationMode) -> Unit = {},

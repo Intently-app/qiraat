@@ -40,7 +40,9 @@ import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.SleepOption
 import dev.sadakat.qiraat.core.domain.rating.RatingMemory
+import dev.sadakat.qiraat.core.domain.repository.AyahExplanation
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
+import dev.sadakat.qiraat.core.domain.repository.TafsirLanguage
 import dev.sadakat.qiraat.core.domain.translation.TranslatedQuranText
 import dev.sadakat.qiraat.core.testing.FakeAudioTimings
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
@@ -49,6 +51,7 @@ import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
 import dev.sadakat.qiraat.core.testing.FakeSavedPassages
 import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
+import dev.sadakat.qiraat.core.testing.FakeTafsir
 import dev.sadakat.qiraat.core.testing.FakeTajweedMarks
 import dev.sadakat.qiraat.core.testing.FakeTranslations
 import dev.sadakat.qiraat.core.testing.FakeWatchConnection
@@ -105,6 +108,7 @@ class QiraatAppTest {
         override val wordMeanings = FakeWordMeanings()
         override val tajweedMarks = FakeTajweedMarks()
         override val wordRoots = FakeWordRoots()
+        override val tafsir = FakeTafsir()
         override val watch = FakeWatchConnection()
         override fun now(): Long = NOW
         override fun today(): Long = TODAY
@@ -281,6 +285,25 @@ class QiraatAppTest {
             onNodeWithText("Qalqalah", substring = true).assertExists()
         }
         assertEquals(listOf(1), graph.tajweedMarks.requested)
+    }
+
+    @Test
+    fun `an ayah's explanation opens from its actions with its source, and goes on to the next`() {
+        val graph = TestGraph()
+        graph.tafsir.byLanguage = TafsirLanguage.entries.associateWith { language ->
+            List(7) { AyahExplanation(it + 1, it + 1, "$language ${it + 1}") }
+        }
+        app(graph) {
+            openSurahOne()
+            longPress("ayah_1")
+            press(onNodeWithText("What it means"))
+            onNodeWithText("BANGLA 1").assertExists()
+            onNodeWithText("Tafsir Center for Quranic Studies", substring = true).assertExists()
+            press(onNodeWithText("Next"))
+            onNodeWithText("BANGLA 2").assertExists()
+            press(onAllNodesWithText("English").onLast())
+            onNodeWithText("ENGLISH 2").assertExists()
+        }
     }
 
     @Test

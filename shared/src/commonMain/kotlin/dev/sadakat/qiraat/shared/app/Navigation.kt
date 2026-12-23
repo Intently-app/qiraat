@@ -57,6 +57,7 @@ import dev.sadakat.qiraat.shared.presentation.reader.SurahReaderUiState
 import dev.sadakat.qiraat.shared.presentation.roots.WordSheet
 import dev.sadakat.qiraat.shared.presentation.roots.WordSheetActions
 import dev.sadakat.qiraat.shared.presentation.roots.WordSheetViewModel
+import dev.sadakat.qiraat.shared.presentation.tafsir.TafsirSheet
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationActions
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationSheet
 import dev.sadakat.qiraat.shared.presentation.you.SettingsViewModel
@@ -292,6 +293,8 @@ internal fun ReaderDestination(
     val mini = player.miniPlayer()
     val words = graph.wordSheetViewModel()
     val word by words.sheet.collectAsStateWithLifecycle()
+    val tafsir = graph.tafsirViewModel(route.surah)
+    val explained by tafsir.sheet.collectAsStateWithLifecycle()
     // The word is said as it opens.
     val studyWord = { ayah: Int, index: Int ->
         words.open(QuranWord(route.surah, ayah, index))
@@ -327,7 +330,7 @@ internal fun ReaderDestination(
             } else {
                 Celestial.spacing.md
             },
-            mayTurn = !quickSettings && !more && !removing && word == null,
+            mayTurn = listOf(quickSettings, more, removing, word != null, explained != null).none { it },
         )
         Box(
             Modifier
@@ -359,12 +362,14 @@ internal fun ReaderDestination(
                     onRepeatAyah = viewModel::repeatAyah,
                     onShareAyah = platform::shareText,
                     onStudyWord = studyWord,
+                    onExplain = tafsir::open,
                 ),
                 onCopy = { toast = copied },
             )
         }
     }
     ReaderWordSheet(words, state, viewModel::sayWord, navigation.openReaderOver)
+    explained?.let { TafsirSheet(it, tafsir::setLanguage, tafsir::previous, tafsir::next, tafsir::dismiss) }
     if (quickSettings) {
         ReaderQuickSettingsSheet(
             settings = settings,

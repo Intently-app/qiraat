@@ -9,6 +9,7 @@ import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SavedPassages
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
+import dev.sadakat.qiraat.core.domain.repository.Tafsir
 import dev.sadakat.qiraat.core.domain.repository.TajweedMarks
 import dev.sadakat.qiraat.core.domain.repository.Translations
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
@@ -37,6 +38,7 @@ class AndroidQiraatGraph @Inject constructor(
     override val wordMeanings: WordMeanings,
     override val tajweedMarks: TajweedMarks,
     override val wordRoots: WordRoots,
+    override val tafsir: Tafsir,
     override val watch: WatchConnection,
 ) : QiraatGraph {
     override val khatmListening = KhatmListening(player, CoroutineScope(SupervisorJob() + Dispatchers.Main))
