@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.shared.presentation.tafsir
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDirection
@@ -38,7 +40,9 @@ fun TafsirSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CelestialSheet(onDismiss = onDismiss, modifier = modifier.testTag("tafsir_sheet")) {
+    // Each ayah's explanation opens at its top, however far down the one before was read.
+    val scroll = remember(state.surah, state.firstAyah) { ScrollState(0) }
+    CelestialSheet(onDismiss = onDismiss, modifier = modifier.testTag("tafsir_sheet"), scroll = scroll) {
         TafsirContent(state, onLanguageChange, onPrevious, onNext)
     }
 }

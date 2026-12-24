@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.shared.designsystem.kit
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,7 +35,12 @@ import dev.sadakat.qiraat.shared.designsystem.Celestial
  * platform.
  */
 @Composable
-fun CelestialSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun CelestialSheet(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             modifier
@@ -60,7 +66,7 @@ fun CelestialSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, content
             ) {
                 Column(
                     Modifier
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scroll)
                         .padding(horizontal = Celestial.spacing.gutter)
                         .padding(bottom = Celestial.spacing.lg),
                 ) {

@@ -34,8 +34,16 @@ class AssetTafsirTest {
             for (explanation in tafsir.explanations(surah, TafsirLanguage.BANGLA)) {
                 val where = "$surah:${explanation.firstAyah}"
                 assertTrue(where, explanation.text.first() !in '০'..'৯')
-                assertTrue(where, explanation.text.none { it in '\u00a0'..'\u05ff' })
+                assertTrue(where, explanation.text.all { it in BANGLA || it in ARABIC || it in SIGNS })
             }
         }
+    }
+
+    private companion object {
+        val BANGLA = '\u0980'..'\u09ff'
+        val ARABIC = '\u0600'..'\u06ff'
+
+        /** Around the words; a dash only stands between them, and none in the Bangla does. */
+        const val SIGNS = " \n।,.;:!?()[]‘’“”-\ufd3e\ufd3f"
     }
 }

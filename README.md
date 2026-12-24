@@ -215,8 +215,8 @@ The name of Allah is given no root. `python3 scripts/test_build_word_roots.py` t
 `scripts/build_tafsir.py` writes `quran/tafsir/{en,bn}/001..114.json` from *Al-Mukhtasar fi al-Tafsir* as its
 publisher, the [Tafsir Center for Quranic Studies](https://tafsir.net), gives it out
 ([dataset](https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data), Creative Commons Attribution 4.0). The
-texts are unchanged but for the Bangla's leading ayah numbers and the letters an old font's conversion broke (in
-1,022 ayahs), which the script puts right by a fixed table. `python3 scripts/test_build_tafsir.py` tests it.
+texts are unchanged but for the Bangla's leading ayah numbers, the letters an old font's conversion broke and one
+misspelt phrase (in 1,168 ayahs), which the script puts right by a fixed table. `python3 scripts/test_build_tafsir.py` tests it.
 
 ## Reels' passages
 
