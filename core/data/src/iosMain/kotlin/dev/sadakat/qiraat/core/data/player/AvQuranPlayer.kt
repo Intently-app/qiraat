@@ -195,6 +195,12 @@ class AvQuranPlayer(
     /** The player's position when it was last known good (a failed item reports garbage). */
     private var lastKnownPositionMs = 0L
 
+    /** Where a seek under way goes: the player's own clock reads 0 until a new item's file is ready. */
+    private var seekingToMs: Long? = null
+
+    /** Counts the seeks, and the items put in: only the latest seek's end is the end of [seekingToMs]. */
+    private var seeks = 0
+
     /** Whether playback was running the last time [publish] looked; drives the listening recorder. */
     private var publishedPlaying = false
 
@@ -634,12 +640,14 @@ class AvQuranPlayer(
             entry.file.endMs?.let { item.forwardPlaybackEndTime = cmTimeOf(it) }
             observedItem = item
             isItemSpent = false
+            seekingToMs = null
+            seeks++
             player.replaceCurrentItemWithPlayerItem(item)
             recorder.currentSurah = entry.id.surah
             recorder.movedTo(entry.id, positionMs, stillPlaying = isPlayingOrCrossing)
         }
         if (positionMs != fromMs) {
-            player.seekToTime(cmTimeOf(positionMs))
+            seekWithin(positionMs)
             recorder.soughtWithin(fromMs, positionMs)
         }
         lastKnownPositionMs = positionMs
@@ -647,6 +655,24 @@ class AvQuranPlayer(
         positionMoves.value++
         publish()
     }
+
+    /** Seeks the current item to [positionMs], which is the position from now on, not once the player is there. */
+    private fun seekWithin(positionMs: Long) {
+        val seek = ++seeks
+        seekingToMs = positionMs
+        player.seekToTime(cmTimeOf(positionMs)) { _ ->
+            // It may come on any thread.
+            NSOperationQueue.mainQueue.addOperationWithBlock {
+                if (seek == seeks) {
+                    seekingToMs = null
+                    positionMoves.value++
+                }
+            }
+        }
+    }
+
+    /** The position in the current item. */
+    private fun positionInItemMs(): Long = seekingToMs ?: player.currentTime().toMs()
 
     /**
      * One sleep timer tick: publishes the countdown, sets the fade volume, and pauses when the timer
@@ -723,7 +749,7 @@ class AvQuranPlayer(
 
     private fun currentProgress(): PlaybackProgress {
         val line = currentTimeline()
-        val inItem = player.currentTime().toMs()
+        val inItem = positionInItemMs()
         return PlaybackProgress(
             itemPositionMs = inItem,
             surahPositionMs = line?.positionOf(index, inItem) ?: 0,
@@ -876,7 +902,7 @@ class AvQuranPlayer(
                 publish()
             }
         } else {
-            lastKnownPositionMs = player.currentTime().toMs()
+            lastKnownPositionMs = positionInItemMs()
         }
         lockScreen.tick(_nowPlaying.value)
         if (player.timeControlStatus != lastControlStatus) {
