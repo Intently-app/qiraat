@@ -32,5 +32,5 @@ fun MainViewController(): UIViewController = ComposeUIViewController {
 internal fun ThemeMode.interfaceStyle(): UIUserInterfaceStyle = when (this) {
     ThemeMode.SYSTEM -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
     ThemeMode.DARK -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
-    ThemeMode.LIGHT, ThemeMode.SEPIA -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
+    ThemeMode.LIGHT -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
 }
