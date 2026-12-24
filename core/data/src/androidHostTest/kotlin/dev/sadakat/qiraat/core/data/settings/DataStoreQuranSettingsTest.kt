@@ -211,6 +211,7 @@ class DataStoreQuranSettingsTest {
             showTranslation = false,
             followAlong = false,
             wordByWord = WordByWord.BANGLA,
+            tajweed = true,
             themeMode = ThemeMode.LIGHT,
             dynamicColor = true,
             uiStyle = UiStyle.GLASS,

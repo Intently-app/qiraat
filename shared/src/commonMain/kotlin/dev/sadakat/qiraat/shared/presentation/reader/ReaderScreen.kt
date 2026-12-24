@@ -475,6 +475,7 @@ private fun AyahArabic(
         onLongPress = { actions.onShowAyahActions(ayah.number) },
     ).takeIf { ayah.number in state.sayableAyahs }
     val meanings = state.wordMeanings[ayah.number]
+    val tajweed = state.tajweed[ayah.number].orEmpty()
     if (!meanings.isNullOrEmpty()) {
         WordByWordText(
             text = ayah.arabic,
@@ -483,6 +484,7 @@ private fun AyahArabic(
             style = Celestial.quran.label,
             modifier = Modifier.fillMaxWidth(),
             taps = taps,
+            tajweed = tajweed,
         )
     } else {
         val style = if (reciting) {
@@ -492,7 +494,7 @@ private fun AyahArabic(
         } else {
             Celestial.quran.body
         }
-        RecitedArabicText(ayah.arabic, pointer, style, Modifier.fillMaxWidth(), taps = taps)
+        RecitedArabicText(ayah.arabic, pointer, style, Modifier.fillMaxWidth(), taps = taps, tajweed = tajweed)
     }
 }
 
@@ -544,7 +546,8 @@ private fun JumpToReciting(
             if (enabled && follow.following) return@derivedStateOf false
             val index = recitingAyahIndex(HEADER_COUNT, ayah)
             val visible = listState.layoutInfo.visibleItemsInfo.map { it.index }
-            index !in visible
+            // Nothing is laid out yet when the page opens: no reason to flash the chip.
+            visible.isNotEmpty() && index !in visible
         }
     }
     RecitingChip(

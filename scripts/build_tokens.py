@@ -36,6 +36,9 @@ THEMES = ("night", "dawn")
 # Lights add up on a night sky; on a pale one they would only wash out, so they are mixed in.
 SKY = ("top", "bottom", "nebula", "glow", "star")
 ARCHES = ("line", "ripple", "core", "glow", "spark")
+TAJWEED = (
+    "silent", "madd-2", "madd-246", "madd-45", "madd-6", "ghunnah", "idgham", "ikhfa", "iqlab", "qalqalah",
+)
 COLORS = (
     "ink", "ink-muted", "ink-faint", "accent", "accent-bright", "accent-soft", "word-meaning", "on-accent",
     "glass", "glass-strong", "glass-edge", "glass-highlight", "chrome", "scrim", "arabic", "arabic-upcoming",
@@ -176,6 +179,9 @@ def palette(tokens, theme):
         out += ["            %s = %s," % (n, color("%s-%s" % (group, n))) for n in names]
         out += ["            additive = %s," % night, "        ),"]
     out += ["        %s = %s," % (camel(n), color(n)) for n in COLORS]
+    out.append("        tajweed = TajweedColors(")
+    out += ["            %s = %s," % (camel(n), color("tajweed-" + n)) for n in TAJWEED]
+    out.append("        ),")
     out += ["        fadedAlpha = %sf," % number(faded), "    )"]
     return "\n".join(out)
 
@@ -184,7 +190,7 @@ def kotlin(tokens):
     exactly(
         "color",
         family(tokens, "color"),
-        [*("sky-" + n for n in SKY), *("arches-" + n for n in ARCHES), *COLORS],
+        [*("sky-" + n for n in SKY), *("arches-" + n for n in ARCHES), *COLORS, *("tajweed-" + n for n in TAJWEED)],
     )
     exactly("opacity", family(tokens, "opacity"), ["faded-" + t for t in THEMES])
     spacing, radius, size = (family(tokens, n) for n in ("spacing", "radius", "size"))

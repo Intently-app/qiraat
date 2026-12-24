@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tajweed_title">Tajweed colours</string>
+    <string name="tajweed_detail">Letters coloured by how they are read (Hafs)</string>
+    <string name="tajweed_legend">What the colours mean</string>
+    <string name="tajweed_note">A help while you read. How a letter sounds is best learnt from a teacher.</string>
+    <string name="tajweed_silent">Silent</string>
+    <string name="tajweed_silent_detail">Written, but not read</string>
+    <string name="tajweed_madd_2">Madd, 2 counts</string>
+    <string name="tajweed_madd_2_detail">A vowel held for two counts</string>
+    <string name="tajweed_madd_246">Madd, 2, 4 or 6 counts</string>
+    <string name="tajweed_madd_246_detail">Held longer when you stop at the word</string>
+    <string name="tajweed_madd_45">Madd, 4 or 5 counts</string>
+    <string name="tajweed_madd_45_detail">Held for four or five counts, before a hamza</string>
+    <string name="tajweed_madd_6">Madd, 6 counts</string>
+    <string name="tajweed_madd_6_detail">Held for six counts</string>
+    <string name="tajweed_ghunnah">Ghunnah</string>
+    <string name="tajweed_ghunnah_detail">A nasal sound, held for two counts</string>
+    <string name="tajweed_idgham">Idgham</string>
+    <string name="tajweed_idgham_detail">The letter merges into the next one</string>
+    <string name="tajweed_ikhfa">Ikhfa</string>
+    <string name="tajweed_ikhfa_detail">Half hidden, with a nasal sound</string>
+    <string name="tajweed_iqlab">Iqlab</string>
+    <string name="tajweed_iqlab_detail">A noon read as a meem, before a ba</string>
+    <string name="tajweed_qalqalah">Qalqalah</string>
+    <string name="tajweed_qalqalah_detail">A slight echo on the letter</string>
+</resources>

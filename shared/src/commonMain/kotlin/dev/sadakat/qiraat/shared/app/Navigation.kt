@@ -94,6 +94,7 @@ internal fun SettingsViewModel.youActions(
     onArabicTextSizeChange = ::setArabicTextSize,
     onShowTranslationChange = ::setShowTranslation,
     onFollowAlongChange = ::setFollowAlong,
+    onTajweedChange = ::setTajweed,
     onWordByWordChange = ::setWordByWord,
     onThemeModeChange = ::setThemeMode,
     onReduceMotionChange = ::setReduceMotion,

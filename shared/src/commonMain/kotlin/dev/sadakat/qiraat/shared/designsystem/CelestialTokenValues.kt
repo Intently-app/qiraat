@@ -50,6 +50,18 @@ object CelestialPalette {
         starOutline = Color(0x99A59F90),
         cardShadow = Color(0x00000000),
         focus = Color(0x33E3BC6A),
+        tajweed = TajweedColors(
+            silent = Color(0xFFC7D0E4),
+            madd2 = Color(0xFFFFC581),
+            madd246 = Color(0xFFFFC2AE),
+            madd45 = Color(0xFFFFBFCC),
+            madd6 = Color(0xFFFFBBEE),
+            ghunnah = Color(0xFF86E2A0),
+            idgham = Color(0xFF87DEDE),
+            ikhfa = Color(0xFFACD4FF),
+            iqlab = Color(0xFFD9C7FF),
+            qalqalah = Color(0xFFD9E36B),
+        ),
         fadedAlpha = 0.36f,
     )
 
@@ -92,6 +104,18 @@ object CelestialPalette {
         starOutline = Color(0x99655C4D),
         cardShadow = Color(0x33704A10),
         focus = Color(0xCCFFFBF3),
+        tajweed = TajweedColors(
+            silent = Color(0xFF515A73),
+            madd2 = Color(0xFF864D00),
+            madd246 = Color(0xFF9F3A00),
+            madd45 = Color(0xFFAF1F39),
+            madd6 = Color(0xFF94177A),
+            ghunnah = Color(0xFF1B6833),
+            idgham = Color(0xFF0A6266),
+            ikhfa = Color(0xFF1B55AC),
+            iqlab = Color(0xFF6637B0),
+            qalqalah = Color(0xFF585F00),
+        ),
         fadedAlpha = 0.55f,
     )
 }

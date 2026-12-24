@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.shared.designsystem
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import dev.sadakat.qiraat.core.domain.model.TajweedRule
 import dev.sadakat.qiraat.shared.designsystem.effects.SKY_SHADER
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,6 +47,16 @@ class CelestialContrastTest {
     fun `text on the recited ayah is readable`() = assertReadable { c ->
         mapOf("arabic" to c.arabic, "ink" to c.ink, "inkMuted" to c.inkMuted, "accent" to c.accent) to
             mapOf("focus" to c.focus)
+    }
+
+    @Test
+    fun `tajweed colours are readable, also under the lights and on the recited ayah`() {
+        for (lit in listOf(false, true)) {
+            assertReadable(lit) { c ->
+                TajweedRule.entries.associate { it.name to c.tajweed.of(it) } to
+                    mapOf("sky" to Color.Transparent, "focus" to c.focus, "chrome" to c.chrome)
+            }
+        }
     }
 
     @Test

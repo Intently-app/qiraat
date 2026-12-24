@@ -30,6 +30,8 @@ data class ReadingPrefs(
     val followAlong: Boolean = true,
     /** Each Arabic word's meaning under it, lit with the word as it is recited. */
     val wordByWord: WordByWord = WordByWord.OFF,
+    /** Letters coloured by the rule of tajweed they are read with. */
+    val tajweed: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Wallpaper colors (Android 12+) instead of the brand's. */
     val dynamicColor: Boolean = false,

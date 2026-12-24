@@ -14,6 +14,7 @@ data class YouTabActions(
     val onArabicTextSizeChange: (ArabicTextSize) -> Unit = {},
     val onShowTranslationChange: (Boolean) -> Unit = {},
     val onFollowAlongChange: (Boolean) -> Unit = {},
+    val onTajweedChange: (Boolean) -> Unit = {},
     val onWordByWordChange: (WordByWord) -> Unit = {},
     val onThemeModeChange: (ThemeMode) -> Unit = {},
     val onReduceMotionChange: (Boolean) -> Unit = {},

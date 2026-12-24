@@ -47,6 +47,7 @@ import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
 import dev.sadakat.qiraat.core.testing.FakeSavedPassages
 import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
+import dev.sadakat.qiraat.core.testing.FakeTajweedMarks
 import dev.sadakat.qiraat.core.testing.FakeTranslations
 import dev.sadakat.qiraat.core.testing.FakeWatchConnection
 import dev.sadakat.qiraat.core.testing.FakeWordAudio
@@ -106,6 +107,7 @@ class QiraatAppTest {
         override val savedPassages = FakeSavedPassages()
         override val timings = FakeAudioTimings()
         override val wordMeanings = FakeWordMeanings()
+        override val tajweedMarks = FakeTajweedMarks()
         override val watch = FakeWatchConnection()
         override fun now(): Long = NOW
         override fun today(): Long = TODAY
@@ -267,6 +269,21 @@ class QiraatAppTest {
         openSurahOne()
         tap(onNodeWithContentDescription("Back"))
         onNodeWithTag("tab_bar").assertExists()
+    }
+
+    @Test
+    fun `tajweed colours are turned on in the reader, which says what they mean`() {
+        val graph = TestGraph()
+        app(graph) {
+            openSurahOne()
+            tap(onNodeWithContentDescription("Text and translation"))
+            onNodeWithTag("tajweed_legend_open").assertDoesNotExist()
+            press(onNodeWithTag("tajweed_toggle"))
+            assertTrue(graph.settings.readingPrefs.value.tajweed)
+            press(onNodeWithTag("tajweed_legend_open"))
+            onNodeWithText("Qalqalah", substring = true).assertExists()
+        }
+        assertEquals(listOf(1), graph.tajweedMarks.requested)
     }
 
     @Test

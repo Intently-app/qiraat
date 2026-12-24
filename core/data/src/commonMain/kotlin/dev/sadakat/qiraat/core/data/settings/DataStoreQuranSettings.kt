@@ -80,6 +80,7 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
             preferences[SHOW_TRANSLATION] = prefs.showTranslation
             preferences[FOLLOW_ALONG] = prefs.followAlong
             preferences[WORD_BY_WORD] = prefs.wordByWord.name
+            preferences[TAJWEED] = prefs.tajweed
             preferences[THEME_MODE] = prefs.themeMode.name
             preferences[DYNAMIC_COLOR] = prefs.dynamicColor
             preferences[UI_STYLE] = prefs.uiStyle.name
@@ -187,6 +188,7 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
             showTranslation = this[SHOW_TRANSLATION] ?: defaults.showTranslation,
             followAlong = this[FOLLOW_ALONG] ?: defaults.followAlong,
             wordByWord = this[WORD_BY_WORD]?.let { enumOrNull<WordByWord>(it) } ?: defaults.wordByWord,
+            tajweed = this[TAJWEED] ?: defaults.tajweed,
             themeMode = this[THEME_MODE]?.let(::themeMode) ?: defaults.themeMode,
             dynamicColor = this[DYNAMIC_COLOR] ?: defaults.dynamicColor,
             uiStyle = this[UI_STYLE]?.let { enumOrNull<UiStyle>(it) } ?: defaults.uiStyle,
@@ -203,6 +205,7 @@ class DataStoreQuranSettings(store: DataStore<Preferences>) : QuranSettings {
         val SHOW_TRANSLATION = booleanPreferencesKey("show_translation")
         val FOLLOW_ALONG = booleanPreferencesKey("follow_along")
         val WORD_BY_WORD = stringPreferencesKey("word_by_word")
+        val TAJWEED = booleanPreferencesKey("tajweed")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val UI_STYLE = stringPreferencesKey("ui_style")

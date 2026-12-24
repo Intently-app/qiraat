@@ -78,6 +78,7 @@ internal fun QiraatGraph.readerViewModel(surah: Int, ayah: Int): SurahReaderView
         watch,
         history,
         wordMeanings,
+        tajweedMarks,
         timings,
         wordAudio,
     )
