@@ -19,8 +19,17 @@ object QuranAudioUrls {
     const val HF_DATASET = "https://huggingface.co/datasets/faddy001/quran_audio/resolve/main"
     private const val BANGLA_VERSES = "$HF_DATASET/bangla/bangla-translation-verses"
 
-    /** [id] is the download id and is unique per file, e.g. "ar/255", "bn/intro/2", "bn.toha/255". */
-    data class AudioFile(val id: String, val url: String)
+    /**
+     * [id] is the download id and is unique per file, e.g. "ar/255", "bn/intro/2", "bn.toha/255". [endMs] is
+     * where playing it must stop when more than its own verse was recorded in it, or null for its real end.
+     */
+    data class AudioFile(val id: String, val url: String, val endMs: Long? = null)
+
+    /**
+     * Files that go on into the next verse, by id: where playing them stops, in the silence before it.
+     * `AUDIO_ENDS` in scripts/build_audio_timing.py has the same, for the lengths and timings.
+     */
+    private val ENDS_MS = mapOf("ar.husary-muallim/152" to 66_800L)
 
     fun verse(track: Track, globalAyah: Int): AudioFile {
         require(globalAyah in 1..QuranMeta.TOTAL_AYAHS) { "Invalid global ayah $globalAyah" }
@@ -36,7 +45,8 @@ object QuranAudioUrls {
             Track.ARABIC_MINSHAWI -> everyayah("Minshawy_Murattal_128kbps", globalAyah)
             Track.BANGLA_BAEZEED -> "$HF_DATASET/bangla/baezeed-verses/${fiveDigits(globalAyah)}.mp3"
         }
-        return AudioFile("${track.code}/$globalAyah", url)
+        val id = "${track.code}/$globalAyah"
+        return AudioFile(id, url, ENDS_MS[id])
     }
 
     /**

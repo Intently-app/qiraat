@@ -143,6 +143,21 @@ class SpeakerQuranPlayer(
     override fun repeatAyah(surah: Int, ayah: Int, mode: RecitationMode, times: Int?) =
         load(surah, ayah, mode, RepeatSetting.Range(ayah, ayah, times))
 
+    override fun requeue(mode: RecitationMode?) {
+        val current = _nowPlaying.value ?: return
+        val round = currentItem()?.round ?: RepeatProgress()
+        load(
+            current.surah,
+            current.ayah,
+            mode ?: current.mode,
+            current.repeat,
+            round,
+            queue?.passage,
+            remember,
+            playWhenReady = current.isActive,
+        )
+    }
+
     private fun load(
         surah: Int,
         ayah: Int,

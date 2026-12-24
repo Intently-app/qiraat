@@ -50,6 +50,9 @@ class FakeQuranPlayer : QuranPlayer {
     val seekCalls = mutableListOf<Long>()
     var restoreCalls = 0
         private set
+
+    /** The mode each [requeue] asked for, or null for the same. */
+    val requeueCalls = mutableListOf<RecitationMode?>()
     var retryCalls = 0
         private set
 
@@ -115,6 +118,13 @@ class FakeQuranPlayer : QuranPlayer {
         repeatAyahCalls += RepeatAyahCall(surah, ayah, mode, times)
         play(surah, ayah, mode)
         nowPlaying.value = nowPlaying.value?.copy(repeat = RepeatSetting.Range(ayah, ayah, times))
+    }
+
+    /** As the real player: [play] at the same ayah, or the same passage from there. */
+    override fun requeue(mode: RecitationMode?) {
+        requeueCalls += mode
+        val current = nowPlaying.value ?: return
+        if (!current.isPassage) play(current.surah, current.ayah, mode ?: current.mode, current.isActive)
     }
 
     override fun retry() {

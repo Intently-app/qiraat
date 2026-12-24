@@ -103,6 +103,9 @@ REMOTE_TRACKS = {
     "ar.husary-muallim": "Husary_Muallim_128kbps",
     "ar.minshawi": "Minshawy_Murattal_128kbps",
 }
+# Files with more than their own verse in them: where it ends (ms), by track and global ayah. The app stops
+# there too (`ENDS_MS` in QuranAudioUrls.kt). 2:145 of the teaching recitation goes on with all of 2:146.
+AUDIO_ENDS = {"ar.husary-muallim": {152: 66800}}
 REMOTE_HOST = "everyayah.com"
 REMOTE_CONNECTIONS = 6
 REMOTE_HEAD_BYTES = 8192  # enough for the ID3 tag and the first frame after it
@@ -195,6 +198,12 @@ def fill_gaps(spans, words, duration_ms):
         else:
             spans[i:run_end] = split_by_letters(start, end, run)
         i = run_end
+
+
+def cut_lengths(track, lengths):
+    """[lengths] of [track]'s verses, by global ayah, with those in AUDIO_ENDS as long as their verse."""
+    ends = AUDIO_ENDS.get(track, {})
+    return [min(length, ends.get(ayah, length)) for ayah, length in enumerate(lengths, start=1)]
 
 
 def cut_at_end(key, spans, duration_ms):
@@ -398,7 +407,7 @@ def main():
         durations = measure_durations(args.audio)
     for track in sorted(REMOTE_TRACKS.keys() & set(tracks)):
         print(f"Measuring {REMOTE_TRACKS[track]} on {REMOTE_HOST}…", flush=True)
-        durations["verses"][track] = measure_remote(REMOTE_TRACKS[track])
+        durations["verses"][track] = cut_lengths(track, measure_remote(REMOTE_TRACKS[track]))
     texts = read_texts()
     timings = {folder: build_timings(texts, alignments[folder], durations["verses"][track])
                for folder, (track, *_) in reciters.items()}
