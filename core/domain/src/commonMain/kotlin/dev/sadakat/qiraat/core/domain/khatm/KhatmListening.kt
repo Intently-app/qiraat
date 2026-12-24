@@ -43,7 +43,7 @@ class KhatmListening(private val player: QuranPlayer, private val scope: Corouti
             playing == null || playing.ended || !isTodays || !status.holds(playing.surah, playing.ayah) ->
                 play(status.left, mode)
 
-            !playing.isPlaying -> player.togglePlayPause()
+            !playing.isActive -> player.togglePlayPause()
         }
     }
 

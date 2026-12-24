@@ -171,7 +171,7 @@ class HomeViewModel(
     private fun continueCard(listening: Listening, surahs: Map<Int, Surah>): ContinueListeningUi? {
         val nowPlaying = listening.nowPlaying
         val (ref, isPlaying) = when {
-            nowPlaying != null -> AyahRef(nowPlaying.surah, nowPlaying.ayah) to nowPlaying.isPlaying
+            nowPlaying != null -> AyahRef(nowPlaying.surah, nowPlaying.ayah) to nowPlaying.isActive
             listening.lastPosition != null -> listening.lastPosition.ref to false
             else -> return null
         }
