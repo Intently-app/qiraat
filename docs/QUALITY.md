@@ -11,7 +11,7 @@ Run it locally before pushing. A pull request is checked and merged on the owner
 for GitHub's machines:
 
 ```
-scripts/local-ci/checks.sh          # qualityGate, the Android builds, the iOS framework and app
+scripts/local-ci/checks.sh          # qualityGate, the Android builds, the iOS framework and app, the iPhone player's tests
 scripts/local-ci/gate.sh <pr>       # checks.sh on the PR merged with main, then the merge
 ```
 
@@ -58,6 +58,18 @@ Notes:
 - Coverage is measured on the debug variant; release unit tests stay uninstrumented.
 - The Konsist tests read all modules' sources; Gradle doesn't know that, so if you only changed
   sources of another module, force a re-run: `./gradlew :architecture-test:test --rerun-tasks`.
+
+## The iPhone player's tests
+
+`AvQuranPlayerTest` (`:core:data`'s `iosTest`) drives the real AVPlayer with short silent files. It needs a Mac, so it is
+not in `qualityGate`: `checks.sh` runs it last, through a script that makes a simulator, uses it and deletes it:
+
+```
+scripts/local-ci/ios-player-tests.sh
+```
+
+A test waits for what should happen, and looks at everything that was shown, not at one moment: a busy Mac can hold the
+main thread up for a second. The fakes are `:core:testing`'s own sources, compiled for iOS too.
 
 ## Screenshot tests
 
