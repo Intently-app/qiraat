@@ -52,6 +52,8 @@ Few features, each one made for listening:
 - **Word roots** — with word by word on, tap a word: its root, what kind of word and form it is, its basic form
   and pattern, and every other place the root occurs, each opening in the reader. Step to the next word, or hear
   it. A word in an ayah's own sheet opens the same. Offline.
+- **What it means** — press and hold an ayah for its concise explanation in English or Bangla (Al-Mukhtasar fi
+  al-Tafsir), and go on to the next one. Always with its source, and offline.
 - **Memorise with a plan** — choose a juz or some surahs, how many new ayahs a day and how often to hear
   each. A day's session goes ayah by ayah: listen with the words lit, hide them and recite, then mark it
   solid or shaky. Solid ayahs come back after longer and longer breaks, shaky ones the next day; after days
@@ -207,6 +209,14 @@ analysis of the [Tafsir Center for Quranic Studies](https://tafsir.net)
 The analysis is in Arabic, in fixed terms; the script turns them into the app's own and stops at one it doesn't
 know. Basic forms are written as a dictionary lists them, with a few of the source's slips put right.
 The name of Allah is given no root. `python3 scripts/test_build_word_roots.py` tests the script.
+
+## Tafsir
+
+`scripts/build_tafsir.py` writes `quran/tafsir/{en,bn}/001..114.json` from *Al-Mukhtasar fi al-Tafsir* as its
+publisher, the [Tafsir Center for Quranic Studies](https://tafsir.net), gives it out
+([dataset](https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data), Creative Commons Attribution 4.0). The
+texts are unchanged but for the Bangla's leading ayah numbers, the letters an old font's conversion broke and one
+misspelt phrase (in 1,168 ayahs), which the script puts right by a fixed table. `python3 scripts/test_build_tafsir.py` tests it.
 
 ## Reels' passages
 

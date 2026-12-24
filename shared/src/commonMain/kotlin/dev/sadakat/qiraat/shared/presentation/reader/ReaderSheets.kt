@@ -54,6 +54,7 @@ import dev.sadakat.qiraat.shared.resources.reader_remove
 import dev.sadakat.qiraat.shared.resources.remove_download_text
 import dev.sadakat.qiraat.shared.resources.remove_download_title
 import dev.sadakat.qiraat.shared.resources.send_to_watch
+import dev.sadakat.qiraat.shared.resources.tafsir_open
 import dev.sadakat.qiraat.shared.resources.you_follow_along
 import dev.sadakat.qiraat.shared.resources.you_follow_along_detail
 import org.jetbrains.compose.resources.stringResource
@@ -105,6 +106,10 @@ fun AyahActionsSheet(
             TranslationCredit(it)
         }
         Spacer(Modifier.height(Celestial.spacing.md))
+        SheetAction(stringResource(Res.string.tafsir_open), onClick = {
+            actions.onDismissAyahActions()
+            actions.onExplain(ayah.ayah)
+        })
         SheetAction(stringResource(Res.string.ayah_action_play), onClick = {
             actions.onDismissAyahActions()
             actions.onPlayAyah(ayah.ayah)

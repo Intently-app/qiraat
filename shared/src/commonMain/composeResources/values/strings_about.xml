@@ -38,6 +38,8 @@
     <string name="credit_tajweed_detail">CC BY 4.0, fitted to this app’s text</string>
     <string name="credit_roots">Word roots: Tafsir Center for Quranic Studies</string>
     <string name="credit_roots_detail">CC BY 4.0, from tafsir.net; its terms put into English</string>
+    <string name="credit_tafsir">Explanations: Al-Mukhtasar fi al-Tafsir, Tafsir Center for Quranic Studies</string>
+    <string name="credit_tafsir_detail">English and Bangla, CC BY 4.0, from tafsir.net. Letters that were broken in the Bangla text are put right.</string>
     <string name="credit_quranenc">Other translations: QuranEnc.com</string>
     <string name="credit_quranenc_detail">Shown as published, each with its translator and version</string>
 
