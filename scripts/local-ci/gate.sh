@@ -157,7 +157,8 @@ if [ "$RC" = 0 ]; then WORD=passed; else WORD=failed; fi
   awk -F'\t' '{ printf "| %s | %s | %dm %02ds |\n", $2, $1, $3 / 60, $3 % 60 }' "$TMP/logs/results.tsv" 2>/dev/null || true
 } > "$TMP/comment.md"
 if [ "$RC" != 0 ]; then
-  KEEP=$(mktemp -d "${TMPDIR:-/tmp}/qiraat-gate-$PR-logs.XXXXXX")
+  # Its real path: cpio refuses to write through a link, and /var is one on a Mac.
+  KEEP=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/qiraat-gate-$PR-logs.XXXXXX")" && pwd -P)
   cp -R "$TMP/logs/." "$KEEP/" 2>/dev/null || true
   # Screenshot differences and test reports, which the worktree takes with it.
   (cd "$TMP/wt" && find . -path '*/build/outputs/roborazzi/*' -o -path '*/build/reports/tests/*' -type f) 2>/dev/null |

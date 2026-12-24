@@ -8,11 +8,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.sadakat.qiraat.core.data.quranAssets
 import dev.sadakat.qiraat.core.data.text.AssetQuranText
+import dev.sadakat.qiraat.core.data.text.AssetTafsir
 import dev.sadakat.qiraat.core.data.text.AssetTajweedMarks
 import dev.sadakat.qiraat.core.data.text.AssetWordRoots
 import dev.sadakat.qiraat.core.data.translation.androidTranslations
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
+import dev.sadakat.qiraat.core.domain.repository.Tafsir
 import dev.sadakat.qiraat.core.domain.repository.TajweedMarks
 import dev.sadakat.qiraat.core.domain.repository.Translations
 import dev.sadakat.qiraat.core.domain.repository.WordRoots
@@ -44,4 +46,8 @@ object TextModule {
     @Provides
     @Singleton
     fun provideWordRoots(@ApplicationContext context: Context): WordRoots = AssetWordRoots(context.quranAssets())
+
+    @Provides
+    @Singleton
+    fun provideTafsir(@ApplicationContext context: Context): Tafsir = AssetTafsir(context.quranAssets())
 }

@@ -62,12 +62,13 @@ android {
     buildFeatures {
         compose = true
     }
-    // The watch shows no word-by-word meanings, tajweed colours or word roots: aapt keeps the quran/words (4 MB),
-    // quran/tajweed and quran/roots (3 MB) assets out of its APK (the phone bundles them).
+    // The watch shows no word-by-word meanings, tajweed colours, word roots or tafsir: aapt keeps the quran/words (4 MB),
+    // quran/tajweed, quran/roots (3 MB) and quran/tafsir (7 MB) assets out of its APK (the phone bundles them).
     androidResources {
         ignoreAssetsPatterns += "<dir>words"
         ignoreAssetsPatterns += "<dir>tajweed"
         ignoreAssetsPatterns += "<dir>roots"
+        ignoreAssetsPatterns += "<dir>tafsir"
     }
     lint {
         checkReleaseBuilds = false

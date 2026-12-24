@@ -16,7 +16,6 @@ import dev.sadakat.qiraat.core.domain.audio.QuranAudioUrls
 import dev.sadakat.qiraat.core.domain.player.QuranWord
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -69,7 +68,8 @@ class ExoWordAudioTest {
         val clip = player.currentMediaItem?.clippingConfiguration ?: MediaItem.ClippingConfiguration.UNSET
         assertEquals(1_000L..1_800L, clip.startPositionMs..clip.endPositionMs)
         runMainLooperUntil { audio.saying.value == null }
-        assertNull(player.playerError)
+        // With what is behind it: this failed twice on a busy Mac, and why wasn't kept (#156).
+        player.playerError?.let { throw AssertionError("The word could not be said: ${it.cause}", it) }
     }
 
     /** As ExoPlayer pauses itself when headphones are unplugged, or a call takes over. */
