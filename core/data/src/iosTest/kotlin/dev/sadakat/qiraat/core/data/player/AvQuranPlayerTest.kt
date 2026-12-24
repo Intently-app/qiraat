@@ -68,7 +68,8 @@ class AvQuranPlayerTest {
         scope.launch {
             player.progress.collect {
                 shown = it
-                places += (state?.ayah ?: 0) to it.itemPositionMs
+                // The ayah by the position itself: the state may have moved on since it was sent.
+                places += (it.surahPositionMs / AYAH_MS).toInt() to it.itemPositionMs
             }
         }
         scope.launch { player.nowPlaying.collect { playing -> playing?.let(states::add) } }
@@ -113,9 +114,11 @@ class AvQuranPlayerTest {
         letPass(seconds = 0.5)
         assertEquals(place, shown.itemPositionMs, "It stands")
 
+        places.clear()
         player.togglePlayPause()
         await("it plays on") { now.isPlaying && shown.itemPositionMs > place + 200 }
         assertEquals(2, now.ayah)
+        assertTrue(places.all { (_, ms) -> ms >= place }, "From $place, not from the start: $places")
     }
 
     @Test
@@ -141,8 +144,10 @@ class AvQuranPlayerTest {
     fun moving_while_it_plays_goes_on_from_the_chosen_place() {
         play(ayah = 1)
 
+        places.clear()
         player.seekTo(startOf(3) + 1000)
         await("it plays from the middle of ayah 3") { now.ayah == 3 && now.isPlaying && shown.itemPositionMs > 1100 }
+        assertTrue(places.none { (of, ms) -> of == 3 && ms < 1000 }, "Not from the ayah's start: $places")
 
         await("ayah 4 follows") { now.ayah == 4 }
         assertEquals(0, heard()[0], "Most of ayah 1 was skipped")
@@ -155,7 +160,7 @@ class AvQuranPlayerTest {
         await("the passage is over") { state?.ended == true && !now.isPlaying }
 
         assertEquals(listOf(2, 3), states.map { it.ayah }.distinct())
-        assertEquals(listOf(0, 1, 1, 0), heard())
+        await("both ayahs are written") { heard() == listOf(0, 1, 1, 0) }
     }
 
     @Test
@@ -163,10 +168,11 @@ class AvQuranPlayerTest {
         player.playPassage(SURAH, fromAyah = 2, toAyah = 3, RecitationMode.ARABIC_ONLY)
         await("its second ayah plays") { state?.ayah == 3 && now.isPlaying }
 
+        states.clear()
         player.requeue(mode = null)
         await("the passage is over") { state?.ended == true }
 
-        assertEquals(listOf(2, 3), states.map { it.ayah }.distinct())
+        assertEquals(setOf(3), states.map { it.ayah }.toSet(), "It doesn't start over")
         assertTrue(now.isPassage)
     }
 
