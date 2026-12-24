@@ -18,7 +18,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toDrawable
@@ -98,7 +101,13 @@ class MainActivity :
                 if (night != null) paintWindow(night)
                 onDispose {}
             }
-            QiraatApp(graph, platform = this, openings = followedOpenings)
+            QiraatApp(
+                graph,
+                platform = this,
+                // Test tags double as resource ids, so the baseline profile's journey can find the screens.
+                modifier = Modifier.semantics { testTagsAsResourceId = true },
+                openings = followedOpenings,
+            )
         }
     }
 
