@@ -208,11 +208,10 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `night follows the phone on auto, and dawn covers light and sepia`() {
+    fun `night follows the phone on auto, and light and dark ignore it`() {
         assertTrue(ThemeMode.SYSTEM.isNight(systemDark = true))
         assertFalse(ThemeMode.SYSTEM.isNight(systemDark = false))
         assertTrue(ThemeMode.DARK.isNight(systemDark = false))
         assertFalse(ThemeMode.LIGHT.isNight(systemDark = true))
-        assertFalse(ThemeMode.SEPIA.isNight(systemDark = true))
     }
 }

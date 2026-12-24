@@ -44,7 +44,7 @@ internal object UrlSessionText : HttpText {
         val address = NSURL(string = url)
         val task = NSURLSession.sharedSession.dataTaskWithURL(address) { data, response, error ->
             val status = (response as? NSHTTPURLResponse)?.statusCode
-            val text = data?.takeIf { status == OK }
+            val text = data?.takeIf { status == OK && it.length.toLong() <= MAX_TEXT_BYTES }
                 ?.let { NSString.create(data = it, encoding = NSUTF8StringEncoding) as String? }
             if (text != null) {
                 continuation.resume(text)

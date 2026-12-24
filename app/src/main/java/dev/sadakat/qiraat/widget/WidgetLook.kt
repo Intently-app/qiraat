@@ -50,7 +50,7 @@ class WidgetLook(private val theme: ThemeMode) {
         return when (theme) {
             ThemeMode.SYSTEM -> ColorProvider(day = dawn, night = night)
             ThemeMode.DARK -> ColorProvider(day = night, night = night)
-            ThemeMode.LIGHT, ThemeMode.SEPIA -> ColorProvider(day = dawn, night = dawn)
+            ThemeMode.LIGHT -> ColorProvider(day = dawn, night = dawn)
         }
     }
 }
