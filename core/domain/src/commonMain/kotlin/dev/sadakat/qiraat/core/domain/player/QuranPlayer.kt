@@ -169,9 +169,9 @@ interface QuranPlayer {
     fun setSleepTimer(option: SleepOption?)
 }
 
-/** Queues the current ayah again when [voices] change what is heard, playing or paused as it was. */
+/** Queues the current ayah again when [voices] change what is heard, playing (or about to) or paused, as it was. */
 fun QuranPlayer.requeueWith(voices: Voices) {
     val current = nowPlaying.value ?: return
     if (current.mode.tracks(voices) == current.tracks) return
-    play(current.surah, current.ayah, current.mode, playWhenReady = current.isPlaying)
+    play(current.surah, current.ayah, current.mode, playWhenReady = current.isActive)
 }

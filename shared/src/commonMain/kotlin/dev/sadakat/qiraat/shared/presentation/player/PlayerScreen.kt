@@ -125,9 +125,9 @@ fun PlayerScreen(
                         actions.onPrevious,
                     )
                     PlayButton(
-                        playing = nowPlaying.isPlaying,
+                        playing = nowPlaying.isActive,
                         label = stringResource(
-                            if (nowPlaying.isPlaying) Res.string.player_pause else Res.string.player_play,
+                            if (nowPlaying.isActive) Res.string.player_pause else Res.string.player_play,
                         ),
                         onClick = actions.onTogglePlayPause,
                         size = 76.dp,

@@ -347,7 +347,7 @@ class AvQuranPlayer(
             }
 
             // Still loading counts as playing: it would begin by itself.
-            isPlayingOrCrossing || _nowPlaying.value?.isBuffering == true -> {
+            isToPlay -> {
                 pause()
                 publish()
             }
@@ -391,7 +391,7 @@ class AvQuranPlayer(
         val line = currentTimeline() ?: return
         val point = line.locate(surahPositionMs)
         ids().getOrNull(point.index)?.let { moveRepeat(it.ayah) }
-        playIndex(point.index, point.positionInItemMs, playWhenReady = isPlayingOrCrossing)
+        playIndex(point.index, point.positionInItemMs, playWhenReady = isToPlay)
     }
 
     /** Queues the last saved position, paused unless [playWhenReady]; no-op if something is queued. */
@@ -692,6 +692,11 @@ class AvQuranPlayer(
     private val isPlayingOrCrossing: Boolean
         get() = crossingBoundary || player.timeControlStatus == AVPlayerTimeControlStatusPlaying
 
+    /** It is heard, or will be once its audio has come: moving about while it loads must not pause it. */
+    private val isToPlay: Boolean
+        get() = isPlayingOrCrossing ||
+            player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
+
     /** Starts (or keeps) playback at [speed]'s rate; pausing is [player]'s [pause][AVPlayer.pause]. */
     private fun playRate(speed: PlaybackSpeed) {
         activateAudioSession()
@@ -701,7 +706,7 @@ class AvQuranPlayer(
     /** Sets the playback speed; it takes effect at once while playing, and with the next play otherwise. */
     private fun applySpeed(speed: PlaybackSpeed) {
         this.speed = speed
-        if (isPlayingOrCrossing) playRate(speed)
+        if (isToPlay) playRate(speed)
         publish()
     }
 
@@ -758,7 +763,7 @@ class AvQuranPlayer(
         if (ids.isEmpty()) return
         val target = targetIndex(ids, index) ?: return
         moveRepeat(ids[target].ayah)
-        playIndex(target, 0, playWhenReady = isPlayingOrCrossing)
+        playIndex(target, 0, playWhenReady = isToPlay)
     }
 
     private fun currentId(): QueueItemId? = queue.getOrNull(index)?.id
@@ -808,7 +813,7 @@ class AvQuranPlayer(
         val center = MPRemoteCommandCenter.sharedCommandCenter()
         center.playCommand.addTargetWithHandler {
             // As the app's own button: an ended surah needs more than a rate to play again.
-            if (!isPlayingOrCrossing) togglePlayPause()
+            if (!isToPlay) togglePlayPause()
             MPRemoteCommandHandlerStatusSuccess
         }
         center.pauseCommand.addTargetWithHandler {

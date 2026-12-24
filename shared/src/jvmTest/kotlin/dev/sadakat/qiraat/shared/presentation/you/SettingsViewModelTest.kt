@@ -15,6 +15,7 @@ import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
 import dev.sadakat.qiraat.core.testing.awaitWhere
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -147,5 +148,17 @@ class SettingsViewModelTest {
             FakeQuranPlayer.PlayCall(18, 10, RecitationMode.ARABIC_ONLY, playWhenReady = false),
             player.playCalls.single(),
         )
+    }
+
+    /** Two choices in a row: the second comes while the first one's audio still loads. */
+    @Test
+    fun `a new reciter or mode while the audio loads still plays`() = runTest {
+        playing(RecitationMode.ARABIC_ONLY, isPlaying = false)
+        player.nowPlaying.update { it?.copy(isBuffering = true) }
+
+        viewModel().setArabicReciter(ArabicReciter.MINSHAWI)
+        viewModel().setMode(RecitationMode.ARABIC_ENGLISH)
+
+        assertEquals(listOf(true, true), player.playCalls.map { it.playWhenReady })
     }
 }
