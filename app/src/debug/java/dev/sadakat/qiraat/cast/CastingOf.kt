@@ -54,7 +54,7 @@ private class CastSpeakers(context: Context, private val player: RemoteCastPlaye
         refresh()
     }
 
-    private fun MediaRouter.RouteInfo.isSpeaker() = !isDefaultOrBluetooth && matchesSelector(selector)
+    private fun MediaRouter.RouteInfo.isSpeaker() = !isDefault && !isBluetooth && matchesSelector(selector)
 
     private fun MediaRouter.RouteInfo.asSpeaker() = Speaker(id, name)
 
