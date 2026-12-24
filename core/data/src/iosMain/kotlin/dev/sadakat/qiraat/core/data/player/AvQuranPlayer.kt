@@ -183,7 +183,7 @@ class AvQuranPlayer(
     private var rememberPosition = true
 
     /** Whether the queue is a passage rather than a surah. */
-    private var isPassage = false
+    private var passage: IntRange? = null
 
     /** Whether the queued surah began by itself, after the one before it. */
     private var playedOn = false
@@ -311,6 +311,25 @@ class AvQuranPlayer(
         remember = remember,
     )
 
+    override fun requeue(mode: RecitationMode?) {
+        val current = _nowPlaying.value ?: return
+        val passage = passage
+        if (passage == null) {
+            play(current.surah, current.ayah, mode ?: current.mode, current.isActive)
+        } else {
+            queue(
+                current.surah,
+                passage.first,
+                mode ?: current.mode,
+                repeat,
+                playWhenReady = current.isActive,
+                passageEnd = passage.last,
+                remember = rememberPosition,
+                goOnAt = current.ayah to repeatProgress,
+            )
+        }
+    }
+
     /** After an error, re-creates the failed item where it stopped and plays; a no-op otherwise. */
     override fun retry() {
         if (_error.value == null || queue.isEmpty()) return
@@ -410,7 +429,7 @@ class AvQuranPlayer(
             voices = settings.voices.first()
             savedPosition = AyahRef(last.ref.surah, max(last.ref.ayah, 1))
             rememberPosition = true
-            isPassage = false
+            passage = null
             playedOn = false
             applySpeed(settings.playbackSpeed.first())
             val items = QueuePlan.plan(last.ref.surah, last.mode, voices)
@@ -451,7 +470,8 @@ class AvQuranPlayer(
     /**
      * Replaces the queue with [surah] in [mode], starting at [fromAyah]'s first item,
      * and applies [repeat] with it (they are set in the same coroutine, so nothing can land
-     * between the queue and its repeat).
+     * between the queue and its repeat). A passage made again goes on at an ayah inside it ([goOnAt]), as far
+     * through its repeats as it was.
      */
     private fun queue(
         surah: Int,
@@ -461,13 +481,14 @@ class AvQuranPlayer(
         playWhenReady: Boolean = true,
         passageEnd: Int? = null,
         remember: Boolean = true,
+        goOnAt: Pair<Int, RepeatProgress> = fromAyah to RepeatProgress(),
     ) {
         _error.value = null
         // The repeat that belongs to the new queue: a repeat belongs to its surah, so moving within
         // it follows the manual-move rules and a new surah drops it — unless one comes with the queue.
         val (target, targetProgress) = when {
             // A passage's repeat is its own (a loop over it, or none): nothing carries over.
-            repeat != RepeatSetting.Off || passageEnd != null -> repeat to RepeatProgress()
+            repeat != RepeatSetting.Off || passageEnd != null -> repeat to goOnAt.second
 
             _nowPlaying.value?.surah == surah -> RepeatPolicy.onManualMove(this.repeat, repeatProgress, fromAyah)
 
@@ -478,7 +499,7 @@ class AvQuranPlayer(
             voices = settings.voices.first()
             savedPosition = null
             rememberPosition = remember
-            isPassage = passageEnd != null
+            passage = passageEnd?.let { fromAyah..it }
             playedOn = false
             this@AvQuranPlayer.repeat = target
             repeatProgress = targetProgress
@@ -490,7 +511,7 @@ class AvQuranPlayer(
                 QueuePlan.passage(surah, fromAyah, passageEnd, mode, voices)
             }
             replaceQueue(items, timelineOf(items))
-            playIndex(QueuePlan.indexOfAyah(ids(), fromAyah), 0L, playWhenReady = playWhenReady)
+            playIndex(QueuePlan.indexOfAyah(ids(), goOnAt.first), 0L, playWhenReady = playWhenReady)
         }
     }
 
@@ -571,7 +592,7 @@ class AvQuranPlayer(
 
     /** The queue ended on [last]: on to the next surah, or stop there. */
     private fun surahEnded(last: QueueItemId) {
-        val following = PlayOn.surahAfter(last.surah, playOn, isPassage, repeat, sleep?.option)
+        val following = PlayOn.surahAfter(last.surah, playOn, isPassage = passage != null, repeat, sleep?.option)
         if (following != null) {
             goOn(last, following)
         } else {
@@ -597,6 +618,7 @@ class AvQuranPlayer(
             val url = downloads.localFileUrl(entry.file.id) ?: urlOf(entry.file.url)
             val item = AVPlayerItem(uRL = url)
             item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
+            entry.file.endMs?.let { item.forwardPlaybackEndTime = cmTimeOf(it) }
             observedItem = item
             player.replaceCurrentItemWithPlayerItem(item)
             recorder.currentSurah = entry.id.surah
@@ -747,7 +769,7 @@ class AvQuranPlayer(
             repeat = repeat,
             voices = voices,
             ended = ended,
-            isPassage = isPassage,
+            isPassage = passage != null,
             playedOn = playedOn,
         )
         recorder.currentSurah = id.surah

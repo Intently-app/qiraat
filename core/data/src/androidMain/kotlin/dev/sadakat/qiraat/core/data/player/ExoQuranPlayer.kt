@@ -143,7 +143,7 @@ class ExoQuranPlayer(
     private var endedForSleep = false
 
     /** Whether the queue is a passage rather than a surah. */
-    private var isPassage = false
+    private var passage: IntRange? = null
 
     /** Whether the queued surah began by itself, after the one before it. */
     private var playedOn = false
@@ -290,6 +290,25 @@ class ExoQuranPlayer(
         remember = remember,
     )
 
+    override fun requeue(mode: RecitationMode?) {
+        val current = _nowPlaying.value ?: return
+        val passage = passage
+        if (passage == null) {
+            play(current.surah, current.ayah, mode ?: current.mode, current.isActive)
+        } else {
+            queue(
+                current.surah,
+                passage.first,
+                mode ?: current.mode,
+                repeat,
+                playWhenReady = current.isActive,
+                passageEnd = passage.last,
+                remember = rememberPosition,
+                goOnAt = current.ayah to repeatProgress,
+            )
+        }
+    }
+
     /** After an error, prepares the queue again and plays from where it stopped; a no-op otherwise. */
     override fun retry() {
         if (_error.value == null || exoPlayer.mediaItemCount == 0) return
@@ -317,7 +336,8 @@ class ExoQuranPlayer(
      * and applies [repeat] with it. The repeat is set in the same coroutine as the media
      * items, so nothing can land between the queue and its repeat; with [RepeatSetting.Off] it
      * follows [play]'s rules instead: a repeat belongs to its surah, so moving within it follows
-     * the manual-move rules and a new surah drops it.
+     * the manual-move rules and a new surah drops it. A passage made again goes on at an ayah inside it
+     * ([goOnAt]), as far through its repeats as it was.
      */
     private fun queue(
         surah: Int,
@@ -327,19 +347,20 @@ class ExoQuranPlayer(
         playWhenReady: Boolean = true,
         passageEnd: Int? = null,
         remember: Boolean = true,
+        goOnAt: Pair<Int, RepeatProgress> = fromAyah to RepeatProgress(),
     ) {
         _error.value = null
         // The repeat that belongs to the new queue. A repeat belongs to its surah: moving within
         // it follows the manual-move rules, a new surah drops it — unless one comes with the queue.
         val target = when {
             // A passage's repeat is its own (a loop over it, or none): nothing carries over.
-            repeat != RepeatSetting.Off || passageEnd != null -> repeat to RepeatProgress()
+            repeat != RepeatSetting.Off || passageEnd != null -> repeat to goOnAt.second
 
             else -> repeatInto(surah, fromAyah)
         }
         scope.launch {
             // A passage is the surah's items for its ayahs, no basmala: the queue ends where it does.
-            val queue = queueOf(surah, fromAyah, mode, passageEnd?.let { fromAyah..it })
+            val queue = queueOf(surah, goOnAt.first, mode, passageEnd?.let { fromAyah..it })
             // What was asked for replaces a surah that was about to follow by itself.
             crossingBoundary = false
             adopt(queue, target, remember)
@@ -368,7 +389,7 @@ class ExoQuranPlayer(
         val voices: Voices,
         val timeline: SurahTimeline?,
         val speed: PlaybackSpeed,
-        val isPassage: Boolean,
+        val passage: IntRange?,
     )
 
     private suspend fun queueOf(surah: Int, fromAyah: Int, mode: RecitationMode, passage: IntRange? = null): Queue {
@@ -384,7 +405,7 @@ class ExoQuranPlayer(
             voices = voices,
             timeline = timelineOf(surah, mode, voices, passage),
             speed = settings.playbackSpeed.first(),
-            isPassage = passage != null,
+            passage = passage,
         )
     }
 
@@ -394,7 +415,7 @@ class ExoQuranPlayer(
         voices = queue.voices
         savedPosition = null
         rememberPosition = remember
-        isPassage = queue.isPassage
+        passage = queue.passage
         playedOn = false
         repeat = target.first
         repeatProgress = target.second
@@ -482,7 +503,7 @@ class ExoQuranPlayer(
             voices = settings.voices.first()
             savedPosition = AyahRef(last.ref.surah, max(last.ref.ayah, 1))
             rememberPosition = true
-            isPassage = false
+            passage = null
             playedOn = false
             applySpeed(settings.playbackSpeed.first())
             val items = QuranMediaItems.build(quranText.surah(last.ref.surah), last.mode, voices)
@@ -599,13 +620,13 @@ class ExoQuranPlayer(
 
     /** The surah to begin when the queued one ends; null to stop there. */
     private fun surahAfter(): Int? =
-        currentId()?.let { PlayOn.surahAfter(it.surah, playOn, isPassage, repeat, sleep?.option) }
+        currentId()?.let { PlayOn.surahAfter(it.surah, playOn, isPassage = passage != null, repeat, sleep?.option) }
 
     /** On the surah's last ayah, makes the next surah's queue, whatever may still be chosen before the end. */
     private fun prepareFollowing() {
         following?.cancel()
         following = currentId()
-            ?.takeIf { !isPassage && it.ayah == QuranMeta.ayahCount(it.surah) && it.surah < QuranMeta.SURAH_COUNT }
+            ?.takeIf { passage == null && it.ayah == QuranMeta.ayahCount(it.surah) && it.surah < QuranMeta.SURAH_COUNT }
             ?.let { scope.async { queueOf(it.surah + 1, fromAyah = 0, mode) } }
     }
 
@@ -740,7 +761,7 @@ class ExoQuranPlayer(
             voices = voices,
             ended = exoPlayer.playbackState == Player.STATE_ENDED && !crossingBoundary,
             endedForSleep = endedForSleep,
-            isPassage = isPassage,
+            isPassage = passage != null,
             playedOn = playedOn,
         )
         savePosition(id)

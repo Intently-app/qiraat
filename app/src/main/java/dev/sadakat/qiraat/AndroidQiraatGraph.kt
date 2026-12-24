@@ -1,7 +1,9 @@
 package dev.sadakat.qiraat
 
+import dev.sadakat.qiraat.cast.Casting
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
+import dev.sadakat.qiraat.core.domain.player.Speakers
 import dev.sadakat.qiraat.core.domain.player.WordAudio
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
@@ -20,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import java.time.LocalDate
+import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -40,7 +43,10 @@ class AndroidQiraatGraph @Inject constructor(
     override val wordRoots: WordRoots,
     override val tafsir: Tafsir,
     override val watch: WatchConnection,
+    casting: Optional<Casting>,
 ) : QiraatGraph {
+    override val speakers: Speakers? = casting.map { it.speakers }.orElse(null)
+
     override val khatmListening = KhatmListening(player, CoroutineScope(SupervisorJob() + Dispatchers.Main))
 
     override fun now(): Long = System.currentTimeMillis()

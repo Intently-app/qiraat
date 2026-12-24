@@ -114,7 +114,7 @@ private fun AppNavigation(
                 exitTransition = { slideOutVertically { it } },
                 popEnterTransition = { slideInVertically { it } },
                 popExitTransition = { slideOutVertically { it } },
-            ) { PlayerDestination(playerViewModel, navigation) }
+            ) { PlayerDestination(playerViewModel, navigation, graph.speakers) }
             composable<ProgressRoute> { ProgressDestination(graph, platform, navigation) }
             composable<AboutRoute> {
                 AboutScreen(platform.versionName, onBack = navigation.back, hasWatchApp = platform.hasWatchApp)

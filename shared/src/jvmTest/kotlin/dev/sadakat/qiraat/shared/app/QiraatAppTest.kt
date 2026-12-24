@@ -40,6 +40,7 @@ import dev.sadakat.qiraat.core.domain.model.WordKind
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.SleepOption
+import dev.sadakat.qiraat.core.domain.player.Speaker
 import dev.sadakat.qiraat.core.domain.rating.RatingMemory
 import dev.sadakat.qiraat.core.domain.repository.AyahExplanation
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
@@ -51,6 +52,7 @@ import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
 import dev.sadakat.qiraat.core.testing.FakeSavedPassages
+import dev.sadakat.qiraat.core.testing.FakeSpeakers
 import dev.sadakat.qiraat.core.testing.FakeSurahDownloads
 import dev.sadakat.qiraat.core.testing.FakeTafsir
 import dev.sadakat.qiraat.core.testing.FakeTajweedMarks
@@ -108,6 +110,7 @@ class QiraatAppTest {
         override val quranText = TranslatedQuranText(FakeQuranText(), translations, settings)
         override val downloads = FakeSurahDownloads()
         override val player = FakeQuranPlayer()
+        override var speakers: FakeSpeakers? = null
         override val wordAudio = FakeWordAudio()
         override val khatmListening = KhatmListening(player, CoroutineScope(Dispatchers.Main))
         override val history = FakeListeningHistory()
@@ -382,6 +385,31 @@ class QiraatAppTest {
             settle()
             onNodeWithText("${urdu.key} 2").assertExists()
             onNodeWithText("Muhammad Junagarhi, QuranEnc.com, 1.0.0").assertExists()
+        }
+    }
+
+    @Test
+    fun `the recitation moves to a speaker from the player, and back`() {
+        val graph = TestGraph()
+        val speakers = FakeSpeakers(listOf(Speaker("k", "Kitchen")))
+        graph.speakers = speakers
+        app(graph) {
+            openSurahOne()
+            tap(onNodeWithTag("ayah_1"))
+            tap(onNodeWithTag("mini_player"))
+            tap(onNodeWithContentDescription("Play on a speaker or TV"))
+            assertTrue("looks while the list is open", speakers.looking)
+            tap(onNodeWithText("Kitchen"))
+            settle()
+            assertFalse(speakers.looking)
+            onNodeWithText("Connecting to Kitchen…").assertExists()
+            speakers.answer()
+            settle()
+            onNodeWithText("On Kitchen").assertExists()
+            tap(onNodeWithContentDescription("Play on a speaker or TV"))
+            tap(onNodeWithText("This phone"))
+            settle()
+            onNodeWithText("On Kitchen").assertDoesNotExist()
         }
     }
 
