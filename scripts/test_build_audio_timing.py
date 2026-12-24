@@ -148,6 +148,13 @@ class RemoteLengthTest(unittest.TestCase):
         self.assertEqual(bat.moved([[0, 1, 100, 250]], 26), [[0, 1, 126, 276]])
 
 
+class CutLengthsTest(unittest.TestCase):
+    def test_a_file_with_the_next_verse_in_it_is_as_long_as_its_own(self):
+        lengths = [1000] * 151 + [118074, 35553]
+        self.assertEqual(bat.cut_lengths("ar.husary-muallim", lengths)[150:], [1000, 66800, 35553])
+        self.assertEqual(bat.cut_lengths("ar.husary", lengths), lengths)
+
+
 class ProbeTest(unittest.TestCase):
     def test_a_missing_file_is_zero_ms(self):
         # A verse that shares its translation's file with the next verse has none of its own.

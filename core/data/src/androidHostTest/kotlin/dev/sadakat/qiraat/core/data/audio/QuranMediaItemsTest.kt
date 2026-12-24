@@ -1,7 +1,9 @@
 package dev.sadakat.qiraat.core.data.audio
 
+import androidx.media3.common.C
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.sadakat.qiraat.core.domain.audio.QuranAudioUrls
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
@@ -25,6 +27,20 @@ class QuranMediaItemsTest {
         assertEquals("2:0:ar", items[0].mediaId)
         assertEquals("2:0:en", items[1].mediaId)
         assertEquals("2:286:en", items.last().mediaId)
+    }
+
+    @Test
+    fun `a file with the next verse in it is clipped where its own ends`() {
+        val items = QuranMediaItems.build(
+            alBaqara,
+            RecitationMode.ARABIC_ONLY,
+            Voices(arabic = ArabicReciter.HUSARY_MUALLIM),
+        )
+
+        // After the basmala: 2:145, then 2:146.
+        assertEquals("2:145:ar.husary-muallim", items[145].mediaId)
+        assertEquals(66_800L, items[145].clippingConfiguration.endPositionMs)
+        assertEquals(C.TIME_END_OF_SOURCE, items[146].clippingConfiguration.endPositionMs)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.core.data.audio
 
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import dev.sadakat.qiraat.core.domain.audio.QueueEntry
@@ -24,6 +25,11 @@ object QuranMediaItems {
     fun item(surah: Surah, entry: QueueEntry): MediaItem = MediaItem.Builder()
         .setUri(entry.file.url)
         .setMediaId(entry.id.toMediaId())
+        .setClippingConfiguration(
+            MediaItem.ClippingConfiguration.Builder()
+                .setEndPositionMs(entry.file.endMs ?: C.TIME_END_OF_SOURCE)
+                .build(),
+        )
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title(surah, entry.id))

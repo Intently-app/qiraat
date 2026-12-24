@@ -51,6 +51,14 @@ class QuranAudioUrlsTest {
     }
 
     @Test
+    fun `a file with the next verse in it ends with its own`() {
+        // 2:145 of the teaching recitation goes on with all of 2:146.
+        assertEquals(66_800L, QuranAudioUrls.verse(Track.ARABIC_HUSARY_MUALLIM, 152).endMs)
+        assertEquals(null, QuranAudioUrls.verse(Track.ARABIC_HUSARY_MUALLIM, 153).endMs)
+        assertEquals(null, QuranAudioUrls.verse(Track.ARABIC_HUSARY, 152).endMs)
+    }
+
+    @Test
     fun `the Arabic of the extra Bangla voices comes from everyayah by surah and verse`() {
         // 2:255 is global ayah 262.
         assertEquals(

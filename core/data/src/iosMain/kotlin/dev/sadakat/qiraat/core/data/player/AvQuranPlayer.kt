@@ -618,6 +618,7 @@ class AvQuranPlayer(
             val url = downloads.localFileUrl(entry.file.id) ?: urlOf(entry.file.url)
             val item = AVPlayerItem(uRL = url)
             item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
+            entry.file.endMs?.let { item.forwardPlaybackEndTime = cmTimeOf(it) }
             observedItem = item
             player.replaceCurrentItemWithPlayerItem(item)
             recorder.currentSurah = entry.id.surah
