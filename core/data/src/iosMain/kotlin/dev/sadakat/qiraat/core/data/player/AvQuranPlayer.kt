@@ -207,6 +207,9 @@ class AvQuranPlayer(
     /** Whether playback was running the last time [publish] looked; drives the listening recorder. */
     private var publishedPlaying = false
 
+    /** Whether it was last told to play, not to pause; a phone call pauses the player but not this. */
+    private var toldToPlay = false
+
     /** Bumped whenever the position moves other than by playing on: restarts the [progress] ticker. */
     private val positionMoves = MutableStateFlow(0)
 
@@ -332,13 +335,14 @@ class AvQuranPlayer(
     /** Pauses, also between two items: the one that would follow by itself must not. */
     private fun pause() {
         crossingBoundary = false
+        toldToPlay = false
         player.pause()
     }
 
     override fun togglePlayPause() {
         if (queue.isEmpty()) return
         when {
-            observedItem?.status == AVPlayerItemStatusFailed -> {
+            hasFailed -> {
                 // A failed player sits there with the queue intact: this is a retry, so the old
                 // error goes — a repeat failure must be reported as a new one. The error goes
                 // after the retry has run: retry() looks for it to have something to redo.
@@ -372,6 +376,7 @@ class AvQuranPlayer(
         repeatProgress = RepeatProgress()
         crossingBoundary = false
         player.pause()
+        toldToPlay = false
         observedItem = null
         player.replaceCurrentItemWithPlayerItem(null)
         queue = emptyList()
@@ -571,6 +576,7 @@ class AvQuranPlayer(
             goOn(last, following)
         } else {
             ended = true
+            toldToPlay = false
             publish()
         }
     }
@@ -694,11 +700,17 @@ class AvQuranPlayer(
 
     /** It is heard, or will be once its audio has come: moving about while it loads must not pause it. */
     private val isToPlay: Boolean
-        get() = isPlayingOrCrossing ||
-            player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
+        get() = !hasFailed && (isPlayingOrCrossing || isLoading)
+
+    private val isLoading: Boolean
+        get() = !hasFailed && player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
+
+    /** Its item can't be played. AVPlayer goes on "waiting" for it for good, but nothing will come. */
+    private val hasFailed: Boolean get() = observedItem?.status == AVPlayerItemStatusFailed
 
     /** Starts (or keeps) playback at [speed]'s rate; pausing is [player]'s [pause][AVPlayer.pause]. */
     private fun playRate(speed: PlaybackSpeed) {
+        toldToPlay = true
         activateAudioSession()
         player.rate = speed.factor
     }
@@ -717,21 +729,20 @@ class AvQuranPlayer(
             _nowPlaying.value = null
             return
         }
-        val failed = observedItem?.status == AVPlayerItemStatusFailed
-        if (failed) crossingBoundary = false
+        if (hasFailed) crossingBoundary = false
         if (player.timeControlStatus == AVPlayerTimeControlStatusPlaying) {
             // Playback is really running again: the boundary hop is over, and past errors are gone.
             crossingBoundary = false
             _error.value = null
         }
-        val isPlaying = !failed && isPlayingOrCrossing
+        val isPlaying = !hasFailed && isPlayingOrCrossing
         _nowPlaying.value = NowPlaying(
             surah = id.surah,
             ayah = id.ayah,
             track = id.track,
             mode = mode,
             isPlaying = isPlaying,
-            isBuffering = player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate,
+            isBuffering = isLoading,
             speed = speed,
             repeat = repeat,
             voices = voices,
@@ -793,7 +804,9 @@ class AvQuranPlayer(
         val type = (userInfo[AVAudioSessionInterruptionTypeKey] as? NSNumber)?.longValue ?: return
         if (type != AVAudioSessionInterruptionTypeEnded.toLong()) return
         val options = (userInfo[AVAudioSessionInterruptionOptionKey] as? NSNumber)?.longValue ?: 0L
-        if (options and AVAudioSessionInterruptionOptionShouldResume.toLong() != 0L) playRate(speed)
+        val mayResume = options and AVAudioSessionInterruptionOptionShouldResume.toLong() != 0L
+        // What the listener had paused, or had heard to its end, stays quiet after the call.
+        if (mayResume && toldToPlay && !hasFailed) playRate(speed)
     }
 
     /** Headphones unplugged: pause (AVPlayer would carry on over the speaker, unlike Android's Exo). */
