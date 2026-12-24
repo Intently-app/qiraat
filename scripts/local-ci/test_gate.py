@@ -34,7 +34,7 @@ if args[:2] == ["api", "user"]:
 elif "/files" in line:
     asked = dict(part.split("=") for part in line.split("?")[1].split("&"))
     size, page = int(asked["per_page"]), int(asked["page"])
-    print(json.dumps(pr["_files"][size * (page - 1):size * page]))
+    print(pr.get("_odd_page") if page == 2 and "_odd_page" in pr else json.dumps(pr["_files"][size * (page - 1):size * page]))
 elif args[:2] == ["pr", "merge"]:
     if pr.get("_never_merges"):
         sys.exit(0)
@@ -416,6 +416,14 @@ class GateTest(unittest.TestCase):
         self.many_files(65)
         self.pr["_files"][64] = {"filename": "old/ci.yml", "previous_filename": ".github/workflows/ci.yml"}
         self.assert_refused("changes .github/")
+
+    def test_a_page_that_is_no_list_of_names(self):
+        for page in ('{"a": {}, "b": {}}', '[{}, {}]', '[{"filename": "a"}, {"filename": 3}]', '["a", "b"]', "null", ""):
+            with self.subTest(page):
+                self.many_files(32)
+                self.pr["_odd_page"] = page
+                self.assertNotEqual(0, self.gate())
+                self.assertEqual([], self.asked("pr merge") + self.states())
 
     def test_a_page_that_never_comes(self):
         self.many_files(65)

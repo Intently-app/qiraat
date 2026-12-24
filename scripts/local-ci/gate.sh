@@ -68,7 +68,10 @@ refs() { # keywords -> "owner/repo N" lines; a bare #N is this repo's
 changed_files() {
   local size=30 page=1 got all='[]'
   while :; do
-    got=$(net gh api "repos/$REPO/pulls/$PR/files?per_page=$size&page=$page" | jq 'map({filename, previous_filename})') || return 1
+    # Anything but a list of names stops here: the rule on .github/ must never read past what it can't.
+    got=$(net gh api "repos/$REPO/pulls/$PR/files?per_page=$size&page=$page" | jq -e '
+      if type == "array" and all(.[]; (.filename | type) == "string" and (.previous_filename | type | IN("string", "null")))
+      then map({filename, previous_filename}) else error("not a list of files") end') || return 1
     all=$(jq -s 'add' <<<"$all$got") || return 1
     if [ "$(jq length <<<"$got")" != "$size" ]; then break; fi
     page=$((page + 1))
