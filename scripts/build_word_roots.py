@@ -61,6 +61,8 @@ PERSONS = {
 # Who "two" are: written like the plural but for its vowels, or, a slip of the source's, with the ending cut off.
 DUALS = {"3ms": "3md", "3mp": "3md", "2ms": "2md", "2mp": "2md", "1s": "1p", "1p": "1p"}
 PASSIVE = "مبني لما لم يسم فاعله"
+# "He sees" loses its hamza; the source writes it as if it didn't.
+CORRECTED_VERBS = {"رَأَى يَرْأَى": "رَأَى يَرَى"}
 # What else the sentences say, about spelling and weight; not shown.
 IGNORED = re.compile(
     "جامد|مشتق|متصرف|لا فعل له|مبني للمعلوم|مقصور|ممدود|منقوص|(معتل|صحيح|ناقص|أجوف|مثال|لفيف).*"
@@ -156,7 +158,25 @@ def main_part(parts):
     return next((part for part in parts if part["root"] or part["kind"] == "allah"), parts[0])
 
 
-def noun_base(word, root, keeps_kasra=False):
+def one_singular(said):
+    """The singular the source gives. Of several ("أُسْطُورَةٌ وَإِسْطَارٌ") it is the first; its note that none
+    was ever heard ("لَمْ يُسْمَعْ") gives none."""
+    return "" if bare(said).startswith("لم ") else re.split(r"\s+(?=و)|\s+أَوْ?\s+", said)[0]
+
+
+def own_ending(letters, root, pattern):
+    """[letters], a noun without its ending's vowel, with its last letter as it is written when nothing follows."""
+    # The hamza sits on a yaa only for the ending that is gone: "شَيْئًا" is "شَيْء", but "سَيِّئ" keeps it.
+    letters = re.sub("(?<=[\u0652ي])ئ$", "ء", letters)
+    # The taa was opened for what was joined to it: "صَلَاتِي" is of "صَلَاة", from a root that ends weakly;
+    # the taa of "نَبَات" is its root's, and "طَاغُوت" and "ذَات" are written with one.
+    made_on = bare(pattern)
+    if made_on.endswith("ة") or (made_on.endswith("ل") and root[-1] in "وي" and letters.endswith("\u064Eات")):
+        letters = re.sub("ت$", "ة", letters)
+    return letters
+
+
+def noun_base(word, root, keeps_kasra=False, is_singular=False):
     """A noun as a dictionary lists it: without the article and without its ending's vowel. A noun
     that lost its last yaa keeps the doubled kasra that stands for it ([keeps_kasra]: "آتٍ")."""
     letters = unicodedata.normalize("NFC", word)
@@ -170,8 +190,11 @@ def noun_base(word, root, keeps_kasra=False):
         letters = marks.replace("\u0651", "") + rest[len(marks):]
     # The alef of "حُكْمًا" is its ending; the yaa of "هُدًى" is its own.
     letters = re.sub("\u064B(\u0651?)ى$|\u064E?(\u0651?)ى\u064B$", lambda m: "\u064E" + (m[1] or m[2] or "") + "ى", letters)
+    # A singular isn't in the case that adds an alef: that of "عَصًا" is its own.
+    letters = re.sub("\u064Bا$", "\u064Eا", letters) if is_singular else letters
+    letters = re.sub("\u064Bة", "\u064Eة", letters)  # a slip of the source's, in "امْرَأًةٌ"
     letters = re.sub("ا\u064B$", "", re.sub("\u064B(\u0651?)ا$", r"\1", letters))
-    if keeps_kasra and letters.endswith("\u064D"):
+    if keeps_kasra and letters.endswith("\u064D") and not letters.endswith("ة\u064D"):
         return letters
     # The ending's vowel goes; a doubled last letter stays doubled.
     return re.sub("[\u064B-\u0650\u0652]+(\u0651?)$", r"\1", letters)
@@ -202,8 +225,14 @@ def base_of(a, verbs):
     if not a["root"]:
         return ""
     if a["kind"] == "verb":
-        return verbs.get((a["root"], a["form"]), "")
-    return noun_base(a["singular"] or a["word"], a["root"], keeps_kasra=a["cut"])
+        base = verbs.get((a["root"], a["form"]), "")
+        return CORRECTED_VERBS.get(base, base)
+    singular = one_singular(a["singular"])
+    if a["singular"] and not singular:
+        return ""
+    base = noun_base(singular or a["word"], a["root"], keeps_kasra=a["cut"], is_singular=bool(singular))
+    # The pattern is the word's own, so it says nothing of the singular of a plural.
+    return own_ending(base, a["root"], "" if singular else a["pattern"])
 
 
 def lined_up(ours, theirs):

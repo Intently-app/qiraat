@@ -38,8 +38,8 @@ data class WordSheetUi(
     val meaning: String?,
     val wordCount: Int,
     val grammar: WordGrammar? = null,
-    /** How many other words of the Quran share the root. */
-    val placeCount: Int = 0,
+    /** How many other words of the Quran share the root; null while that isn't known. */
+    val placeCount: Int? = null,
     /** The first of them; more come with [WordSheetViewModel.showMore]. */
     val places: List<RootPlace> = emptyList(),
 )
@@ -70,7 +70,7 @@ class WordSheetViewModel(
             val grammar = read { wordRoots.grammar(word.surah)[word.ayah]?.getOrNull(word.word) } ?: return@launch
             _sheet.value = opened.copy(grammar = grammar)
             val root = grammar.root ?: return@launch
-            elsewhere = read { wordRoots.places(root) - word }.orEmpty()
+            elsewhere = read { wordRoots.places(root) - word } ?: return@launch
             _sheet.update { it?.copy(placeCount = elsewhere.size) }
             addPlaces()
         }
