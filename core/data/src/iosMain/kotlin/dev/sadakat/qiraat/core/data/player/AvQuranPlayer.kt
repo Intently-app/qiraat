@@ -917,7 +917,11 @@ class AvQuranPlayer(
     private fun pollState() {
         val item = observedItem
         if (item?.status == AVPlayerItemStatusFailed) {
-            if (_error.value == null) failedWith(item.error)
+            if (_error.value == null) {
+                failedWith(item.error)
+                // AVPlayer's own state doesn't move when an item fails: it goes on "waiting".
+                publish()
+            }
         } else {
             lastKnownPositionMs = player.currentTime().toMs()
         }
