@@ -3,8 +3,13 @@ package dev.sadakat.qiraat.shared.presentation.roots
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.model.ArabicWords
 import dev.sadakat.qiraat.core.domain.model.GrammaticalGender
 import dev.sadakat.qiraat.core.domain.model.GrammaticalNumber
@@ -63,6 +68,29 @@ class WordSheetScreenshotTest {
         ),
     )
 
+    /** 24:55's long word on a narrow phone with the system's text at twice its size: smaller, and whole. */
+    @Test
+    fun longWordAtLargeText() = phoneSnapshot("word_sheet_long_word_large", night = true) {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                CelestialSky(Modifier.fillMaxSize())
+                GlassSurface(Modifier.width(NARROW_PHONE).padding(Celestial.spacing.sm), strong = true) {
+                    WordSheetContent(
+                        WordSheetUi(
+                            word = QuranWord(24, 55, 8),
+                            surahName = "An-Noor",
+                            arabic = "لَيَسْتَخْلِفَنَّهُمْ",
+                            meaning = "surely He will grant them succession",
+                            wordCount = 40,
+                        ),
+                        WordSheetActions(onHear = {}),
+                        Modifier.padding(Celestial.spacing.gutter),
+                    )
+                }
+            }
+        }
+    }
+
     private fun place(word: QuranWord, surah: String, arabic: String, index: Int, meaning: String) =
         RootPlace(word, surah, arabic, ArabicWords.ranges(arabic)[index], meaning)
 
@@ -77,5 +105,9 @@ class WordSheetScreenshotTest {
                 )
             }
         }
+    }
+
+    private companion object {
+        val NARROW_PHONE = 320.dp
     }
 }
