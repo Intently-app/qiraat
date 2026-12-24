@@ -95,6 +95,7 @@ private fun AppNavigation(
                 navController.navigate(ReaderRoute(surah)) { popUpTo<ReaderRoute> { inclusive = true } }
             }
         },
+        openReaderOver = { surah, ayah -> navController.navigate(ReaderRoute(surah, ayah)) },
         openPlayer = { navController.navigate(PlayerRoute) { launchSingleTop = true } },
         openProgress = { navController.navigate(ProgressRoute) { launchSingleTop = true } },
         openAbout = { navController.navigate(AboutRoute) { launchSingleTop = true } },

@@ -1,7 +1,9 @@
 package dev.sadakat.qiraat.core.data.player
 
 import android.content.Context
+import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.test.utils.TestExoPlayerBuilder
@@ -32,6 +34,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
 /** The speaker is a real Media3 player here, each file a 10 s fake source. */
 @OptIn(UnstableApi::class)
@@ -186,5 +189,84 @@ class SpeakerQuranPlayerTest {
         player.repeatAyah(2, 6, RecitationMode.ARABIC_ONLY, 3)
         runMainLooperUntil { ids().size == 3 }
         assertNull(settings.lastPosition.value?.takeIf { it.ref.ayah == 5 })
+    }
+
+    @Test
+    fun `with nothing given to the speaker its controls do nothing`() {
+        player.togglePlayPause()
+        player.nextAyah()
+        player.previousAyah()
+        player.seekTo(5_000)
+        player.setRepeat(RepeatSetting.Ayah(2))
+        player.retry()
+        player.restoreLast(playWhenReady = true)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertNull(player.nowPlaying.value)
+        assertEquals(0, remote.mediaItemCount)
+        assertFalse(remote.playWhenReady)
+    }
+
+    @Test
+    fun `a surah that ends with the timer stays ended, and the timer is over`() {
+        play(1, 7)
+        player.setSleepTimer(SleepOption.EndOfSurah)
+        remote.seekTo(9_500)
+        runMainLooperUntil { player.nowPlaying.value?.ended == true }
+
+        assertTrue(player.nowPlaying.value!!.endedForSleep)
+        assertEquals(SleepTimerStatus.Off, player.sleepTimer.value)
+    }
+
+    @Test
+    fun `moving stays inside the surah, and a move within the ayah keeps its file`() {
+        play(112, 4)
+        player.nextAyah()
+        assertEquals("112:4:ar", remote.currentMediaItem?.mediaId)
+        remote.seekTo(6_000)
+        player.previousAyah()
+        assertEquals("112:4:ar", remote.currentMediaItem?.mediaId)
+        assertTrue(remote.currentPosition < 1_000)
+        player.seekTo(45_000)
+        runMainLooperUntil { remote.currentPosition >= 5_000 }
+        assertEquals("112:4:ar", remote.currentMediaItem?.mediaId)
+
+        play(112, 0)
+        player.previousAyah()
+        assertEquals("112:0:ar", remote.currentMediaItem?.mediaId)
+    }
+
+    @Test
+    fun `something else on the speaker is replaced`() {
+        remote.setMediaItem(MediaItem.Builder().setUri("https://example.test/song.mp3").setMediaId("song").build())
+
+        player.play(112, 2, RecitationMode.ARABIC_ONLY, playWhenReady = false)
+        runMainLooperUntil { player.nowPlaying.value != null }
+
+        assertEquals("112:2:ar", ids().first())
+        assertFalse(remote.playWhenReady)
+    }
+
+    @Test
+    fun `without the files' lengths the place in the surah is unknown, and seeking does nothing`() {
+        val unmeasured = SpeakerQuranPlayer(
+            remote,
+            FakeQuranText(),
+            settings,
+            FakeAudioTimings(),
+            FakeListeningHistory(),
+            scope,
+            clock = { now },
+        )
+        unmeasured.play(112, 2, RecitationMode.ARABIC_ONLY)
+        runMainLooperUntil { remote.isPlaying }
+        val seen = mutableListOf<PlaybackProgress>()
+        scope.launch { unmeasured.progress.collect { seen += it } }
+        runMainLooperUntil { seen.isNotEmpty() }
+        unmeasured.seekTo(34_000)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(0, seen.first().surahDurationMs)
+        assertEquals("112:2:ar", remote.currentMediaItem?.mediaId)
     }
 }
