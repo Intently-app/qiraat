@@ -3,6 +3,7 @@ package dev.sadakat.qiraat.baselineprofile
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 
 /** The phone app's applicationId (still Qandeel's); the generator and benchmarks drive the installed app. */
@@ -16,8 +17,19 @@ internal fun MacrobenchmarkScope.startApp() {
     pressHome()
     startActivityAndWait()
     device.wait(Until.findObject(By.res("onboarding_skip")), SHORT_TIMEOUT_MS)?.click()
-    device.wait(Until.hasObject(By.res("home_list")), TIMEOUT_MS)
+    find("home_list")
 }
+
+/**
+ * The screen or button with this test tag. A journey that can't find one must fail: going on without it, it would
+ * quietly record a profile of the welcome screen alone.
+ */
+private fun MacrobenchmarkScope.find(tag: String): UiObject2 =
+    checkNotNull(device.wait(Until.findObject(By.res(tag)), TIMEOUT_MS)) { "Nothing on the screen is tagged $tag" }
+
+/** The list with this test tag, its flings kept off the gesture-navigation edges. */
+private fun MacrobenchmarkScope.findList(tag: String): UiObject2 =
+    find(tag).apply { setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR) }
 
 /**
  * What people do most: scroll home, then the surahs in the Quran tab, open one and read, open the
@@ -25,44 +37,35 @@ internal fun MacrobenchmarkScope.startApp() {
  * exposed as resource ids.
  */
 internal fun MacrobenchmarkScope.commonJourney() {
-    device.wait(Until.findObject(By.res("home_list")), TIMEOUT_MS)?.let { home ->
-        home.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
-        home.fling(Direction.DOWN)
-        device.waitForIdle()
-    }
-    device.wait(Until.findObject(By.res("tab_quran")), TIMEOUT_MS)?.click()
-    val list = device.wait(Until.findObject(By.res("quran_list")), TIMEOUT_MS) ?: return
-    // Keep flings off the gesture-navigation edges.
-    list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
-    list.fling(Direction.DOWN)
-    device.waitForIdle()
-    list.fling(Direction.UP)
+    findList("home_list").fling(Direction.DOWN)
     device.waitForIdle()
 
-    device.wait(Until.findObject(By.res("surah_1")), TIMEOUT_MS)?.click()
-    device.wait(Until.findObject(By.res("ayah_list")), TIMEOUT_MS)?.let { ayahs ->
-        ayahs.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
-        ayahs.fling(Direction.DOWN)
-        device.waitForIdle()
-    }
+    find("tab_quran").click()
+    findList("quran_list").fling(Direction.DOWN)
+    device.waitForIdle()
+    findList("quran_list").fling(Direction.UP)
+    device.waitForIdle()
+
+    find("surah_1").click()
+    findList("ayah_list").fling(Direction.DOWN)
+    device.waitForIdle()
     device.pressBack()
-    device.wait(Until.hasObject(By.res("quran_list")), TIMEOUT_MS)
+    find("quran_list")
 
+    // Only when something is queued: a fresh install has nothing to show.
     device.findObject(By.res("mini_player"))?.let { miniPlayer ->
         miniPlayer.click()
-        device.wait(Until.hasObject(By.res("player_ayah")), TIMEOUT_MS)
+        find("player_ayah")
         device.pressBack()
     }
 
-    device.wait(Until.findObject(By.res("tab_reels")), TIMEOUT_MS)?.click()
-    device.wait(Until.findObject(By.res("reels")), TIMEOUT_MS)?.let { reels ->
-        reels.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
-        repeat(REEL_SWIPES) {
-            reels.swipe(Direction.UP, 1f)
-            device.waitForIdle()
-        }
+    find("tab_reels").click()
+    repeat(REEL_SWIPES) {
+        findList("reels").swipe(Direction.UP, 1f)
+        device.waitForIdle()
     }
-    device.wait(Until.findObject(By.res("tab_home")), TIMEOUT_MS)?.click()
+    find("tab_home").click()
+    find("home_list")
 }
 
 private const val REEL_SWIPES = 3

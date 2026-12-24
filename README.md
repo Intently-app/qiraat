@@ -282,7 +282,9 @@ The phone app ships a **baseline profile** (`app/src/release/generated/baselineP
 it runs at startup and in its common journey (past onboarding, scroll Home, then the surahs in
 the Quran tab, open one and read, open the full player) is precompiled at install, and `profileinstaller` applies it on sideloaded installs too.
 Regenerate it after larger UI changes, on an Android 13+ device (or a rooted one) connected over
-adb — with several devices connected, pick one with `ANDROID_SERIAL`:
+adb, or on an emulator: it installs its own build of the app, so use a device whose app data you can lose. With
+several devices connected, pick one with `ANDROID_SERIAL`. Commit the two files it writes: a release built from a
+clean checkout has no other source for them.
 
 ```bash
 ANDROID_SERIAL=<phone serial> ./gradlew :app:generateBaselineProfile
