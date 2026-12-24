@@ -67,6 +67,14 @@ kotlin {
             implementation(libs.sqlite.bundled)
         }
 
+        // The iPhone's player with the real AVPlayer, in the simulator (scripts/local-ci/ios-player-tests.sh).
+        iosTest {
+            // :core:testing is a JVM module: its fakes are plain Kotlin and compile here, its JUnit helpers don't.
+            kotlin.srcDir("../testing/src/main/kotlin")
+            kotlin.exclude("**/AwaitWhere.kt", "**/MainDispatcherRule.kt")
+            dependencies { implementation(kotlin("test")) }
+        }
+
         // Created by `withHostTest` above, so it has no generated accessor here.
         val androidHostTest by getting
         androidHostTest.dependencies {

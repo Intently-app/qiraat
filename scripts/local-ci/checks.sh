@@ -65,7 +65,8 @@ step "Merge script tests" python3 -m unittest scripts/local-ci/test_gate.py &&
   step "Android debug build" ./gradlew assembleDebug &&
   step "Android release bundles" ./gradlew :app:bundleRelease :wear:bundleRelease &&
   step "iOS framework" ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 &&
-  step "iOS app" ios_app
+  step "iOS app" ios_app &&
+  step "iPhone player tests" scripts/local-ci/ios-player-tests.sh
 
 if [ -z "$FAILED_STEP" ]; then STATUS=pass; else STATUS=fail; fi
 echo "LOCAL_CI_RESULT status=$STATUS passed=$PASSED failed_step=\"$FAILED_STEP\" logs=$LOGS"
