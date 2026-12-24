@@ -53,6 +53,30 @@ class HandoverQuranPlayerTest {
         }
 
     @Test
+    fun `the repeat and the place in the ayah go along, both ways`() = handover { player ->
+        val threeTimes = RepeatSetting.Range(5, 5, times = 3)
+        player.repeatAyah(2, 5, RecitationMode.ARABIC_ONLY, times = 3)
+        phone.progress.value = PlaybackProgress(4_000, 64_000, 900_000)
+        connect()
+        assertEquals(threeTimes, player.nowPlaying.value?.repeat)
+        assertEquals(listOf(64_000L), speaker.seekCalls)
+
+        speaker.progress.value = PlaybackProgress(9_000, 69_000, 900_000)
+        speakers.leave()
+        assertEquals(threeTimes, player.nowPlaying.value?.repeat)
+        assertEquals(listOf(69_000L), phone.seekCalls)
+    }
+
+    @Test
+    fun `without the files' lengths the ayah begins again`() = handover { player ->
+        player.play(2, 5, RecitationMode.ARABIC_ONLY)
+        phone.progress.value = PlaybackProgress(4_000, 0, 0)
+        connect()
+        assertEquals(5, player.nowPlaying.value?.ayah)
+        assertTrue(speaker.seekCalls.isEmpty())
+    }
+
+    @Test
     fun `leaving the speaker brings the place back to the phone, paused`() = handover { player ->
         connect()
         player.play(2, 5, RecitationMode.ARABIC_ONLY)
