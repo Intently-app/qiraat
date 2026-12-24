@@ -103,17 +103,6 @@ import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.addObserver
 import platform.Foundation.removeObserver
 import platform.Foundation.timeIntervalSince1970
-import platform.MediaPlayer.MPChangePlaybackPositionCommandEvent
-import platform.MediaPlayer.MPMediaItemPropertyAlbumTitle
-import platform.MediaPlayer.MPMediaItemPropertyArtist
-import platform.MediaPlayer.MPMediaItemPropertyPlaybackDuration
-import platform.MediaPlayer.MPMediaItemPropertyTitle
-import platform.MediaPlayer.MPNowPlayingInfoCenter
-import platform.MediaPlayer.MPNowPlayingInfoPropertyElapsedPlaybackTime
-import platform.MediaPlayer.MPNowPlayingInfoPropertyPlaybackRate
-import platform.MediaPlayer.MPRemoteCommandCenter
-import platform.MediaPlayer.MPRemoteCommandEvent
-import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 import platform.darwin.NSObject
 import kotlin.math.max
 import kotlin.math.roundToLong
@@ -128,7 +117,7 @@ import kotlin.time.TimeSource
  * play from disk; anything else streams. Speed keeps its pitch (AVPlayer's time-pitch algorithm), and [rate][AVPlayer.rate]
  * starts playback at the chosen speed where Exo's `play()` would restart at 1×.
  *
- * The system's media controls (lock screen, Control Center) come from [MPRemoteCommandCenter] —
+ * The system's media controls (lock screen, Control Center) come from an [IosLockScreen] —
  * next/previous move by ayah, and the seek bar spans the whole surah through [SurahTimeline] —
  * with the Now Playing card kept current by [publish] and, while playing, once per second. What
  * is heard is written to [history] by an [IosListeningRecorder]. [scope] runs on the main queue.
@@ -139,7 +128,7 @@ import kotlin.time.TimeSource
 // Its collaborators, all injected: splitting them up would only hide that.
 @Suppress("LongParameterList", "TooManyFunctions")
 class AvQuranPlayer(
-    private val quranText: QuranText,
+    quranText: QuranText,
     private val settings: QuranSettings,
     private val timings: AudioTimings,
     history: ListeningHistory,
@@ -219,6 +208,20 @@ class AvQuranPlayer(
 
     private val player = AVPlayer()
 
+    /** The system's media controls and its Now Playing card. */
+    private val lockScreen = IosLockScreen(
+        player = this,
+        quranText = quranText,
+        scope = scope,
+        isToPlay = { isToPlay },
+        pause = {
+            pause()
+            publish()
+        },
+        surahPositionMs = { currentProgress().surahPositionMs },
+        surahDurationMs = { currentTimeline()?.durationMs ?: 0L },
+    )
+
     /** The item whose state is watched (the watch moves with the current item). */
     private var observedItem: AVPlayerItem? = null
 
@@ -254,7 +257,7 @@ class AvQuranPlayer(
         // item gets speech-quality time stretching, so the pitch stays natural at any speed. The
         // session is activated when playback starts, not here.
         setAudioSessionCategory()
-        wireRemoteCommands()
+        lockScreen.wire()
         scope.launch { settings.playOn.collect { playOn = it } }
         // The player's state is watched by polling: NSObject's KVO hook is a category extension
         // in this binding and cannot be overridden from Kotlin. The poll drives [publish] (and so
@@ -409,7 +412,7 @@ class AvQuranPlayer(
         recorder.playingChanged(false)
         recorder.queueStarted(null, 0)
         _nowPlaying.value = null
-        MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = null
+        lockScreen.show(null)
     }
 
     /** Moves to [surahPositionMs] into the queued surah, as if it were one recording. */
@@ -612,7 +615,8 @@ class AvQuranPlayer(
         val entry = queue.getOrNull(index) ?: return
         ended = false
         // A failed item is not "the same item": it cannot be re-armed, only replaced (see [retry]).
-        val sameItem = index == this.index && observedItem === player.currentItem() &&
+        // By ==: each look at an Objective-C object may be a new Kotlin wrapper around it.
+        val sameItem = index == this.index && observedItem == player.currentItem() &&
             observedItem?.status != AVPlayerItemStatusFailed
         val fromMs = if (sameItem) lastKnownPositionMs else 0
         this.index = index
@@ -630,6 +634,7 @@ class AvQuranPlayer(
             player.seekToTime(cmTimeOf(positionMs))
             recorder.soughtWithin(fromMs, positionMs)
         }
+        lastKnownPositionMs = positionMs
         if (playWhenReady) playRate(speed) else pause()
         positionMoves.value++
         publish()
@@ -779,7 +784,7 @@ class AvQuranPlayer(
             recorder.playingChanged(isPlaying)
         }
         savePosition(id)
-        updateNowPlayingInfo()
+        lockScreen.show(_nowPlaying.value)
     }
 
     /** Persists the position whenever the ayah changes — moving to an item of the same ayah does not. */
@@ -842,75 +847,6 @@ class AvQuranPlayer(
         }
     }
 
-    // -- System media controls (lock screen, Control Center) --
-
-    /** Play/pause, next/previous by ayah, and the seek bar spanning the whole surah. */
-    private fun wireRemoteCommands() {
-        val center = MPRemoteCommandCenter.sharedCommandCenter()
-        center.playCommand.addTargetWithHandler {
-            // As the app's own button: an ended surah needs more than a rate to play again.
-            if (!isToPlay) togglePlayPause()
-            MPRemoteCommandHandlerStatusSuccess
-        }
-        center.pauseCommand.addTargetWithHandler {
-            pause()
-            publish()
-            MPRemoteCommandHandlerStatusSuccess
-        }
-        center.togglePlayPauseCommand.addTargetWithHandler {
-            togglePlayPause()
-            MPRemoteCommandHandlerStatusSuccess
-        }
-        center.nextTrackCommand.addTargetWithHandler {
-            nextAyah()
-            MPRemoteCommandHandlerStatusSuccess
-        }
-        center.previousTrackCommand.addTargetWithHandler {
-            previousAyah()
-            MPRemoteCommandHandlerStatusSuccess
-        }
-        center.changePlaybackPositionCommand.addTargetWithHandler { event ->
-            val position = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime ?: 0.0
-            seekTo((position * MILLIS_PER_SECOND).toLong())
-            MPRemoteCommandHandlerStatusSuccess
-        }
-    }
-
-    /** The lock screen's Now Playing card: the item, and (with a timeline) the surah's length and position. */
-    private fun updateNowPlayingInfo() {
-        val playing = _nowPlaying.value ?: run {
-            MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = null
-            return
-        }
-        scope.launch {
-            val surah = runCatching { quranText.surah(playing.surah) }.getOrNull()
-            val line = currentTimeline()
-            MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = mapOf(
-                MPMediaItemPropertyTitle to titleOf(surah?.nameEnglish, playing),
-                MPMediaItemPropertyArtist to playing.track.artist,
-                MPMediaItemPropertyAlbumTitle to (surah?.nameEnglish ?: ""),
-                MPMediaItemPropertyPlaybackDuration to ((line?.durationMs ?: 0L).toDouble() / MILLIS_PER_SECOND),
-                MPNowPlayingInfoPropertyElapsedPlaybackTime to
-                    (currentProgress().surahPositionMs.toDouble() / MILLIS_PER_SECOND),
-                MPNowPlayingInfoPropertyPlaybackRate to if (playing.isPlaying) speed.factor.toDouble() else 0.0,
-            )
-        }
-    }
-
-    /** While playing, keep the elapsed time of the Now Playing card current (once per second). */
-    private var lastNowPlayingSecond = -1L
-    private fun nowPlayingElapsedTick() {
-        val elapsed = currentProgress().surahPositionMs / MILLIS_PER_SECOND
-        if (elapsed == lastNowPlayingSecond || _nowPlaying.value == null) return
-        lastNowPlayingSecond = elapsed
-        updateNowPlayingInfo()
-    }
-
-    private fun titleOf(surahName: String?, playing: NowPlaying): String {
-        val name = surahName ?: "Surah ${playing.surah}"
-        return if (playing.ayah == 0) "$name · Bismillah" else "$name ${playing.surah}:${playing.ayah}"
-    }
-
     /**
      * One look at the player's state ([STATE_POLL_MS] cadence): maps a failed item to what the UI
      * shows, keeps the last known position, and publishes whenever the play state moved. This is
@@ -927,9 +863,11 @@ class AvQuranPlayer(
         } else {
             lastKnownPositionMs = player.currentTime().toMs()
         }
-        nowPlayingElapsedTick()
+        lockScreen.tick(_nowPlaying.value)
         if (player.timeControlStatus != lastControlStatus) {
             lastControlStatus = player.timeControlStatus
+            // The sound came, or stopped: the progress begins to run, or stands.
+            positionMoves.value++
             publish()
         }
     }
@@ -975,8 +913,10 @@ class AvQuranPlayer(
     }
 }
 
+private val clockStart = TimeSource.Monotonic.markNow()
+
 /** A monotonic clock (the sleep timer and listening time must not follow wall-clock changes). */
-internal fun monotonicNow(): Long = TimeSource.Monotonic.markNow().elapsedNow().inWholeMilliseconds
+internal fun monotonicNow(): Long = clockStart.elapsedNow().inWholeMilliseconds
 
 /** The epoch in milliseconds (when an ayah was heard). */
 internal fun epochNow(): Long = (NSDate().timeIntervalSince1970 * MILLIS_PER_SECOND).toLong()
