@@ -14,6 +14,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
 import dagger.hilt.components.SingletonComponent
+import dev.sadakat.qiraat.cast.Casting
 import dev.sadakat.qiraat.core.data.audio.AssetAudioTimings
 import dev.sadakat.qiraat.core.data.audio.MediaSurahDownloads
 import dev.sadakat.qiraat.core.data.audio.QuranCache
@@ -49,6 +50,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.Optional
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Singleton
 
@@ -131,6 +133,11 @@ class MainActivityFrameTest {
         @Singleton
         fun provideListeningHistory(@ApplicationContext context: Context): ListeningHistory =
             QuranModule.provideListeningHistory(context)
+
+        @Provides
+        @Singleton
+        fun provideCasting(@ApplicationContext context: Context): Optional<Casting> =
+            QuranModule.provideCasting(context)
 
         @Provides
         @Singleton

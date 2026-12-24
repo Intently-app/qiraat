@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="speakers_title">Play on a speaker or TV</string>
+    <string name="speakers_looking">Looking for speakers and TVs…</string>
+    <string name="speakers_hint">It needs Google Cast, and to be on the same Wi-Fi as this phone.</string>
+    <string name="speakers_this_phone">This phone</string>
+    <!-- %1$s: the speaker's name -->
+    <string name="speakers_connecting">Connecting to %1$s…</string>
+    <!-- %1$s: the speaker's name -->
+    <string name="speakers_playing_on">On %1$s</string>
+</resources>

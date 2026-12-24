@@ -397,6 +397,21 @@ the session. A chosen item becomes the player's own queue (`ExoQuranPlayer.queue
 app would, ayah by ayah. What was heard or downloaded is given only to the car, the system and this app.
 Android Auto shows the app only if the manifest declares it, for now in the debug build alone (#37).
 
+### Speakers and TVs (Google Cast)
+
+`HandoverQuranPlayer` is the app's `QuranPlayer` where there is casting: the phone's own player until one of the
+`Speakers` is ready, then `SpeakerQuranPlayer`, which goes on where the phone was. Leaving the speaker brings the
+place back to the phone, paused. A passage (Reels, memorising) isn't carried over.
+
+A speaker accepts only a small message, and nothing on the phone can step in at the end of an ayah there. So
+`SpeakerQueue` works out what follows ahead of time (a repeated ayah stands in the queue as often as it is heard,
+the next surah follows the last ayah) and the speaker gets twenty files at a time, topped up as it plays. There is
+no word pointer: what is heard in the room lags by more than a word. Listening counts as it does on the phone.
+
+`SpeakerQuranPlayer` drives any Media3 `Player`, so its tests use a real local one. The Cast library and what finds
+the speakers (`castingOf`) are in `:app`'s debug source set alone until they were tried on a real speaker; the
+release's `castingOf` says there is none.
+
 **Widgets** (`:app`, `widget/`, Glance): continue listening, the ayah of the day and the Quran heard.
 `WidgetStates` makes what they show from the domain's ports; `WidgetUpdater` redraws them while the app runs,
 and Android asks for the ayah once an hour otherwise. They wear the Celestial palettes in the app's theme.

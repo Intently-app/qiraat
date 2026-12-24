@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +24,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,10 +39,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
+import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.player.RepeatSetting
 import dev.sadakat.qiraat.core.domain.player.SleepTimerStatus
+import dev.sadakat.qiraat.core.domain.player.SpeakerInUse
+import dev.sadakat.qiraat.core.domain.player.Speakers
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.arches.ArchesMotion
@@ -54,6 +59,8 @@ import dev.sadakat.qiraat.shared.presentation.components.ArchesBehindText
 import dev.sadakat.qiraat.shared.presentation.components.ArchesStrength
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.rememberWordPulse
+import dev.sadakat.qiraat.shared.presentation.speakers.SpeakerLine
+import dev.sadakat.qiraat.shared.presentation.speakers.SpeakersSheet
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.resources.Res
@@ -68,7 +75,9 @@ import dev.sadakat.qiraat.shared.resources.player_play
 import dev.sadakat.qiraat.shared.resources.player_sleep
 import dev.sadakat.qiraat.shared.resources.player_speed
 import dev.sadakat.qiraat.shared.resources.reader_basmala
+import dev.sadakat.qiraat.shared.resources.speakers_title
 import dev.sadakat.qiraat.shared.resources.surah_fallback_name
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -84,6 +93,7 @@ fun PlayerScreen(
     progress: () -> PlaybackProgress,
     actions: PlayerActions,
     modifier: Modifier = Modifier,
+    speakers: Speakers? = null,
 ) {
     val nowPlaying = state.nowPlaying ?: return
     var sheet by rememberSaveable { mutableStateOf<PlayerSheet?>(null) }
@@ -99,30 +109,7 @@ fun PlayerScreen(
             modifier = Modifier.align(Alignment.Center).padding(bottom = 160.dp).size(420.dp),
         )
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Celestial.spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GlyphButton(CelestialIcons.Down, stringResource(Res.string.player_cd_close), actions.onClose)
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Eyebrow(state.surahName ?: stringResource(Res.string.surah_fallback_name, nowPlaying.surah))
-                    BasicText(
-                        if (nowPlaying.ayah == 0) {
-                            stringResource(Res.string.player_basmala)
-                        } else {
-                            stringResource(
-                                Res.string.player_ayah_of,
-                                nowPlaying.ayah,
-                                QuranMeta.ayahCount(nowPlaying.surah),
-                            )
-                        },
-                        style = Celestial.type.caption.copy(color = colors.inkMuted),
-                    )
-                }
-                GlyphButton(CelestialIcons.More, stringResource(Res.string.player_cd_more), {
-                    sheet = PlayerSheet.MORE
-                })
-            }
+            TopBar(state, nowPlaying, speakers, actions.onClose, onOpen = { sheet = it })
             Ayah(state, pointer, Modifier.weight(1f))
             Column(Modifier.padding(horizontal = Celestial.spacing.gutter)) {
                 TimeBar(progress, fallback = nowPlaying.progress, ayahAt = state::ayahAt, onSeek = actions.onSeek)
@@ -175,6 +162,8 @@ fun PlayerScreen(
         PlayerSheet.SPEED -> SpeedSheet(nowPlaying.speed, actions.onSpeedChange, onDismiss = { sheet = null })
 
         PlayerSheet.SLEEP -> SleepSheet(state.sleepTimer, actions.onSleepTimerChange, onDismiss = { sheet = null })
+
+        PlayerSheet.SPEAKERS -> speakers?.let { SpeakersSheet(it, onDismiss = { sheet = null }) }
 
         PlayerSheet.MORE -> PlayerMoreSheet(
             onOpenReader = { actions.onOpenReader(nowPlaying.surah, nowPlaying.ayah) },
@@ -232,6 +221,55 @@ private fun Ayah(state: PlayerUiState, pointer: WordPointer, modifier: Modifier 
     }
 }
 
+/** Close, the surah and where in it, the speakers where there are any, and more. */
+@Composable
+private fun TopBar(
+    state: PlayerUiState,
+    nowPlaying: NowPlaying,
+    speakers: Speakers?,
+    onClose: () -> Unit,
+    onOpen: (PlayerSheet) -> Unit,
+) {
+    val colors = Celestial.colors
+    val inUse by (speakers?.inUse ?: NO_SPEAKER).collectAsState()
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Celestial.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlyphButton(CelestialIcons.Down, stringResource(Res.string.player_cd_close), onClose)
+        // Keeps the title in the middle.
+        if (speakers != null) Spacer(Modifier.width(Celestial.shapes.touchTarget))
+        Column(
+            Modifier.weight(1f).padding(top = if (inUse == null) 0.dp else Celestial.spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Eyebrow(state.surahName ?: stringResource(Res.string.surah_fallback_name, nowPlaying.surah))
+            BasicText(
+                if (nowPlaying.ayah == 0) {
+                    stringResource(Res.string.player_basmala)
+                } else {
+                    stringResource(
+                        Res.string.player_ayah_of,
+                        nowPlaying.ayah,
+                        QuranMeta.ayahCount(nowPlaying.surah),
+                    )
+                },
+                style = Celestial.type.caption.copy(color = colors.inkMuted),
+            )
+            inUse?.let { SpeakerLine(it) }
+        }
+        if (speakers != null) {
+            GlyphButton(
+                CelestialIcons.Speakers,
+                stringResource(Res.string.speakers_title),
+                { onOpen(PlayerSheet.SPEAKERS) },
+                tint = if (inUse == null) colors.ink else colors.accent,
+            )
+        }
+        GlyphButton(CelestialIcons.More, stringResource(Res.string.player_cd_more), { onOpen(PlayerSheet.MORE) })
+    }
+}
+
 /** The recitation, repeat, speed and sleep, as small glass pills that open their sheets. */
 @Composable
 private fun Options(state: PlayerUiState, onOpen: (PlayerSheet) -> Unit) {
@@ -282,4 +320,6 @@ private fun OptionPill(label: String, active: Boolean, tag: String, onClick: () 
 }
 
 /** Which of the player's option sheets is open. */
-internal enum class PlayerSheet { RECITATION, REPEAT, SPEED, SLEEP, MORE }
+internal enum class PlayerSheet { RECITATION, REPEAT, SPEED, SLEEP, SPEAKERS, MORE }
+
+private val NO_SPEAKER = MutableStateFlow<SpeakerInUse?>(null)

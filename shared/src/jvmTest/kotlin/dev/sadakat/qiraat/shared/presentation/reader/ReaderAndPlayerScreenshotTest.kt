@@ -4,7 +4,9 @@
 package dev.sadakat.qiraat.shared.presentation.reader
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,8 +21,11 @@ import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
 import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.RepeatSetting
+import dev.sadakat.qiraat.core.domain.player.Speaker
+import dev.sadakat.qiraat.core.domain.player.SpeakerInUse
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
+import dev.sadakat.qiraat.core.testing.FakeSpeakers
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
@@ -30,6 +35,7 @@ import dev.sadakat.qiraat.shared.presentation.player.PlayerActions
 import dev.sadakat.qiraat.shared.presentation.player.PlayerScreen
 import dev.sadakat.qiraat.shared.presentation.player.PlayerUiState
 import dev.sadakat.qiraat.shared.presentation.player.RecitationSheetContent
+import dev.sadakat.qiraat.shared.presentation.speakers.SpeakersSheetContent
 import org.junit.Test
 
 /** The reader reading and as lyrics, word by word, the full player, and About. */
@@ -211,6 +217,40 @@ class ReaderAndPlayerScreenshotTest {
     }
 
     @Test
+    fun playerOnASpeaker() = phoneSnapshot("player_speaker_night", night = true, reduceMotion = true) {
+        PlayerScreen(
+            playing.copy(ayahMeanings = emptyList()),
+            WordPointer.Off,
+            { PlaybackProgress(0, 83_000, 1_420_000) },
+            PlayerActions(),
+            speakers = FakeSpeakers().apply {
+                use(KITCHEN)
+                answer()
+            },
+        )
+    }
+
+    @Test
+    fun choosingASpeaker() = phoneSnapshot("speakers_dawn", night = false, reduceMotion = true) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            CelestialSky(Modifier.fillMaxSize())
+            Column {
+                for (found in listOf(emptyList(), listOf(KITCHEN, Speaker("l", "Living room TV")))) {
+                    GlassSurface(Modifier.padding(Celestial.spacing.sm), strong = true) {
+                        SpeakersSheetContent(
+                            found,
+                            found.firstOrNull()?.let { SpeakerInUse(it, ready = true) },
+                            {},
+                            {},
+                            Modifier.fillMaxWidth().padding(Celestial.spacing.gutter),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun choosingAReciter() = phoneSnapshot("player_reciters_night", night = true, reduceMotion = true) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             CelestialSky(Modifier.fillMaxSize())
@@ -233,6 +273,7 @@ class ReaderAndPlayerScreenshotTest {
     }
 
     private companion object {
+        val KITCHEN = Speaker("k", "Kitchen speaker")
         val BAR = dev.sadakat.qiraat.shared.designsystem.CelestialShapes().barHeight
     }
 }

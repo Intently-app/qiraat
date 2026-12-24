@@ -46,6 +46,23 @@ object CelestialIcons {
         }
     }
 
+    /** Speakers: a screen's corner with waves reaching it. */
+    val Speakers: ImageVector by lazy {
+        stroked("Speakers") {
+            moveTo(3f, 8f)
+            verticalLineTo(5f)
+            horizontalLineTo(21f)
+            verticalLineTo(19f)
+            horizontalLineTo(14f)
+            moveTo(3f, 12f)
+            curveTo(6.9f, 12f, 10f, 15.1f, 10f, 19f)
+            moveTo(3f, 15.8f)
+            curveTo(4.8f, 15.8f, 6.2f, 17.2f, 6.2f, 19f)
+            moveTo(3f, 19f)
+            horizontalLineTo(3.1f)
+        }
+    }
+
     /** You: a person. */
     val You: ImageVector by lazy {
         stroked("You") {
