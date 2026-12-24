@@ -170,8 +170,10 @@ def own_ending(letters, root, pattern):
     letters = re.sub("(?<=[\u0652ي])ئ$", "ء", letters)
     # The taa was opened for what was joined to it: "صَلَاتِي" is of "صَلَاة", from a root that ends weakly;
     # the taa of "نَبَات" is its root's, and "طَاغُوت" and "ذَات" are written with one.
+    # A second taa after a root's own is the ending whatever the pattern says: 44:35's "مَوْتَتُ", given as "فَعْلٌ".
     made_on = bare(pattern)
-    if made_on.endswith("ة") or (made_on.endswith("ل") and root[-1] in "وي" and letters.endswith("\u064Eات")):
+    weak = made_on.endswith("ل") and root[-1] in "وي" and letters.endswith("\u064Eات")
+    if made_on.endswith("ة") or weak or (root[-1:] == "ت" and bare(letters).endswith("تت")):
         letters = re.sub("ت$", "ة", letters)
     return letters
 
