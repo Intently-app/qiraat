@@ -5,6 +5,7 @@ import dev.sadakat.qiraat.core.domain.audio.QuranAudioUrls
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.testing.TestQuran
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -18,7 +19,7 @@ class QuranMediaItemsTest {
 
     @Test
     fun `build maps every queue entry to a media item`() {
-        val items = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_ENGLISH, BanglaVoice.DEFAULT)
+        val items = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_ENGLISH, Voices())
 
         assertEquals(574, items.size)
         assertEquals("2:0:ar", items[0].mediaId)
@@ -28,7 +29,7 @@ class QuranMediaItemsTest {
 
     @Test
     fun `build streams the file url of each track without a custom cache key`() {
-        val items = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_BANGLA, BanglaVoice.DEFAULT)
+        val items = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_BANGLA, Voices())
 
         // The Bangla intro, then 2:1 on both tracks (global ayah 8).
         assertEquals(
@@ -48,8 +49,16 @@ class QuranMediaItemsTest {
 
     @Test
     fun `build queues the voice's own arabic and bangla`() {
-        val toha = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_BANGLA, BanglaVoice.SAYED_ISMAT_TOHA)
-        val baezeed = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_BANGLA, BanglaVoice.SHAREEF_BAEZEED_MAHMOOD)
+        val toha = QuranMediaItems.build(
+            alBaqara,
+            RecitationMode.ARABIC_BANGLA,
+            Voices(bangla = BanglaVoice.SAYED_ISMAT_TOHA),
+        )
+        val baezeed = QuranMediaItems.build(
+            alBaqara,
+            RecitationMode.ARABIC_BANGLA,
+            Voices(bangla = BanglaVoice.SHAREEF_BAEZEED_MAHMOOD),
+        )
 
         // Toha's intro has no Arabic in it, so Basit's basmala plays before it.
         assertEquals("2:0:ar.basit", toha[0].mediaId)
@@ -63,7 +72,7 @@ class QuranMediaItemsTest {
 
     @Test
     fun `build titles the basmala and each ayah`() {
-        val items = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_ENGLISH, BanglaVoice.DEFAULT)
+        val items = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_ENGLISH, Voices())
 
         assertEquals("Al-Baqara · Bismillah", items[0].mediaMetadata.title)
         assertEquals("Al-Baqara 2:1", items[2].mediaMetadata.title)
@@ -72,10 +81,18 @@ class QuranMediaItemsTest {
 
     @Test
     fun `build sets the artist per track and the surah as album`() {
-        val arabicEnglish = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_ENGLISH, BanglaVoice.DEFAULT)
-        val islamicFoundation = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_BANGLA, BanglaVoice.DEFAULT)
-        val toha = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_BANGLA, BanglaVoice.SAYED_ISMAT_TOHA)
-        val baezeed = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_BANGLA, BanglaVoice.SHAREEF_BAEZEED_MAHMOOD)
+        val arabicEnglish = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_ENGLISH, Voices())
+        val islamicFoundation = QuranMediaItems.build(alBaqara, RecitationMode.ARABIC_BANGLA, Voices())
+        val toha = QuranMediaItems.build(
+            alBaqara,
+            RecitationMode.ARABIC_BANGLA,
+            Voices(bangla = BanglaVoice.SAYED_ISMAT_TOHA),
+        )
+        val baezeed = QuranMediaItems.build(
+            alBaqara,
+            RecitationMode.ARABIC_BANGLA,
+            Voices(bangla = BanglaVoice.SHAREEF_BAEZEED_MAHMOOD),
+        )
 
         assertEquals("Mishary Alafasy", arabicEnglish[0].mediaMetadata.artist)
         assertEquals("Saheeh International", arabicEnglish[1].mediaMetadata.artist)

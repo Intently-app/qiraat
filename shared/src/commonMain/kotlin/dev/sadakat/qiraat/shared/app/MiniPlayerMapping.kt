@@ -11,6 +11,6 @@ internal fun PlayerUiState.miniPlayer(): MiniPlayerUi? = nowPlaying?.let { playi
         ayah = playing.ayah,
         modeLabel = playing.mode.label,
         progress = playing.progress,
-        isPlaying = playing.isPlaying,
+        isPlaying = playing.isActive,
     )
 }

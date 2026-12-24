@@ -11,6 +11,7 @@ import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
 import dev.sadakat.qiraat.core.domain.repository.stateOf
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -43,12 +44,12 @@ class SurahListViewModel @Inject constructor(
 
     val uiState: StateFlow<WearSurahListUiState> = combine(
         surahsFlow,
-        combine(settings.mode, settings.banglaVoice, ::Pair),
+        combine(settings.mode, settings.voices, ::Pair),
         surahDownloads.states,
-    ) { surahs, (mode, voice), downloads ->
+    ) { surahs, (mode, voices), downloads ->
         WearSurahListUiState(
             rows = surahs
-                .map { SurahRowUiModel(it, downloads.stateOf(it.number, mode.tracks(voice))) }
+                .map { SurahRowUiModel(it, downloads.stateOf(it.number, mode.tracks(voices))) }
                 .filter { !downloadedOnly || it.download is SurahDownloadState.Downloaded },
             downloadedOnly = downloadedOnly,
             mode = mode,

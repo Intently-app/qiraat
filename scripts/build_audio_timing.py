@@ -2,19 +2,18 @@
 """Builds the recitation timing assets for :core:data.
 
 Writes (compact UTF-8 JSON):
-  core/data/src/main/assets/quran/timing/{ar.alafasy,ar.basit-mujawwad,ar.sudais}/001..114.json
+  core/data/src/androidMain/assets/quran/timing/<reciter>/001..114.json
       per surah: [[ayah, [start0, end0, start1, end1, ...]], ...] - where each display word of the
-      ayah's Arabic text is recited (ms) in the reciter's verse-by-verse file (Alafasy 128 kbps,
-      Abdul Basit mujawwad 128 kbps, Sudais 192 kbps).
-  core/data/src/main/assets/quran/audio/durations.json
+      ayah's Arabic text is recited (ms) in the reciter's verse-by-verse file (see RECITERS).
+  core/data/src/androidMain/assets/quran/audio/durations.json
       {"verses": {"ar": [6236], "en": [6236], "bn": [6236], ...}, "intros": {"bn": [114]}} - the length
       (ms) of every audio file the app plays, by track code: verses by global ayah, a track's own
       basmala files by surah (0 for surahs 1 and 9, which have none).
 
 Word timings come from quran-align by Collin Fair (https://github.com/cpfair/quran-align), release
-2016-11-24, files Alafasy_128kbps.json, Abdul_Basit_Mujawwad_128kbps.json and
-Abdurrahmaan_As-Sudais_192kbps.json, licensed CC BY 4.0. The islamic.network files the app plays
-are byte-identical to the everyayah.com files it was aligned against, so the timings apply as-is.
+2016-11-24, licensed CC BY 4.0. The islamic.network files the app plays are byte-identical to the
+everyayah.com files it was aligned against, so the timings apply as-is; Al-Husary's were aligned on
+his 64 kbps files, and are moved by the 26 ms that the 128 kbps ones start later.
 
 Display words are the Arabic text split on whitespace, with a token made only of pause marks
 (U+06D6-U+06DC, U+06DE, U+06E9) attached to the word before it - the app's ArabicWords splits the
@@ -25,35 +24,49 @@ letters, and unplaced words get a share of the gap they fall in (or of the previ
 is no gap).
 
 Durations are measured with ffprobe over the local quran_audio/ folder (see quran_audio/README.md),
-which mirrors the CDN and Hugging Face files byte for byte.
+which mirrors the CDN and Hugging Face files byte for byte. The learner reciters (REMOTE_TRACKS) aren't
+in that folder: each of their files has a constant bitrate, so its length follows from its size and its
+first bytes (its ID3 tag's size, and the bitrate: a file or two aren't their folder's).
+
+Words end with their file: the aligner's last word may run an encoder frame or two past it, and is cut
+there. One that runs on further is aligned to another recording, and stops the build.
 
 Usage (from the repo root; needs ffprobe):
   python3 scripts/build_audio_timing.py [--align-zip quran-align-data-2016-11-24.zip] [--audio quran_audio]
+  python3 scripts/build_audio_timing.py --only ar.husary ar.minshawi   # just these tracks; the rest is kept
 Tests: python3 -m unittest scripts/test_build_audio_timing.py -v
 """
 import argparse
 import hashlib
+import http.client
 import json
 import os
+import ssl
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ASSETS_DIR = os.path.join(REPO, "core", "data", "src", "main", "assets", "quran")
+ASSETS_DIR = os.path.join(REPO, "core", "data", "src", "androidMain", "assets", "quran")
 
 ALIGN_URL = ("https://github.com/cpfair/quran-align/releases/download/"
              "release-2016-11-24/quran-align-data-2016-11-24.zip")
-# Each reciter with word timings: its timing asset folder, its quran-align file and that file's sha1
-# (from the release's README). The app plays the same everyayah recordings the files were aligned on.
+# Each reciter with word timings: its timing asset folder, then its track, its quran-align file, that file's
+# sha1 (from the release's README) and how many ms later the words are in the file the app plays.
 RECITERS = {
-    "ar.alafasy": ("ar", "Alafasy_128kbps.json", "167bfc53255152aaf8c9a2e5e79c1160134c77a4"),
-    "ar.basit-mujawwad": ("ar.basit", "Abdul_Basit_Mujawwad_128kbps.json", "d0c5d63917c0a2d59f0d86ce27936251b6d76f90"),
-    "ar.sudais": ("ar.sudais", "Abdurrahmaan_As-Sudais_192kbps.json", "4315194bc88db14192201426fb4f6617bffac4ac"),
+    "ar.alafasy": ("ar", "Alafasy_128kbps.json", "167bfc53255152aaf8c9a2e5e79c1160134c77a4", 0),
+    "ar.basit-mujawwad": (
+        "ar.basit", "Abdul_Basit_Mujawwad_128kbps.json", "d0c5d63917c0a2d59f0d86ce27936251b6d76f90", 0),
+    "ar.sudais": ("ar.sudais", "Abdurrahmaan_As-Sudais_192kbps.json", "4315194bc88db14192201426fb4f6617bffac4ac", 0),
+    "ar.husary": ("ar.husary", "Husary_64kbps.json", "8e7a24f66f98f176dfddf65b434643a6655c694d", 26),
+    "ar.husary-muallim": (
+        "ar.husary-muallim", "Husary_Muallim_128kbps.json", "b03e6c9188934504b6921d22b1f2e2b72ee773eb", 0),
+    "ar.minshawi": ("ar.minshawi", "Minshawy_Murattal_128kbps.json", "2a24d42e7f3a018c56600fc4ddd580f214b20a39", 0),
 }
 
 VERSES = [7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135,
@@ -72,6 +85,9 @@ MARK_COUNTED_AFTER_FIRST_WORD = {(10, 1), (13, 1)}
 # Words shorter than this share of a gap are stretched by borrowing from the previous word.
 MIN_WORD_MS = 120
 
+# How far past its file's end a last word may run: two frames of an mp3 at 44.1 kHz.
+MAX_OVERRUN_MS = 53
+
 AUDIO_TRACKS = {
     "ar": os.path.join("arabic", "alafasy-128k"),
     "en": os.path.join("english", "saheeh-intl-walk-192k"),
@@ -81,6 +97,18 @@ AUDIO_TRACKS = {
     "ar.sudais": os.path.join("arabic", "sudais-192k"),
     "bn.baezeed": os.path.join("bangla", "baezeed-verses"),
 }
+# Tracks measured on everyayah.com: their folder there.
+REMOTE_TRACKS = {
+    "ar.husary": "Husary_128kbps",
+    "ar.husary-muallim": "Husary_Muallim_128kbps",
+    "ar.minshawi": "Minshawy_Murattal_128kbps",
+}
+REMOTE_HOST = "everyayah.com"
+REMOTE_CONNECTIONS = 6
+REMOTE_HEAD_BYTES = 8192  # enough for the ID3 tag and the first frame after it
+# kbps of a layer III frame by its header's bitrate index: MPEG-1, and MPEG-2 and 2.5.
+MPEG_1_KBPS = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)
+MPEG_2_KBPS = (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)
 # Tracks whose basmala is a file of its own per surah (the others reuse 1:1).
 INTRO_TRACKS = {
     "bn": os.path.join("bangla", "bangla-translation-verses", "intro"),
@@ -169,6 +197,13 @@ def fill_gaps(spans, words, duration_ms):
         i = run_end
 
 
+def cut_at_end(key, spans, duration_ms):
+    """[spans] with none ending after the file's [duration_ms]."""
+    if spans[-1][1] > duration_ms + MAX_OVERRUN_MS:
+        raise ValueError(f"{key}: words until {spans[-1][1]} ms of a file of {duration_ms} ms")
+    return [(min(start, duration_ms), min(end, duration_ms)) for start, end in spans]
+
+
 def validate_spans(key, spans, word_count):
     if len(spans) != word_count:
         raise ValueError(f"{key}: {len(spans)} timed words for {word_count} words")
@@ -177,6 +212,11 @@ def validate_spans(key, spans, word_count):
         if start < previous or end < start:
             raise ValueError(f"{key}: word {index} runs {start}..{end} after {previous}")
         previous = start
+
+
+def moved(segments, shift_ms):
+    """quran-align's [segments] ([first word, last word, start, end]) with their times [shift_ms] later."""
+    return [[first, last, start + shift_ms, end + shift_ms] for first, last, start, end in segments]
 
 
 def build_timings(texts, alignments, durations_ar):
@@ -190,8 +230,9 @@ def build_timings(texts, alignments, durations_ar):
             if key not in alignments:  # the aligner gave up on it: no word pointer there
                 continue
             text = texts[key]
-            spans = word_spans(surah, ayah, text, alignments[key],
-                               durations_ar[FIRST_AYAH[surah - 1] + ayah - 2])
+            length = durations_ar[FIRST_AYAH[surah - 1] + ayah - 2]
+            spans = word_spans(surah, ayah, text, alignments[key], length)
+            spans = cut_at_end(f"{surah}:{ayah}", spans, length)
             validate_spans(f"{surah}:{ayah}", spans, len(display_words(text)))
             rows.append([ayah, [ms for span in spans for ms in span]])
         per_surah.append(rows)
@@ -225,7 +266,7 @@ def read_texts():
     return texts
 
 
-def read_alignments(zip_path, name="Alafasy_128kbps.json", sha1="167bfc53255152aaf8c9a2e5e79c1160134c77a4"):
+def read_alignments(zip_path, name="Alafasy_128kbps.json", sha1="167bfc53255152aaf8c9a2e5e79c1160134c77a4", shift_ms=0):
     with zipfile.ZipFile(zip_path) as archive:
         raw = archive.read(name)
     digest = hashlib.sha1(raw).hexdigest()
@@ -234,7 +275,7 @@ def read_alignments(zip_path, name="Alafasy_128kbps.json", sha1="167bfc53255152a
     # The Sudais file opens with the log of an aligner crash (on 26:69) before its JSON.
     text = raw.decode("utf-8")
     rows = json.loads(text[text.index("\n[") + 1:] if not text.startswith("[") else text)
-    return {(row["surah"], row["ayah"]): row["segments"] for row in rows}
+    return {(row["surah"], row["ayah"]): moved(row["segments"], shift_ms) for row in rows}
 
 
 def probe_ms(path):
@@ -246,6 +287,72 @@ def probe_ms(path):
         check=True, capture_output=True, text=True,
     ).stdout
     return round(float(out.strip()) * 1000)
+
+
+def frame_at(head, at):
+    """(kbps, bytes) of the mp3 frame that opens at [at] in [head]; None if none does."""
+    # It opens with eleven set bits; then the version, layer III, and in the next byte bitrate, rate and padding.
+    if at + 2 >= len(head) or head[at] != 0xFF or head[at + 1] & 0xE6 != 0xE2:
+        return None
+    bitrate, rate, padding = head[at + 2] >> 4, head[at + 2] >> 2 & 3, head[at + 2] >> 1 & 1
+    if not 0 < bitrate < 15 or rate == 3:
+        return None
+    first = head[at + 1] & 0x18 == 0x18  # MPEG-1; the rest are MPEG-2, of half the rate and half the frame
+    kbps = (MPEG_1_KBPS if first else MPEG_2_KBPS)[bitrate]
+    hertz = (44100, 48000, 32000)[rate] // (1 if first else 2)
+    return kbps, (144000 if first else 72000) * kbps // hertz + padding
+
+
+def cbr_ms(size, head):
+    """The length of a constant-bitrate mp3 of [size] bytes that begins with [head], less its ID3 tag."""
+    tag = 0
+    if head[:3] == b"ID3":  # its size: four bytes of seven bits each
+        tag = 10 + sum((byte & 0x7F) << shift for byte, shift in zip(head[6:10], (21, 14, 7, 0)))
+    for at in range(tag, len(head)):
+        frame = frame_at(head, at)
+        # Stray bytes can look like a frame too; a real one is followed by another where it ends.
+        if frame and frame_at(head, at + frame[1]):
+            return round((size - tag) * 8 / frame[0])
+    raise ValueError(f"No mp3 frame in the first {len(head)} bytes")
+
+
+def measure_remote(folder):
+    """[ms by global ayah - 1] of a verse-by-verse [folder] on everyayah.com."""
+    keys = [f"{surah:03d}{ayah:03d}" for surah, count in enumerate(VERSES, 1) for ayah in range(1, count + 1)]
+
+    wanted = {"Range": f"bytes=0-{REMOTE_HEAD_BYTES - 1}"}
+
+    def part(offset):
+        connection, lengths = http.client.HTTPSConnection(REMOTE_HOST, timeout=30, context=tls_context()), {}
+        for key in keys[offset::REMOTE_CONNECTIONS]:
+            for attempt in range(6):
+                try:
+                    connection.request("GET", f"/data/{folder}/{key}.mp3", headers=wanted)
+                    response = connection.getresponse()
+                    head = response.read()
+                    if response.status != 206:
+                        raise OSError(f"{folder}/{key}.mp3: HTTP {response.status}")
+                    size = int(response.getheader("Content-Range").rsplit("/", 1)[1])
+                    lengths[key] = cbr_ms(size, head)
+                    break
+                except (OSError, http.client.HTTPException):
+                    connection.close()
+                    if attempt == 5:
+                        raise
+                    time.sleep(1 + attempt)
+        return lengths
+
+    with ThreadPoolExecutor(max_workers=REMOTE_CONNECTIONS) as pool:
+        lengths = {key: ms for found in pool.map(part, range(REMOTE_CONNECTIONS)) for key, ms in found.items()}
+    return [lengths[key] for key in keys]
+
+
+def tls_context():
+    """The system's certificates where Python has none of its own (python.org's build on a Mac)."""
+    context = ssl.create_default_context()
+    if not context.cert_store_stats()["x509_ca"] and os.path.exists("/etc/ssl/cert.pem"):
+        context.load_verify_locations("/etc/ssl/cert.pem")
+    return context
 
 
 def measure_durations(audio_root):
@@ -270,7 +377,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--align-zip", help="quran-align release zip (downloaded when omitted)")
     parser.add_argument("--audio", default=os.path.join(REPO, "quran_audio"), help="local quran_audio folder")
+    parser.add_argument("--only", nargs="+", choices=sorted(REMOTE_TRACKS), help="build just these tracks")
     args = parser.parse_args()
+    tracks = args.only or sorted(track for track, *_ in RECITERS.values())
+    reciters = {folder: source for folder, source in RECITERS.items() if source[0] in tracks}
 
     with tempfile.TemporaryDirectory() as tmp:
         zip_path = args.align_zip
@@ -278,13 +388,20 @@ def main():
             zip_path = os.path.join(tmp, "quran-align.zip")
             print(f"Downloading {ALIGN_URL}…")
             urllib.request.urlretrieve(ALIGN_URL, zip_path)
-        alignments = {folder: read_alignments(zip_path, name, sha1) for folder, (_, name, sha1) in RECITERS.items()}
+        alignments = {folder: read_alignments(zip_path, *source) for folder, (_, *source) in reciters.items()}
 
-    print(f"Measuring audio durations under {args.audio} (ffprobe)…")
-    durations = measure_durations(args.audio)
+    if args.only:
+        with open(os.path.join(ASSETS_DIR, "audio", "durations.json"), encoding="utf-8") as f:
+            durations = json.load(f)
+    else:
+        print(f"Measuring audio durations under {args.audio} (ffprobe)…")
+        durations = measure_durations(args.audio)
+    for track in sorted(REMOTE_TRACKS.keys() & set(tracks)):
+        print(f"Measuring {REMOTE_TRACKS[track]} on {REMOTE_HOST}…", flush=True)
+        durations["verses"][track] = measure_remote(REMOTE_TRACKS[track])
     texts = read_texts()
     timings = {folder: build_timings(texts, alignments[folder], durations["verses"][track])
-               for folder, (track, _, _) in RECITERS.items()}
+               for folder, (track, *_) in reciters.items()}
     write_assets(ASSETS_DIR, timings, durations)
     words = sum(len(row[1]) // 2 for per_surah in timings.values() for rows in per_surah for row in rows)
     count = sum(len(v) for group in durations.values() for v in group.values())

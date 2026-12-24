@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
@@ -40,6 +41,8 @@ import dev.sadakat.qiraat.shared.designsystem.kit.SizeSteps
 import dev.sadakat.qiraat.shared.designsystem.kit.ToggleRow
 import dev.sadakat.qiraat.shared.presentation.components.ScreenHeader
 import dev.sadakat.qiraat.shared.presentation.components.listenTime
+import dev.sadakat.qiraat.shared.presentation.player.reciterDetail
+import dev.sadakat.qiraat.shared.presentation.player.reciterName
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressUiState
 import dev.sadakat.qiraat.shared.presentation.reader.TajweedSetting
 import dev.sadakat.qiraat.shared.resources.Res
@@ -64,6 +67,7 @@ import dev.sadakat.qiraat.shared.resources.onboarding_wbw_off
 import dev.sadakat.qiraat.shared.resources.onboarding_word_by_word
 import dev.sadakat.qiraat.shared.resources.progress_coverage_line
 import dev.sadakat.qiraat.shared.resources.progress_of_ayahs_heard
+import dev.sadakat.qiraat.shared.resources.reciter_title
 import dev.sadakat.qiraat.shared.resources.saved_empty
 import dev.sadakat.qiraat.shared.resources.translation_recited
 import dev.sadakat.qiraat.shared.resources.translation_title
@@ -212,6 +216,21 @@ private fun ColumnScope.ListeningSection(settings: SettingsUiState, actions: You
             label = { stringResource(modes.getValue(it)) },
             modifier = Modifier.fillMaxWidth(),
         )
+        AnimatedVisibility(settings.mode == RecitationMode.ARABIC_ONLY) {
+            Column {
+                Label(Res.string.reciter_title)
+                Column(verticalArrangement = Arrangement.spacedBy(Celestial.spacing.sm)) {
+                    ArabicReciter.entries.forEach { reciter ->
+                        ChoiceCard(
+                            title = reciterName(reciter),
+                            detail = reciterDetail(reciter),
+                            selected = settings.voices.arabic == reciter,
+                            onSelect = { actions.onReciterChange(reciter) },
+                        )
+                    }
+                }
+            }
+        }
         AnimatedVisibility(settings.mode == RecitationMode.ARABIC_BANGLA) {
             Column {
                 Label(Res.string.onboarding_voice_title)
@@ -220,7 +239,7 @@ private fun ColumnScope.ListeningSection(settings: SettingsUiState, actions: You
                         ChoiceCard(
                             title = stringResource(name),
                             detail = stringResource(detail),
-                            selected = settings.voice == voice,
+                            selected = settings.voices.bangla == voice,
                             onSelect = { actions.onVoiceChange(voice) },
                         )
                     }

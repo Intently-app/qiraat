@@ -138,7 +138,7 @@ class ExoQuranPlayerTest {
         assertEquals("2:0:bn.toha", exoPlayer.getMediaItemAt(1).mediaId)
         assertEquals("2:1:ar.basit", exoPlayer.getMediaItemAt(2).mediaId)
         assertEquals("2:1:bn.toha", exoPlayer.getMediaItemAt(3).mediaId)
-        assertEquals(BanglaVoice.SAYED_ISMAT_TOHA, nowPlaying().voice)
+        assertEquals(BanglaVoice.SAYED_ISMAT_TOHA, nowPlaying().voices.bangla)
     }
 
     @Test

@@ -90,6 +90,7 @@ internal fun SettingsViewModel.youActions(
 ) = YouTabActions(
     onModeChange = ::setMode,
     onVoiceChange = ::setBanglaVoice,
+    onReciterChange = ::setArabicReciter,
     onPlayOnChange = ::setPlayOn,
     onArabicTextSizeChange = ::setArabicTextSize,
     onShowTranslationChange = ::setShowTranslation,
@@ -368,6 +369,7 @@ internal fun PlayerDestination(playerViewModel: PlayerViewModel, navigation: Nav
             onSeek = playerViewModel::seekTo,
             onModeChange = playerViewModel::setMode,
             onVoiceChange = playerViewModel::setVoice,
+            onReciterChange = playerViewModel::setReciter,
             onRepeatChange = playerViewModel::setRepeat,
             onSpeedChange = playerViewModel::setSpeed,
             onSleepTimerChange = playerViewModel::setSleepTimer,

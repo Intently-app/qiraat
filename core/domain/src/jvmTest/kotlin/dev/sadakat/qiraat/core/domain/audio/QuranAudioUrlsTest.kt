@@ -36,6 +36,21 @@ class QuranAudioUrlsTest {
     }
 
     @Test
+    fun `the learner reciters come from everyayah by surah and verse`() {
+        val folders = mapOf(
+            Track.ARABIC_HUSARY to "Husary_128kbps",
+            Track.ARABIC_HUSARY_MUALLIM to "Husary_Muallim_128kbps",
+            Track.ARABIC_MINSHAWI to "Minshawy_Murattal_128kbps",
+        )
+        for ((track, folder) in folders) {
+            assertEquals(
+                AudioFile("${track.code}/262", "https://everyayah.com/data/$folder/002255.mp3"),
+                QuranAudioUrls.verse(track, 262),
+            )
+        }
+    }
+
+    @Test
     fun `the Arabic of the extra Bangla voices comes from everyayah by surah and verse`() {
         // 2:255 is global ayah 262.
         assertEquals(

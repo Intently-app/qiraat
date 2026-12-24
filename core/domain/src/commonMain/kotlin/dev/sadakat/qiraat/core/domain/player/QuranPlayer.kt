@@ -1,9 +1,9 @@
 package dev.sadakat.qiraat.core.domain.player
 
-import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -18,8 +18,8 @@ data class NowPlaying(
     val isBuffering: Boolean,
     val speed: PlaybackSpeed = PlaybackSpeed.X1,
     val repeat: RepeatSetting = RepeatSetting.Off,
-    /** Who reads the Bangla of the queued surah; matters only in [RecitationMode.ARABIC_BANGLA]. */
-    val voice: BanglaVoice = BanglaVoice.DEFAULT,
+    /** The voices the queued surah was made with; with [mode] they name its [tracks]. */
+    val voices: Voices = Voices(),
     /** The queue played to its end and stopped there (the surah, or the passage of [QuranPlayer.playPassage]). */
     val ended: Boolean = false,
     /** It [ended] where the sleep timer was to stop: nothing should play on by itself. */
@@ -29,6 +29,9 @@ data class NowPlaying(
     /** The surah began by itself, when the one before it had been recited to its end ([PlayOn]). */
     val playedOn: Boolean = false,
 ) {
+    /** The recordings played for each ayah, in order. */
+    val tracks: List<Track> get() = mode.tracks(voices)
+
     /** It is heard, or will be once its audio has come. */
     val isActive: Boolean get() = isPlaying || isBuffering
 
@@ -83,7 +86,7 @@ interface QuranPlayer {
     /**
      * Replaces the queue with [surah] in [mode] and starts at [fromAyah] (0 = basmala), playing unless
      * [playWhenReady] is false (then it waits, paused, at that ayah). Arabic + Bangla uses the
-     * [dev.sadakat.qiraat.core.domain.repository.QuranSettings.banglaVoice] stored at the time.
+     * [dev.sadakat.qiraat.core.domain.repository.QuranSettings.voices] stored at the time.
      * When the surah ends the next one begins, unless [PlayOn] says to stop there.
      */
     fun play(surah: Int, fromAyah: Int = 1, mode: RecitationMode, playWhenReady: Boolean = true)
@@ -164,4 +167,11 @@ interface QuranPlayer {
      * timer. Null cancels the running timer.
      */
     fun setSleepTimer(option: SleepOption?)
+}
+
+/** Queues the current ayah again when [voices] change what is heard, playing (or about to) or paused, as it was. */
+fun QuranPlayer.requeueWith(voices: Voices) {
+    val current = nowPlaying.value ?: return
+    if (current.mode.tracks(voices) == current.tracks) return
+    play(current.surah, current.ayah, current.mode, playWhenReady = current.isActive)
 }

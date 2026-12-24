@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.shared.presentation.player
 
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
@@ -16,6 +17,7 @@ data class PlayerActions(
     val onSeek: (Long) -> Unit = {},
     val onModeChange: (RecitationMode) -> Unit = {},
     val onVoiceChange: (BanglaVoice) -> Unit = {},
+    val onReciterChange: (ArabicReciter) -> Unit = {},
     val onRepeatChange: (RepeatSetting) -> Unit = {},
     val onSpeedChange: (PlaybackSpeed) -> Unit = {},
     /** Starts a sleep timer, or cancels it with null. */

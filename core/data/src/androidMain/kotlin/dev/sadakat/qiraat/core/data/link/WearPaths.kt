@@ -14,7 +14,8 @@ object WearPaths {
     const val LISTENING_RESET = "/quran/listening/reset"
 
     /**
-     * Phone → watch data item: the Bangla voice to recite with (its code in [BANGLA_VOICE_KEY]).
+     * Phone → watch data item: the voices to recite with, the Bangla one (its code in [BANGLA_VOICE_KEY])
+     * and the Arabic reciter ([ARABIC_RECITER_KEY], which older watches ignore and older phones leave out).
      * A data item, not a message, so a watch that was away gets the voice when it reconnects.
      */
     const val BANGLA_VOICE = "/quran/bangla-voice"
@@ -43,6 +44,7 @@ object WearPaths {
 
     /** The data map key holding the Bangla voice item's payload (a voice code is tiny, unlike a snapshot). */
     const val BANGLA_VOICE_KEY = "voice"
+    const val ARABIC_RECITER_KEY = "reciter"
 
     // Capability names (declared in each app's res/values/wear.xml). They keep the app's former
     // name: a phone and a watch on different versions must still find each other.

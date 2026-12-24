@@ -7,6 +7,7 @@ import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
@@ -162,7 +163,7 @@ class OnboardingViewModel(
                 )
             }
             if (chosen.downloadStarter) {
-                val tracks = chosen.mode.tracks(chosen.voice)
+                val tracks = chosen.mode.tracks(Voices(bangla = chosen.voice))
                 STARTER_SURAHS.forEach { downloads.download(it, tracks) }
                 if (chosen.sendToWatch && watchReachable.value) {
                     STARTER_SURAHS.forEach { watch.sendDownload(it, tracks) }

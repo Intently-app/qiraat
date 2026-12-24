@@ -7,10 +7,10 @@ import dev.sadakat.qiraat.core.domain.audio.QueueItemId
 import dev.sadakat.qiraat.core.domain.audio.QueuePlan
 import dev.sadakat.qiraat.core.domain.audio.SurahTimeline
 import dev.sadakat.qiraat.core.domain.model.AyahRef
-import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.PlayOn
 import dev.sadakat.qiraat.core.domain.player.PlaybackError
@@ -30,6 +30,7 @@ import dev.sadakat.qiraat.core.domain.repository.LastPosition
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -172,8 +173,8 @@ class AvQuranPlayer(
     /** Mode of the queued surah; the mode in [NowPlaying] comes from here, not from the items. */
     private var mode: RecitationMode = RecitationMode.ARABIC_BANGLA
 
-    /** Voice of the queued surah, as [mode] above: stored at queue time, not read from the items. */
-    private var voice: BanglaVoice = BanglaVoice.DEFAULT
+    /** Voices of the queued surah, as [mode] above: stored at queue time, not read from the items. */
+    private var voices: Voices = Voices()
 
     /** Last position already persisted for the current queue, to save once per ayah, not per item. */
     private var savedPosition: AyahRef? = null
@@ -205,6 +206,9 @@ class AvQuranPlayer(
 
     /** Whether playback was running the last time [publish] looked; drives the listening recorder. */
     private var publishedPlaying = false
+
+    /** Whether it was last told to play, not to pause; a phone call pauses the player but not this. */
+    private var toldToPlay = false
 
     /** Bumped whenever the position moves other than by playing on: restarts the [progress] ticker. */
     private val positionMoves = MutableStateFlow(0)
@@ -277,7 +281,7 @@ class AvQuranPlayer(
 
     /** The playing surah's word timings, loaded once per surah and reciter (the queue's Arabic track). */
     private val surahWords = _nowPlaying
-        .map { playing -> playing?.let { it.surah to it.mode.tracks(it.voice).first() } }
+        .map { playing -> playing?.let { it.surah to it.tracks.first() } }
         .distinctUntilChanged()
         .mapLatest { key -> key?.let { (surah, reciter) -> timings.wordTimings(surah, reciter) }.orEmpty() }
         .catch { emit(emptyMap()) }
@@ -331,13 +335,14 @@ class AvQuranPlayer(
     /** Pauses, also between two items: the one that would follow by itself must not. */
     private fun pause() {
         crossingBoundary = false
+        toldToPlay = false
         player.pause()
     }
 
     override fun togglePlayPause() {
         if (queue.isEmpty()) return
         when {
-            observedItem?.status == AVPlayerItemStatusFailed -> {
+            hasFailed -> {
                 // A failed player sits there with the queue intact: this is a retry, so the old
                 // error goes — a repeat failure must be reported as a new one. The error goes
                 // after the retry has run: retry() looks for it to have something to redo.
@@ -345,7 +350,8 @@ class AvQuranPlayer(
                 _error.value = null
             }
 
-            isPlayingOrCrossing -> {
+            // Still loading counts as playing: it would begin by itself.
+            isToPlay -> {
                 pause()
                 publish()
             }
@@ -370,6 +376,7 @@ class AvQuranPlayer(
         repeatProgress = RepeatProgress()
         crossingBoundary = false
         player.pause()
+        toldToPlay = false
         observedItem = null
         player.replaceCurrentItemWithPlayerItem(null)
         queue = emptyList()
@@ -389,7 +396,7 @@ class AvQuranPlayer(
         val line = currentTimeline() ?: return
         val point = line.locate(surahPositionMs)
         ids().getOrNull(point.index)?.let { moveRepeat(it.ayah) }
-        playIndex(point.index, point.positionInItemMs, playWhenReady = isPlayingOrCrossing)
+        playIndex(point.index, point.positionInItemMs, playWhenReady = isToPlay)
     }
 
     /** Queues the last saved position, paused unless [playWhenReady]; no-op if something is queued. */
@@ -400,13 +407,13 @@ class AvQuranPlayer(
             // play() may have raced in while we were reading the settings.
             if (queue.isNotEmpty()) return@launch
             mode = last.mode
-            voice = settings.banglaVoice.first()
+            voices = settings.voices.first()
             savedPosition = AyahRef(last.ref.surah, max(last.ref.ayah, 1))
             rememberPosition = true
             isPassage = false
             playedOn = false
             applySpeed(settings.playbackSpeed.first())
-            val items = QueuePlan.plan(last.ref.surah, last.mode, voice)
+            val items = QueuePlan.plan(last.ref.surah, last.mode, voices)
             timeline = timelineOf(items)
             queue = items
             playIndex(QueuePlan.indexOfAyah(ids(), last.ref.ayah), 0, playWhenReady = playWhenReady)
@@ -468,7 +475,7 @@ class AvQuranPlayer(
         }
         scope.launch {
             this@AvQuranPlayer.mode = mode
-            voice = settings.banglaVoice.first()
+            voices = settings.voices.first()
             savedPosition = null
             rememberPosition = remember
             isPassage = passageEnd != null
@@ -478,9 +485,9 @@ class AvQuranPlayer(
             applySpeed(settings.playbackSpeed.first())
             // A passage is the surah's items for its ayahs, no basmala: the queue ends where it does.
             val items = if (passageEnd == null) {
-                QueuePlan.plan(surah, mode, voice)
+                QueuePlan.plan(surah, mode, voices)
             } else {
-                QueuePlan.passage(surah, fromAyah, passageEnd, mode, voice)
+                QueuePlan.passage(surah, fromAyah, passageEnd, mode, voices)
             }
             replaceQueue(items, timelineOf(items))
             playIndex(QueuePlan.indexOfAyah(ids(), fromAyah), 0L, playWhenReady = playWhenReady)
@@ -494,11 +501,11 @@ class AvQuranPlayer(
         index = -1
     }
 
-    /** The surah ended on [last] and [surah] begins, with its basmala, in the same mode, voice and speed. */
+    /** The surah ended on [last] and [surah] begins, with its basmala, in the same mode, voices and speed. */
     private fun goOn(last: QueueItemId, surah: Int) {
         crossingBoundary = true
         scope.launch {
-            val items = QueuePlan.plan(surah, mode, voice)
+            val items = QueuePlan.plan(surah, mode, voices)
             val line = timelineOf(items)
             // Something else may have been asked for while the lengths were read.
             if (currentId() != last) return@launch
@@ -569,6 +576,7 @@ class AvQuranPlayer(
             goOn(last, following)
         } else {
             ended = true
+            toldToPlay = false
             publish()
         }
     }
@@ -653,12 +661,13 @@ class AvQuranPlayer(
     }
 
     /**
-     * Whether the queue holds [ayah] of [surah] in [mode] (and read by [voice], when given), so moving
+     * Whether the queue holds [ayah] of [surah] in [mode] (and read by [voices], when given), so moving
      * there is a seek; a passage holds only some of its surah's ayahs.
      */
-    private fun holds(surah: Int, ayah: Int, mode: RecitationMode, voice: BanglaVoice? = null): Boolean {
+    private fun holds(surah: Int, ayah: Int, mode: RecitationMode, voices: Voices? = null): Boolean {
         val queued = _nowPlaying.value ?: return false
-        val sameQueue = queued.surah == surah && queued.mode == mode && (voice == null || queued.voice == voice)
+        val sameQueue =
+            queued.surah == surah && queued.mode == mode && (voices == null || queued.tracks == mode.tracks(voices))
         return sameQueue && queue.any { it.id.ayah == ayah }
     }
 
@@ -689,8 +698,19 @@ class AvQuranPlayer(
     private val isPlayingOrCrossing: Boolean
         get() = crossingBoundary || player.timeControlStatus == AVPlayerTimeControlStatusPlaying
 
+    /** It is heard, or will be once its audio has come: moving about while it loads must not pause it. */
+    private val isToPlay: Boolean
+        get() = !hasFailed && (isPlayingOrCrossing || isLoading)
+
+    private val isLoading: Boolean
+        get() = !hasFailed && player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
+
+    /** Its item can't be played. AVPlayer goes on "waiting" for it for good, but nothing will come. */
+    private val hasFailed: Boolean get() = observedItem?.status == AVPlayerItemStatusFailed
+
     /** Starts (or keeps) playback at [speed]'s rate; pausing is [player]'s [pause][AVPlayer.pause]. */
     private fun playRate(speed: PlaybackSpeed) {
+        toldToPlay = true
         activateAudioSession()
         player.rate = speed.factor
     }
@@ -698,7 +718,7 @@ class AvQuranPlayer(
     /** Sets the playback speed; it takes effect at once while playing, and with the next play otherwise. */
     private fun applySpeed(speed: PlaybackSpeed) {
         this.speed = speed
-        if (isPlayingOrCrossing) playRate(speed)
+        if (isToPlay) playRate(speed)
         publish()
     }
 
@@ -709,24 +729,23 @@ class AvQuranPlayer(
             _nowPlaying.value = null
             return
         }
-        val failed = observedItem?.status == AVPlayerItemStatusFailed
-        if (failed) crossingBoundary = false
+        if (hasFailed) crossingBoundary = false
         if (player.timeControlStatus == AVPlayerTimeControlStatusPlaying) {
             // Playback is really running again: the boundary hop is over, and past errors are gone.
             crossingBoundary = false
             _error.value = null
         }
-        val isPlaying = !failed && isPlayingOrCrossing
+        val isPlaying = !hasFailed && isPlayingOrCrossing
         _nowPlaying.value = NowPlaying(
             surah = id.surah,
             ayah = id.ayah,
             track = id.track,
             mode = mode,
             isPlaying = isPlaying,
-            isBuffering = player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate,
+            isBuffering = isLoading,
             speed = speed,
             repeat = repeat,
-            voice = voice,
+            voices = voices,
             ended = ended,
             isPassage = isPassage,
             playedOn = playedOn,
@@ -755,7 +774,7 @@ class AvQuranPlayer(
         if (ids.isEmpty()) return
         val target = targetIndex(ids, index) ?: return
         moveRepeat(ids[target].ayah)
-        playIndex(target, 0, playWhenReady = isPlayingOrCrossing)
+        playIndex(target, 0, playWhenReady = isToPlay)
     }
 
     private fun currentId(): QueueItemId? = queue.getOrNull(index)?.id
@@ -785,7 +804,9 @@ class AvQuranPlayer(
         val type = (userInfo[AVAudioSessionInterruptionTypeKey] as? NSNumber)?.longValue ?: return
         if (type != AVAudioSessionInterruptionTypeEnded.toLong()) return
         val options = (userInfo[AVAudioSessionInterruptionOptionKey] as? NSNumber)?.longValue ?: 0L
-        if (options and AVAudioSessionInterruptionOptionShouldResume.toLong() != 0L) playRate(speed)
+        val mayResume = options and AVAudioSessionInterruptionOptionShouldResume.toLong() != 0L
+        // What the listener had paused, or had heard to its end, stays quiet after the call.
+        if (mayResume && toldToPlay && !hasFailed) playRate(speed)
     }
 
     /** Headphones unplugged: pause (AVPlayer would carry on over the speaker, unlike Android's Exo). */
@@ -805,7 +826,7 @@ class AvQuranPlayer(
         val center = MPRemoteCommandCenter.sharedCommandCenter()
         center.playCommand.addTargetWithHandler {
             // As the app's own button: an ended surah needs more than a rate to play again.
-            if (!isPlayingOrCrossing) togglePlayPause()
+            if (!isToPlay) togglePlayPause()
             MPRemoteCommandHandlerStatusSuccess
         }
         center.pauseCommand.addTargetWithHandler {
@@ -867,18 +888,6 @@ class AvQuranPlayer(
         return if (playing.ayah == 0) "$name · Bismillah" else "$name ${playing.surah}:${playing.ayah}"
     }
 
-    /** Who the Now Playing card credits for the item's audio. */
-    private val Track.artist: String
-        get() = when (this) {
-            Track.ARABIC -> "Mishary Alafasy"
-            Track.ENGLISH -> "Saheeh International"
-            Track.BANGLA -> "Bangla translation"
-            Track.ARABIC_BASIT_MUJAWWAD -> "Abdul Basit Abdus Samad"
-            Track.BANGLA_TOHA -> "Sayed Ismat Toha"
-            Track.ARABIC_SUDAIS -> "Abdur-Rahman As-Sudais"
-            Track.BANGLA_BAEZEED -> "Shareef Baezeed Mahmood"
-        }
-
     /**
      * One look at the player's state ([STATE_POLL_MS] cadence): maps a failed item to what the UI
      * shows, keeps the last known position, and publishes whenever the play state moved. This is
@@ -887,7 +896,11 @@ class AvQuranPlayer(
     private fun pollState() {
         val item = observedItem
         if (item?.status == AVPlayerItemStatusFailed) {
-            if (_error.value == null) failedWith(item.error)
+            if (_error.value == null) {
+                failedWith(item.error)
+                // AVPlayer's own state doesn't move when an item fails: it goes on "waiting".
+                publish()
+            }
         } else {
             lastKnownPositionMs = player.currentTime().toMs()
         }

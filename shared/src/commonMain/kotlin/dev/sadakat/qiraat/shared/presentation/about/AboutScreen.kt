@@ -47,11 +47,15 @@ import dev.sadakat.qiraat.shared.resources.credit_basit
 import dev.sadakat.qiraat.shared.resources.credit_basit_detail
 import dev.sadakat.qiraat.shared.resources.credit_fraunces
 import dev.sadakat.qiraat.shared.resources.credit_fraunces_detail
+import dev.sadakat.qiraat.shared.resources.credit_husary
+import dev.sadakat.qiraat.shared.resources.credit_husary_detail
 import dev.sadakat.qiraat.shared.resources.credit_islamic_foundation
 import dev.sadakat.qiraat.shared.resources.credit_islamic_foundation_detail
 import dev.sadakat.qiraat.shared.resources.credit_libraries
 import dev.sadakat.qiraat.shared.resources.credit_libraries_detail
 import dev.sadakat.qiraat.shared.resources.credit_libraries_detail_ios
+import dev.sadakat.qiraat.shared.resources.credit_minshawi
+import dev.sadakat.qiraat.shared.resources.credit_minshawi_detail
 import dev.sadakat.qiraat.shared.resources.credit_muhiuddin
 import dev.sadakat.qiraat.shared.resources.credit_muhiuddin_detail
 import dev.sadakat.qiraat.shared.resources.credit_quran_align
@@ -89,6 +93,8 @@ private val sections: List<Pair<StringResource, List<Credit>>> = listOf(
         Credit(Res.string.credit_basit, Res.string.credit_basit_detail),
         Credit(Res.string.credit_baezeed, Res.string.credit_baezeed_detail),
         Credit(Res.string.credit_sudais, Res.string.credit_sudais_detail),
+        Credit(Res.string.credit_husary, Res.string.credit_husary_detail),
+        Credit(Res.string.credit_minshawi, Res.string.credit_minshawi_detail),
     ),
     Res.string.about_section_text to listOf(
         Credit(Res.string.credit_uthmani, Res.string.credit_uthmani_detail),

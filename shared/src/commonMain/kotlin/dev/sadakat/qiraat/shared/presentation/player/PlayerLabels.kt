@@ -1,6 +1,7 @@
 package dev.sadakat.qiraat.shared.presentation.player
 
 import androidx.compose.runtime.Composable
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
@@ -20,6 +21,14 @@ import dev.sadakat.qiraat.shared.resources.player_repeat_range
 import dev.sadakat.qiraat.shared.resources.player_repeat_range_forever
 import dev.sadakat.qiraat.shared.resources.player_sleep_end_of_surah
 import dev.sadakat.qiraat.shared.resources.player_sleep_remaining
+import dev.sadakat.qiraat.shared.resources.reciter_alafasy
+import dev.sadakat.qiraat.shared.resources.reciter_alafasy_detail
+import dev.sadakat.qiraat.shared.resources.reciter_husary
+import dev.sadakat.qiraat.shared.resources.reciter_husary_detail
+import dev.sadakat.qiraat.shared.resources.reciter_husary_muallim
+import dev.sadakat.qiraat.shared.resources.reciter_husary_muallim_detail
+import dev.sadakat.qiraat.shared.resources.reciter_minshawi
+import dev.sadakat.qiraat.shared.resources.reciter_minshawi_detail
 import org.jetbrains.compose.resources.stringResource
 
 /** Full mode names ("Arabic + English"). */
@@ -39,6 +48,28 @@ fun banglaVoiceName(voice: BanglaVoice): String = stringResource(
         BanglaVoice.ISLAMIC_FOUNDATION -> Res.string.onboarding_voice_if
         BanglaVoice.SAYED_ISMAT_TOHA -> Res.string.onboarding_voice_toha
         BanglaVoice.SHAREEF_BAEZEED_MAHMOOD -> Res.string.onboarding_voice_baezeed
+    },
+)
+
+/** Who recites in Arabic only. */
+@Composable
+fun reciterName(reciter: ArabicReciter): String = stringResource(
+    when (reciter) {
+        ArabicReciter.ALAFASY -> Res.string.reciter_alafasy
+        ArabicReciter.HUSARY -> Res.string.reciter_husary
+        ArabicReciter.HUSARY_MUALLIM -> Res.string.reciter_husary_muallim
+        ArabicReciter.MINSHAWI -> Res.string.reciter_minshawi
+    },
+)
+
+/** How they recite, for choosing between them. */
+@Composable
+fun reciterDetail(reciter: ArabicReciter): String = stringResource(
+    when (reciter) {
+        ArabicReciter.ALAFASY -> Res.string.reciter_alafasy_detail
+        ArabicReciter.HUSARY -> Res.string.reciter_husary_detail
+        ArabicReciter.HUSARY_MUALLIM -> Res.string.reciter_husary_muallim_detail
+        ArabicReciter.MINSHAWI -> Res.string.reciter_minshawi_detail
     },
 )
 

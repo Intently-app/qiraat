@@ -22,6 +22,10 @@
     <string name="credit_baezeed_detail">Bangla translation by Muhiuddin Khan, split verse by verse for Qira'at</string>
     <string name="credit_sudais">Abdur-Rahman As-Sudais</string>
     <string name="credit_sudais_detail">Arabic, 192 kbps, from everyayah.com</string>
+    <string name="credit_husary">Mahmoud Khalil Al-Husary</string>
+    <string name="credit_husary_detail">Arabic, murattal and his teaching recitation, 128 kbps, from everyayah.com</string>
+    <string name="credit_minshawi">Muhammad Siddiq Al-Minshawi</string>
+    <string name="credit_minshawi_detail">Arabic, murattal, 128 kbps, from everyayah.com</string>
 
     <string name="about_section_text">Text and translations</string>
     <string name="credit_uthmani">Arabic, Uthmani script</string>

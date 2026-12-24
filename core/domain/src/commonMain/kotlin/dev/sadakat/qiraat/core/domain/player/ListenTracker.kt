@@ -2,7 +2,6 @@ package dev.sadakat.qiraat.core.domain.player
 
 import dev.sadakat.qiraat.core.domain.audio.QueueItemId
 import dev.sadakat.qiraat.core.domain.model.AyahRef
-import dev.sadakat.qiraat.core.domain.model.Track
 
 /**
  * Decides which ayahs count as heard: an ayah counts once its Arabic recitation plays to its end.
@@ -43,7 +42,7 @@ class ListenTracker {
 
     /** Item [id] played to its end; returns the ayah to count as heard, or null. */
     fun finish(id: QueueItemId?): AyahRef? {
-        if (id == null || id.track != Track.ARABIC || id.ayah < 1) return null
+        if (id == null || !id.track.isArabic || id.ayah < 1) return null
         if (id != current || !isArmed()) return null
         counted = true
         return AyahRef(id.surah, id.ayah)

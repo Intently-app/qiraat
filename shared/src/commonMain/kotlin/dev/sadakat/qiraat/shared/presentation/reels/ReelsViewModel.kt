@@ -3,10 +3,10 @@ package dev.sadakat.qiraat.shared.presentation.reels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.sadakat.qiraat.core.domain.model.Ayah
-import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
@@ -23,6 +23,7 @@ import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SavedPassages
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -66,7 +67,7 @@ data class ReelsUiState(
     /** The current passage's playback, when the player plays it; null otherwise. */
     val playback: ReelPlayback? = null,
     val mode: RecitationMode = RecitationMode.ARABIC_BANGLA,
-    val voice: BanglaVoice = BanglaVoice.DEFAULT,
+    val voices: Voices = Voices(),
     /** Which translation the text shows (the mode's; English when the mode has none), or null for none. */
     val translation: Track? = Track.ENGLISH,
     val wordByWord: Boolean = false,
@@ -133,13 +134,13 @@ class ReelsViewModel(
         }
     }
 
-    private val reading = combine(settings.mode, settings.banglaVoice, settings.readingPrefs) { mode, voice, prefs ->
-        Reading(mode, voice, prefs.showTranslation, prefs.wordByWord)
+    private val reading = combine(settings.mode, settings.voices, settings.readingPrefs) { mode, voices, prefs ->
+        Reading(mode, voices, prefs.showTranslation, prefs.wordByWord)
     }
 
     private data class Reading(
         val mode: RecitationMode,
-        val voice: BanglaVoice,
+        val voices: Voices,
         val showTranslation: Boolean,
         val wordByWord: WordByWord,
     )
@@ -161,7 +162,7 @@ class ReelsViewModel(
             current = index,
             playback = play,
             mode = read.mode,
-            voice = read.voice,
+            voices = read.voices,
             translation = if (read.showTranslation) read.mode.translation ?: Track.ENGLISH else null,
             wordByWord = read.wordByWord != WordByWord.OFF,
             saved = saved,
@@ -361,7 +362,7 @@ class ReelsViewModel(
                 if (playing == null || !isOurs(playing, page.passage)) play(page.passage)
             }
 
-            is ReelPage.Pause -> if (player.nowPlaying.value?.isPlaying == true && playingPassage != null) {
+            is ReelPage.Pause -> if (player.nowPlaying.value?.isActive == true && playingPassage != null) {
                 player.togglePlayPause()
             }
 

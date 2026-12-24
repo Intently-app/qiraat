@@ -4,6 +4,7 @@ import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -12,7 +13,7 @@ class QueuePlanTest {
 
     @Test
     fun `plan of surah 1 has no basmala prefix`() {
-        val queue = QueuePlan.plan(1, RecitationMode.ARABIC_BANGLA, BanglaVoice.DEFAULT)
+        val queue = QueuePlan.plan(1, RecitationMode.ARABIC_BANGLA, Voices())
 
         assertEquals(14, queue.size) // 7 ayahs x 2 tracks
         assertEquals(QueueItemId(1, 1, Track.ARABIC), queue[0].id)
@@ -22,7 +23,7 @@ class QueuePlanTest {
 
     @Test
     fun `plan of surah 2 arabic only prefixes the basmala`() {
-        val queue = QueuePlan.plan(2, RecitationMode.ARABIC_ONLY, BanglaVoice.DEFAULT)
+        val queue = QueuePlan.plan(2, RecitationMode.ARABIC_ONLY, Voices())
 
         assertEquals(287, queue.size) // basmala + 286 ayahs
         assertEquals(QueueItemId(2, 0, Track.ARABIC), queue[0].id)
@@ -32,7 +33,7 @@ class QueuePlanTest {
 
     @Test
     fun `plan of surah 2 arabic and english prefixes both basmalas`() {
-        val queue = QueuePlan.plan(2, RecitationMode.ARABIC_ENGLISH, BanglaVoice.DEFAULT)
+        val queue = QueuePlan.plan(2, RecitationMode.ARABIC_ENGLISH, Voices())
 
         assertEquals(574, queue.size) // 2 basmalas + 286 ayahs x 2 tracks
         assertEquals(QueueItemId(2, 0, Track.ARABIC), queue[0].id)
@@ -43,7 +44,7 @@ class QueuePlanTest {
 
     @Test
     fun `plan of surah 2 arabic and bangla prefixes only the bangla intro`() {
-        val queue = QueuePlan.plan(2, RecitationMode.ARABIC_BANGLA, BanglaVoice.DEFAULT)
+        val queue = QueuePlan.plan(2, RecitationMode.ARABIC_BANGLA, Voices())
 
         assertEquals(573, queue.size) // intro + 286 ayahs x 2 tracks
         assertEquals(QueueItemId(2, 0, Track.BANGLA), queue[0].id)
@@ -57,7 +58,7 @@ class QueuePlanTest {
 
     @Test
     fun `plan of surah 9 arabic and bangla has no basmala`() {
-        val queue = QueuePlan.plan(9, RecitationMode.ARABIC_BANGLA, BanglaVoice.DEFAULT)
+        val queue = QueuePlan.plan(9, RecitationMode.ARABIC_BANGLA, Voices())
 
         assertEquals(258, queue.size) // 129 ayahs x 2 tracks
         assertEquals(QueueItemId(9, 1, Track.ARABIC), queue[0].id)
@@ -66,7 +67,7 @@ class QueuePlanTest {
 
     @Test
     fun `plan plays each ayah's tracks contiguously with the verse files`() {
-        val queue = QueuePlan.plan(2, RecitationMode.ARABIC_BANGLA, BanglaVoice.DEFAULT)
+        val queue = QueuePlan.plan(2, RecitationMode.ARABIC_BANGLA, Voices())
 
         // 2:1 is global ayah 8; after the intro come 1:ar, 1:bn, 2:ar, 2:bn...
         assertEquals(QuranAudioUrls.verse(Track.ARABIC, 8), queue[1].file)
@@ -76,7 +77,7 @@ class QueuePlanTest {
 
     @Test
     fun `plan of surah 2 with Toha pairs Abdul Basit with Toha and prefixes both basmalas`() {
-        val queue = QueuePlan.plan(2, RecitationMode.ARABIC_BANGLA, BanglaVoice.SAYED_ISMAT_TOHA)
+        val queue = QueuePlan.plan(2, RecitationMode.ARABIC_BANGLA, Voices(bangla = BanglaVoice.SAYED_ISMAT_TOHA))
 
         // Every ayah's Arabic; Toha's Bangla only where the verse has a file of its own.
         val ownBangla = (1..286).count { QuranAudioUrls.hasOwnFile(Track.BANGLA_TOHA, QuranMeta.globalAyah(2, it)) }
@@ -100,18 +101,18 @@ class QueuePlanTest {
     fun `the Bangla voice only changes Arabic and Bangla`() {
         for (voice in BanglaVoice.entries) {
             assertEquals(
-                QueuePlan.plan(2, RecitationMode.ARABIC_ENGLISH, BanglaVoice.DEFAULT),
-                QueuePlan.plan(2, RecitationMode.ARABIC_ENGLISH, voice),
+                QueuePlan.plan(2, RecitationMode.ARABIC_ENGLISH, Voices()),
+                QueuePlan.plan(2, RecitationMode.ARABIC_ENGLISH, Voices(bangla = voice)),
             )
             assertEquals(
-                QueuePlan.plan(2, RecitationMode.ARABIC_ONLY, BanglaVoice.DEFAULT),
-                QueuePlan.plan(2, RecitationMode.ARABIC_ONLY, voice),
+                QueuePlan.plan(2, RecitationMode.ARABIC_ONLY, Voices()),
+                QueuePlan.plan(2, RecitationMode.ARABIC_ONLY, Voices(bangla = voice)),
             )
         }
     }
 
     private val alBaqaraEnglish =
-        QueuePlan.plan(2, RecitationMode.ARABIC_ENGLISH, BanglaVoice.DEFAULT).map { it.id }
+        QueuePlan.plan(2, RecitationMode.ARABIC_ENGLISH, Voices()).map { it.id }
 
     @Test
     fun `indexOfAyah finds the first item of the ayah`() {
@@ -177,7 +178,7 @@ class QueuePlanTest {
 
     @Test
     fun `a passage holds only its ayahs, without the basmala`() {
-        val queue = QueuePlan.passage(2, 255, 257, RecitationMode.ARABIC_ENGLISH, BanglaVoice.DEFAULT)
+        val queue = QueuePlan.passage(2, 255, 257, RecitationMode.ARABIC_ENGLISH, Voices())
 
         assertEquals(6, queue.size) // 3 ayahs x 2 tracks
         assertEquals(QueueItemId(2, 255, Track.ARABIC), queue.first().id)
@@ -187,14 +188,14 @@ class QueuePlanTest {
 
     @Test
     fun `a passage from 0 opens with the basmala`() {
-        val queue = QueuePlan.passage(36, 0, 2, RecitationMode.ARABIC_ONLY, BanglaVoice.DEFAULT)
+        val queue = QueuePlan.passage(36, 0, 2, RecitationMode.ARABIC_ONLY, Voices())
 
         assertEquals(listOf(0, 1, 2), queue.map { it.id.ayah })
     }
 
     @Test
     fun `a passage's next ayah stops at its end`() {
-        val ids = QueuePlan.passage(36, 1, 5, RecitationMode.ARABIC_ONLY, BanglaVoice.DEFAULT).map { it.id }
+        val ids = QueuePlan.passage(36, 1, 5, RecitationMode.ARABIC_ONLY, Voices()).map { it.id }
 
         assertEquals(0, QueuePlan.indexOfAyah(ids, 1))
         assertNull(QueuePlan.nextAyahIndex(ids, ids.lastIndex))
@@ -202,6 +203,6 @@ class QueuePlanTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun `a passage must lie inside its surah`() {
-        QueuePlan.passage(1, 6, 8, RecitationMode.ARABIC_ONLY, BanglaVoice.DEFAULT)
+        QueuePlan.passage(1, 6, 8, RecitationMode.ARABIC_ONLY, Voices())
     }
 }

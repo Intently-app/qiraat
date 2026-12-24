@@ -19,6 +19,7 @@ import dev.sadakat.qiraat.core.domain.repository.QuranText
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloads
 import dev.sadakat.qiraat.core.domain.repository.stateOf
+import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -105,7 +106,7 @@ class ListeningLibrary @Inject constructor(
 
     /** The surahs that play without a connection in the way the listener has chosen. */
     private suspend fun downloadedSurahs(): List<Surah> {
-        val tracks = settings.mode.first().tracks(settings.banglaVoice.first())
+        val tracks = settings.mode.first().tracks(settings.voices.first())
         val states = downloads.states.value
         return quranText.surahs().filter { surah ->
             tracks.all { states.stateOf(surah.number, it) == SurahDownloadState.Downloaded }

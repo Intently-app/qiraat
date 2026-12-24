@@ -1,9 +1,9 @@
 package dev.sadakat.qiraat.core.domain.audio
 
-import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.model.Voices
 
 /** Identity of one queue item: which surah, which ayah (0 = basmala) and which recording. */
 data class QueueItemId(val surah: Int, val ayah: Int, val track: Track) {
@@ -38,15 +38,15 @@ object QueuePlan {
     private const val RESTART_AYAH_AFTER_MS = 3_000L
 
     /**
-     * The queue for [surah] in [mode] (Arabic + Bangla read by [voice]): a basmala prefix (ayah 0) for
+     * The queue for [surah] in [mode] read by [voices]: a basmala prefix (ayah 0) for
      * surahs with one, then for each ayah one entry per track of the mode, in the mode's order.
      * The prefix is each track's basmala, except that a translation basmala which already contains
      * the Arabic ([QuranAudioUrls.basmalaIncludesArabic], the Islamic Foundation intro) plays alone.
      * A verse whose translation is read with the next verse's has no entry on that track
      * ([QuranAudioUrls.hasOwnFile]): the next verse's file holds both.
      */
-    fun plan(surah: Int, mode: RecitationMode, voice: BanglaVoice): List<QueueEntry> {
-        val tracks = mode.tracks(voice)
+    fun plan(surah: Int, mode: RecitationMode, voices: Voices): List<QueueEntry> {
+        val tracks = mode.tracks(voices)
         val prefixTracks = tracks.firstOrNull(QuranAudioUrls::basmalaIncludesArabic)?.let(::listOf) ?: tracks
         val prefix = if (QuranMeta.hasBasmalaPrefix(surah)) {
             prefixTracks.mapNotNull { track ->
@@ -70,9 +70,9 @@ object QueuePlan {
      * The queue for ayahs [from]..[to] of [surah]: [plan]'s entries for those ayahs only. The basmala is
      * in it when [from] is 0; a passage heard on its own, not as the surah's opening, starts at 1 without.
      */
-    fun passage(surah: Int, from: Int, to: Int, mode: RecitationMode, voice: BanglaVoice): List<QueueEntry> {
+    fun passage(surah: Int, from: Int, to: Int, mode: RecitationMode, voices: Voices): List<QueueEntry> {
         require(from in 0..to && to in 1..QuranMeta.ayahCount(surah)) { "Bad passage $surah:$from-$to" }
-        return plan(surah, mode, voice).filter { it.id.ayah in from..to }
+        return plan(surah, mode, voices).filter { it.id.ayah in from..to }
     }
 
     /** Index of the first item of [ayah] (0 = basmala); 0 if the queue has no such ayah. */
