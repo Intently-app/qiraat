@@ -82,6 +82,7 @@ import platform.AVFoundation.audioTimePitchAlgorithm
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
+import platform.AVFoundation.forwardPlaybackEndTime
 import platform.AVFoundation.pause
 import platform.AVFoundation.rate
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
@@ -115,6 +116,7 @@ import platform.MediaPlayer.MPRemoteCommandEvent
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 import platform.darwin.NSObject
 import kotlin.math.max
+import kotlin.math.roundToLong
 import kotlin.time.TimeSource
 
 /**
@@ -677,9 +679,8 @@ class AvQuranPlayer(
 
     /** Where a paused queue continues from: its position, or the start when the surah is over. */
     private fun restartPositionMs(): Long {
-        val itemDurationMs = player.currentItem()?.duration?.let(::secondsOf) ?: 0.0
-        if (itemDurationMs > 0 && lastKnownPositionMs >= itemDurationMs) return 0L
-        return lastKnownPositionMs
+        val endMs = queue.getOrNull(index)?.file?.endMs ?: player.currentItem()?.duration?.toMs() ?: 0
+        return if (endMs > 0 && lastKnownPositionMs >= endMs - END_SLACK_MS) 0 else lastKnownPositionMs
     }
 
     /**
@@ -943,9 +944,9 @@ class AvQuranPlayer(
 
     private fun cmTimeOf(ms: Long): CValue<CMTime> = CMTimeMake(value = ms, timescale = CM_TIMESCALE_MS)
 
-    private fun CValue<CMTime>.toMs(): Long = secondsOf(this).toLong().coerceAtLeast(0)
-
-    private fun secondsOf(time: CValue<CMTime>): Double = CMTimeGetSeconds(time).coerceAtLeast(0.0)
+    /** In milliseconds; 0 for a time that isn't known yet (AVFoundation then says NaN). */
+    private fun CValue<CMTime>.toMs(): Long =
+        (CMTimeGetSeconds(this) * MILLIS_PER_SECOND).takeIf { it.isFinite() }?.roundToLong()?.coerceAtLeast(0) ?: 0
 
     private fun urlOf(url: String): NSURL = NSURL.URLWithString(url) ?: error("Not a URL: $url")
 
@@ -956,6 +957,9 @@ class AvQuranPlayer(
     companion object {
         private const val TAG = "AvQuranPlayer"
         private const val TICK_MS = 1_000L
+
+        /** An item that ended may stand a little before its end. */
+        private const val END_SLACK_MS = 50L
 
         /** CMTime's timescale for milliseconds. */
         private const val CM_TIMESCALE_MS = 1_000
