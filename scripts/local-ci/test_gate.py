@@ -32,7 +32,9 @@ for text, (times, error, *changes) in pr.get("_offline", {}).items():
 if args[:2] == ["api", "user"]:
     print(pr["_login"])
 elif "/files" in line:
-    print(json.dumps(pr["_files"][:1]) + json.dumps(pr["_files"][1:]))
+    asked = dict(part.split("=") for part in line.split("?")[1].split("&"))
+    size, page = int(asked["per_page"]), int(asked["page"])
+    print(json.dumps(pr["_files"][size * (page - 1):size * page]))
 elif args[:2] == ["pr", "merge"]:
     if pr.get("_never_merges"):
         sys.exit(0)
@@ -397,6 +399,29 @@ class GateTest(unittest.TestCase):
         failed = {"comments": [*self.pr["comments"], self.comment(f"Verifier: FAIL for {self.head}")]}
         self.pr["_offline"] = {"/files": [1, "HTTP 502", failed]}
         self.assert_refused("is: FAIL")
+
+    def many_files(self, count):
+        self.pr["_files"] = [{"filename": f"app/{n}.kt"} for n in range(count)]
+        self.pr["changedFiles"] = count
+
+    def test_a_long_list_of_files(self):
+        """Only the page that didn't come is asked for again. A last page that is full is no trouble."""
+        self.many_files(90)
+        self.pr["_offline"] = {"&page=2": [1, "read: connection reset by peer"]}
+        self.assertEqual(0, self.gate("--dry-run"))
+        pages = [call.split("&page=")[1].split()[0] for call in self.asked("api repos/Intently-app/qiraat/pulls/7/files")]
+        self.assertEqual(["1", "2", "2", "3", "4"], pages[:5])
+
+    def test_a_workflow_far_down_a_long_list(self):
+        self.many_files(65)
+        self.pr["_files"][64] = {"filename": "old/ci.yml", "previous_filename": ".github/workflows/ci.yml"}
+        self.assert_refused("changes .github/")
+
+    def test_a_page_that_never_comes(self):
+        self.many_files(65)
+        self.pr["_offline"] = {"&page=3": [9, "HTTP 502"]}
+        self.assertNotEqual(0, self.gate())
+        self.assertEqual([], self.asked("pr merge") + self.states())
 
     def test_stopped_without_a_connection(self):
         """Once stopped, it tells GitHub once and doesn't wait."""

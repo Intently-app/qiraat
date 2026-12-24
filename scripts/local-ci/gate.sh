@@ -63,12 +63,24 @@ refs() { # keywords -> "owner/repo N" lines; a bare #N is this repo's
     sed -E 's/^.*[[:space:]]//; s|^#|'"$REPO"'#|; s/#/ /' | sort -u || true
 }
 
+# The names of the PR's files, as one JSON array. A renamed file has both of its names.
+# GitHub sends every changed line with them, so a page can be large: each is asked for, and tried again, on its own.
+changed_files() {
+  local size=30 page=1 got all='[]'
+  while :; do
+    got=$(net gh api "repos/$REPO/pulls/$PR/files?per_page=$size&page=$page" | jq 'map({filename, previous_filename})') || return 1
+    all=$(jq -s 'add' <<<"$all$got") || return 1
+    if [ "$(jq length <<<"$got")" != "$size" ]; then break; fi
+    page=$((page + 1))
+  done
+  printf '%s\n' "$all"
+}
+
 # Reads the PR as it is now and refuses it if any rule is broken. Sets J, HEAD and CLOSES.
 read_rules() {
   local files names verdict
   # The PR itself is read last: a verdict given while the rest is tried again must count.
-  # One JSON array per page of files. A renamed file counts under both of its names.
-  files=$(net gh api --paginate "repos/$REPO/pulls/$PR/files" | jq -s 'add')
+  files=$(changed_files)
   J=$(net gh pr view "$PR" -R "$REPO" --json state,isDraft,isCrossRepository,baseRefName,headRefOid,labels,body,title,url,comments,changedFiles)
   HEAD=$(get .headRefOid)
   [ "$(get .state)" = OPEN ] || die "the PR is $(get .state)"
