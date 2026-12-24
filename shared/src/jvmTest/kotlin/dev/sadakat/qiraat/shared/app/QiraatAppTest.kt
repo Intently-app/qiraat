@@ -28,12 +28,15 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import dev.sadakat.qiraat.core.domain.audio.WordTimings
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
+import dev.sadakat.qiraat.core.domain.model.ArabicWords
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.model.TranslatedAyah
 import dev.sadakat.qiraat.core.domain.model.TranslationPacks
 import dev.sadakat.qiraat.core.domain.model.TranslationSource
+import dev.sadakat.qiraat.core.domain.model.WordGrammar
+import dev.sadakat.qiraat.core.domain.model.WordKind
 import dev.sadakat.qiraat.core.domain.player.PlaybackSpeed
 import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.SleepOption
@@ -52,6 +55,7 @@ import dev.sadakat.qiraat.core.testing.FakeTranslations
 import dev.sadakat.qiraat.core.testing.FakeWatchConnection
 import dev.sadakat.qiraat.core.testing.FakeWordAudio
 import dev.sadakat.qiraat.core.testing.FakeWordMeanings
+import dev.sadakat.qiraat.core.testing.FakeWordRoots
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
 import dev.sadakat.qiraat.core.testing.TestQuran
 import kotlinx.coroutines.CoroutineScope
@@ -108,6 +112,7 @@ class QiraatAppTest {
         override val timings = FakeAudioTimings()
         override val wordMeanings = FakeWordMeanings()
         override val tajweedMarks = FakeTajweedMarks()
+        override val wordRoots = FakeWordRoots()
         override val watch = FakeWatchConnection()
         override fun now(): Long = NOW
         override fun today(): Long = TODAY
@@ -284,6 +289,30 @@ class QiraatAppTest {
             onNodeWithText("Qalqalah", substring = true).assertExists()
         }
         assertEquals(listOf(1), graph.tajweedMarks.requested)
+    }
+
+    @Test
+    fun `a word's sheet opens from its ayah, and leads to the same root elsewhere and back`() {
+        val graph = TestGraph()
+        val ayah = TestQuran.ayahs(1).first().arabic
+        val word = ArabicWords.ranges(ayah).first().let(ayah::substring)
+        graph.wordMeanings.bySurah = mapOf(1 to mapOf(1 to listOf("a meaning")))
+        graph.wordRoots.bySurah =
+            mapOf(1 to mapOf(1 to listOf(WordGrammar(WordKind.NOUN, root = "سمو", pattern = "افْعٌ"))))
+        graph.wordRoots.byRoot = mapOf("سمو" to listOf(QuranWord(1, 1, 0), QuranWord(2, 3, 0)))
+        app(graph) {
+            openSurahOne()
+            longPress("ayah_1")
+            press(onAllNodesWithText(word, substring = true).onLast())
+            onNodeWithText("س م و").assertExists()
+            press(onNodeWithTag("word_place"))
+            onNodeWithTag("word_sheet").assertDoesNotExist()
+            onNodeWithTag("ayah_3").assertExists()
+            tap(onNodeWithContentDescription("Back"))
+            onNodeWithTag("ayah_1").assertExists()
+            tap(onNodeWithContentDescription("Back"))
+            onNodeWithTag("tab_bar").assertExists()
+        }
     }
 
     @Test

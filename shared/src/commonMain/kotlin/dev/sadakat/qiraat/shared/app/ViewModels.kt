@@ -16,6 +16,7 @@ import dev.sadakat.qiraat.shared.presentation.player.PlayerViewModel
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressViewModel
 import dev.sadakat.qiraat.shared.presentation.reader.SurahReaderViewModel
 import dev.sadakat.qiraat.shared.presentation.reels.ReelsViewModel
+import dev.sadakat.qiraat.shared.presentation.roots.WordSheetViewModel
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationsViewModel
 import dev.sadakat.qiraat.shared.presentation.you.SettingsViewModel
 
@@ -83,6 +84,10 @@ internal fun QiraatGraph.readerViewModel(surah: Int, ayah: Int): SurahReaderView
         wordAudio,
     )
 }
+
+@Composable
+internal fun QiraatGraph.wordSheetViewModel(): WordSheetViewModel =
+    viewModel { WordSheetViewModel(quranText, settings, wordMeanings, wordRoots, background) }
 
 @Composable
 internal fun QiraatGraph.reelsViewModel(): ReelsViewModel = viewModel {

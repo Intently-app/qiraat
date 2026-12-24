@@ -13,6 +13,7 @@ import dev.sadakat.qiraat.core.domain.repository.TajweedMarks
 import dev.sadakat.qiraat.core.domain.repository.Translations
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
+import dev.sadakat.qiraat.core.domain.repository.WordRoots
 import dev.sadakat.qiraat.shared.app.QiraatGraph
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,7 @@ class AndroidQiraatGraph @Inject constructor(
     override val timings: AudioTimings,
     override val wordMeanings: WordMeanings,
     override val tajweedMarks: TajweedMarks,
+    override val wordRoots: WordRoots,
     override val watch: WatchConnection,
 ) : QiraatGraph {
     override val khatmListening = KhatmListening(player, CoroutineScope(SupervisorJob() + Dispatchers.Main))

@@ -13,6 +13,8 @@ data class ReaderActions(
     val onTurnTo: (surah: Int) -> Unit = {},
     /** Says one word alone; offered only where the words' times are known. */
     val onSayWord: (ayah: Int, word: Int) -> Unit = { _, _ -> },
+    /** Opens one word's root and form. */
+    val onStudyWord: (ayah: Int, word: Int) -> Unit = { _, _ -> },
     val onShowAyahActions: (ayah: Int) -> Unit = {},
     val onDismissAyahActions: () -> Unit = {},
     val onRepeatAyah: (ayah: Int) -> Unit = {},
