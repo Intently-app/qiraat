@@ -8,6 +8,7 @@ import androidx.media3.test.utils.TestExoPlayerBuilder
 import androidx.media3.test.utils.robolectric.RobolectricUtil.runMainLooperUntil
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
@@ -177,6 +178,11 @@ class SpeakerQuranPlayerTest {
         runMainLooperUntil { remote.isPlaying }
         assertEquals(listOf("2:5:ar", "2:6:ar"), ids())
         assertTrue(player.nowPlaying.value!!.isPassage)
+        settings.arabicReciter.value = ArabicReciter.HUSARY
+        player.requeue()
+        runMainLooperUntil { ids() == listOf("2:5:ar.husary", "2:6:ar.husary") }
+        assertTrue(player.nowPlaying.value!!.isPassage)
+        settings.arabicReciter.value = ArabicReciter.ALAFASY
         player.repeatAyah(2, 6, RecitationMode.ARABIC_ONLY, 3)
         runMainLooperUntil { ids().size == 3 }
         assertNull(settings.lastPosition.value?.takeIf { it.ref.ayah == 5 })

@@ -111,6 +111,13 @@ interface QuranPlayer {
         times: Int = 1,
     )
 
+    /**
+     * Makes the queue again with the voices chosen now, and in [mode] unless that is null, from the start of
+     * the ayah it is at, playing (or about to) or paused as it was. A passage stays that passage, with its
+     * end and its repeats.
+     */
+    fun requeue(mode: RecitationMode? = null)
+
     /** After an [error], prepares the queue again and plays from where it stopped; a no-op otherwise. */
     fun retry()
 
@@ -169,9 +176,17 @@ interface QuranPlayer {
     fun setSleepTimer(option: SleepOption?)
 }
 
-/** Queues the current ayah again when [voices] change what is heard, playing (or about to) or paused, as it was. */
+/** [QuranPlayer.requeue], when [voices] change what is heard. */
 fun QuranPlayer.requeueWith(voices: Voices) {
     val current = nowPlaying.value ?: return
-    if (current.mode.tracks(voices) == current.tracks) return
-    play(current.surah, current.ayah, current.mode, playWhenReady = current.isActive)
+    if (current.mode.tracks(voices) != current.tracks) requeue()
+}
+
+/**
+ * Goes on in [mode]: a surah from the start of its ayah, playing if [playWhenReady]; a passage as
+ * [QuranPlayer.requeue] does it.
+ */
+fun QuranPlayer.switchTo(mode: RecitationMode, playWhenReady: Boolean) {
+    val current = nowPlaying.value ?: return
+    if (current.isPassage) requeue(mode) else play(current.surah, current.ayah, mode, playWhenReady)
 }

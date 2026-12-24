@@ -22,6 +22,7 @@ import dev.sadakat.qiraat.core.domain.player.SleepOption
 import dev.sadakat.qiraat.core.domain.player.SleepTimerStatus
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.player.requeueWith
+import dev.sadakat.qiraat.core.domain.player.switchTo
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
@@ -211,10 +212,10 @@ class PlayerViewModel(
 
     /** Persists [mode] and continues the playing ayah in it. */
     fun setMode(mode: RecitationMode) {
-        val current = player.nowPlaying.value ?: return
+        if (player.nowPlaying.value == null) return
         viewModelScope.launch {
             settings.setMode(mode)
-            player.play(current.surah, current.ayah, mode)
+            player.switchTo(mode, playWhenReady = true)
         }
     }
 

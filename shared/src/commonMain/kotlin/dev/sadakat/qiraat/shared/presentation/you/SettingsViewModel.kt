@@ -14,6 +14,7 @@ import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.requeueWith
+import dev.sadakat.qiraat.core.domain.player.switchTo
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.voices
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,7 +59,7 @@ class SettingsViewModel(private val settings: QuranSettings, private val player:
             settings.setMode(mode)
             player.nowPlaying.value?.let { current ->
                 if (current.mode != mode) {
-                    player.play(current.surah, current.ayah, mode, playWhenReady = current.isActive)
+                    player.switchTo(mode, playWhenReady = current.isActive)
                 }
             }
         }

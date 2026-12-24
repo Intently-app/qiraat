@@ -70,6 +70,7 @@ class HandoverQuranPlayer(
         times: Int,
     ) = active.value.playPassage(surah, fromAyah, toAyah, mode, remember, loop, times)
 
+    override fun requeue(mode: RecitationMode?) = active.value.requeue(mode)
     override fun retry() = active.value.retry()
     override fun repeatAyah(surah: Int, ayah: Int, mode: RecitationMode, times: Int?) =
         active.value.repeatAyah(surah, ayah, mode, times)

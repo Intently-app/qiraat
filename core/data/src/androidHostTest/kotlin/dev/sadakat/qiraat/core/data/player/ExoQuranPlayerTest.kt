@@ -20,6 +20,7 @@ import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.sadakat.qiraat.core.domain.audio.WordTimings
+import dev.sadakat.qiraat.core.domain.model.ArabicReciter
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.BanglaVoice
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
@@ -362,6 +363,28 @@ class ExoQuranPlayerTest {
 
         player.playPassage(36, fromAyah = 1, toAyah = 5, mode = RecitationMode.ARABIC_ONLY, remember = true)
         runMainLooperUntil { settings.lastPosition.value?.ref == AyahRef(36, 1) }
+    }
+
+    @Test
+    fun `a passage made again in other voices goes on inside itself, paused as it was`() {
+        player.playPassage(2, 255, 257, RecitationMode.ARABIC_ONLY, remember = true, times = 3)
+        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
+        player.nextAyah()
+        player.togglePlayPause()
+        runMainLooperUntil { nowPlaying().ayah == 256 && !nowPlaying().isPlaying }
+        val repeat = nowPlaying().repeat
+        settings.arabicReciter.value = ArabicReciter.HUSARY
+
+        player.requeue()
+
+        runMainLooperUntil { exoPlayer.currentMediaItem?.mediaId == "2:256:ar.husary" }
+        assertEquals(
+            listOf("2:255:ar.husary", "2:256:ar.husary", "2:257:ar.husary"),
+            (0 until exoPlayer.mediaItemCount).map { exoPlayer.getMediaItemAt(it).mediaId },
+        )
+        assertFalse(exoPlayer.playWhenReady)
+        assertTrue(nowPlaying().isPassage)
+        assertEquals(repeat, nowPlaying().repeat)
     }
 
     @Test

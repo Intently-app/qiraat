@@ -161,4 +161,16 @@ class SettingsViewModelTest {
 
         assertEquals(listOf(true, true), player.playCalls.map { it.playWhenReady })
     }
+
+    /** Today's khatm share must still end where it was to. */
+    @Test
+    fun `a new reciter or mode in a passage keeps the passage`() = runTest {
+        player.playPassage(2, 1, 20, RecitationMode.ARABIC_ONLY, remember = true)
+
+        viewModel().setArabicReciter(ArabicReciter.MINSHAWI)
+        viewModel().setMode(RecitationMode.ARABIC_ENGLISH)
+
+        assertEquals(listOf(null, RecitationMode.ARABIC_ENGLISH), player.requeueCalls)
+        assertTrue(player.playCalls.isEmpty())
+    }
 }
