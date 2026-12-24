@@ -8,6 +8,8 @@ import kotlinx.coroutines.SupervisorJob
 import okio.FileSystem
 import okio.IOException
 import okio.Path.Companion.toOkioPath
+import okio.buffer
+import okio.source
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -33,7 +35,10 @@ internal object UrlConnectionText : HttpText {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                 throw IOException("${connection.responseCode} for $url")
             }
-            connection.inputStream.use { it.readBytes().decodeToString() }
+            connection.inputStream.source().buffer().use { text ->
+                if (text.request(MAX_TEXT_BYTES + 1)) throw IOException("Too large: $url")
+                text.readUtf8()
+            }
         } finally {
             connection.disconnect()
         }

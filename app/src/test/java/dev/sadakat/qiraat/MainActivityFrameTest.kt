@@ -88,10 +88,10 @@ class MainActivityFrameTest {
             pageColor(activity),
         )
 
-        runBlocking { settings.updateReadingPrefs { it.copy(themeMode = ThemeMode.SEPIA) } }
+        runBlocking { settings.updateReadingPrefs { it.copy(themeMode = ThemeMode.LIGHT) } }
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(
-            ThemeMode.SEPIA.windowColor(systemNight = false),
+            ThemeMode.LIGHT.windowColor(systemNight = false),
             pageColor(activity),
         )
     }

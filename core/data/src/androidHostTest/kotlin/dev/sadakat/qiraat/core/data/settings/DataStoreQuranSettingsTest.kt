@@ -212,7 +212,7 @@ class DataStoreQuranSettingsTest {
             followAlong = false,
             wordByWord = WordByWord.BANGLA,
             tajweed = true,
-            themeMode = ThemeMode.SEPIA,
+            themeMode = ThemeMode.LIGHT,
             dynamicColor = true,
             uiStyle = UiStyle.GLASS,
             reduceMotion = true,
@@ -221,6 +221,13 @@ class DataStoreQuranSettingsTest {
         settings.updateReadingPrefs { it.copy(showTranslation = true) }
 
         assertEquals(changed.copy(showTranslation = true), settings.readingPrefs.first())
+    }
+
+    @Test
+    fun `a page saved as sepia is dawn, and an unknown one is the default`() {
+        assertEquals(ThemeMode.LIGHT, themeMode("SEPIA"))
+        assertEquals(ThemeMode.entries, ThemeMode.entries.map { themeMode(it.name) })
+        assertNull(themeMode("PAPYRUS"))
     }
 
     // Runs after the tests above have written settings (names in ascending order), like an update

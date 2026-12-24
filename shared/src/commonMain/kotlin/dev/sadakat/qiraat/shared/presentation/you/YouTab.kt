@@ -296,7 +296,7 @@ private fun ColumnScope.AppearanceSection(settings: SettingsUiState, actions: Yo
         )
         PillTabs(
             options = themes.keys.toList(),
-            selected = if (prefs.themeMode == ThemeMode.SEPIA) ThemeMode.LIGHT else prefs.themeMode,
+            selected = prefs.themeMode,
             onSelect = actions.onThemeModeChange,
             label = { stringResource(themes.getValue(it)) },
             modifier = Modifier.fillMaxWidth(),
