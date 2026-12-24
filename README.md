@@ -205,7 +205,8 @@ shown as 10 colours. `python3 -m unittest scripts/test_build_tajweed.py` checks 
 analysis of the [Tafsir Center for Quranic Studies](https://tafsir.net)
 ([dataset](https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data), Creative Commons Attribution 4.0).
 The analysis is in Arabic, in fixed terms; the script turns them into the app's own and stops at one it doesn't
-know. The name of Allah is given no root. `python3 scripts/test_build_word_roots.py` tests the script.
+know. Basic forms are written as a dictionary lists them, with a few of the source's slips put right.
+The name of Allah is given no root. `python3 scripts/test_build_word_roots.py` tests the script.
 
 ## Tafsir
 

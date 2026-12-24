@@ -11,6 +11,7 @@ import dev.sadakat.qiraat.core.testing.FakeQuranText
 import dev.sadakat.qiraat.core.testing.FakeWordMeanings
 import dev.sadakat.qiraat.core.testing.FakeWordRoots
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -54,6 +55,27 @@ class WordSheetViewModelTest {
         assertEquals(places.drop(1), viewModel.sheet.value?.places?.map { it.word })
         viewModel.showMore()
         assertEquals(29, viewModel.sheet.value?.places?.size)
+    }
+
+    @Test
+    fun `where else the root occurs stays unknown until it is read, and if it can't be`() {
+        val gate = CompletableDeferred<Unit>()
+        roots.beforePlaces = { gate.await() }
+        viewModel.open(QuranWord(1, 1, 1))
+        assertEquals(verb, viewModel.sheet.value?.grammar)
+        assertNull(viewModel.sheet.value?.placeCount)
+        gate.complete(Unit)
+        assertEquals(29, viewModel.sheet.value?.placeCount)
+
+        roots.beforePlaces = { error("The index is damaged") }
+        viewModel.open(QuranWord(1, 1, 1))
+        assertEquals(verb, viewModel.sheet.value?.grammar)
+        assertNull(viewModel.sheet.value?.placeCount)
+
+        roots.beforePlaces = {}
+        roots.byRoot = mapOf("قول" to listOf(QuranWord(1, 1, 1)))
+        viewModel.open(QuranWord(1, 1, 1))
+        assertEquals("only here", 0, viewModel.sheet.value?.placeCount)
     }
 
     @Test
