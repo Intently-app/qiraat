@@ -134,7 +134,7 @@ class AvQuranPlayerTest {
             letPass(seconds = 0.3)
             shownPlaces.clear()
             player.seekTo(startOf(ayah) + 1200)
-            await("ayah $ayah is shown") { now.ayah == ayah && shown.itemPositionMs == 1200L }
+            await("ayah $ayah is shown") { now.ayah == ayah && shown.surahPositionMs == startOf(ayah) + 1200 }
             letPass(seconds = 0.3)
 
             assertEquals(setOf(startOf(ayah) + 1200), shownPlaces.toSet(), "Not the ayah's start first")
