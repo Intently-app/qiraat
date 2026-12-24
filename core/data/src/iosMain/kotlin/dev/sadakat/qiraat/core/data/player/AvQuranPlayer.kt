@@ -225,6 +225,9 @@ class AvQuranPlayer(
     /** The item whose state is watched (the watch moves with the current item). */
     private var observedItem: AVPlayerItem? = null
 
+    /** [observedItem] played to its end: playing it again takes a fresh one, as an ayah's repeat does. */
+    private var isItemSpent = false
+
     /** The player's play state the last time [pollState] looked. */
     private var lastControlStatus: Any? = null
 
@@ -275,7 +278,7 @@ class AvQuranPlayer(
         .flatMapLatest {
             flow {
                 emit(currentProgress())
-                while (isPlayingOrCrossing) {
+                while (isMeantToRun) {
                     delay(PROGRESS_TICK_MS)
                     emit(currentProgress())
                 }
@@ -558,8 +561,10 @@ class AvQuranPlayer(
      */
     private fun onItemEnded() {
         val id = currentId() ?: return
+        isItemSpent = true
         recorder.itemEnded()
         if (isEndOfSurahStop(id)) {
+            toldToPlay = false
             finishSleepTimer()
             publish()
             return
@@ -581,6 +586,7 @@ class AvQuranPlayer(
                 RepeatStep.Finish -> {
                     repeat = RepeatSetting.Off
                     ended = next == null
+                    toldToPlay = false
                     publish()
                 }
             }
@@ -615,8 +621,9 @@ class AvQuranPlayer(
         val entry = queue.getOrNull(index) ?: return
         ended = false
         // A failed item is not "the same item": it cannot be re-armed, only replaced (see [retry]).
+        // Nor is one that ended: sought back to its start, it stops for a moment as it sets off.
         // By ==: each look at an Objective-C object may be a new Kotlin wrapper around it.
-        val sameItem = index == this.index && observedItem == player.currentItem() &&
+        val sameItem = index == this.index && observedItem == player.currentItem() && !isItemSpent &&
             observedItem?.status != AVPlayerItemStatusFailed
         val fromMs = if (sameItem) lastKnownPositionMs else 0
         this.index = index
@@ -626,6 +633,7 @@ class AvQuranPlayer(
             item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
             entry.file.endMs?.let { item.forwardPlaybackEndTime = cmTimeOf(it) }
             observedItem = item
+            isItemSpent = false
             player.replaceCurrentItemWithPlayerItem(item)
             recorder.currentSurah = entry.id.surah
             recorder.movedTo(entry.id, positionMs, stillPlaying = isPlayingOrCrossing)
@@ -725,6 +733,13 @@ class AvQuranPlayer(
 
     private val isPlayingOrCrossing: Boolean
         get() = crossingBoundary || player.timeControlStatus == AVPlayerTimeControlStatusPlaying
+
+    /**
+     * The position runs, or soon will again. A look at the player alone is not enough: it stands
+     * still for a moment between two items, and the [progress] ticker would end there for good.
+     */
+    private val isMeantToRun: Boolean
+        get() = isPlayingOrCrossing || (toldToPlay && !ended && !hasFailed)
 
     /** It is heard, or will be once its audio has come: moving about while it loads must not pause it. */
     private val isToPlay: Boolean
