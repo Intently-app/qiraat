@@ -11,6 +11,7 @@ import dev.sadakat.qiraat.core.data.settings.createQuranSettings
 import dev.sadakat.qiraat.core.data.text.AssetQuranText
 import dev.sadakat.qiraat.core.data.text.AssetTajweedMarks
 import dev.sadakat.qiraat.core.data.text.AssetWordMeanings
+import dev.sadakat.qiraat.core.data.text.AssetWordRoots
 import dev.sadakat.qiraat.core.data.translation.createTranslations
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.model.Track
@@ -26,6 +27,7 @@ import dev.sadakat.qiraat.core.domain.repository.TajweedMarks
 import dev.sadakat.qiraat.core.domain.repository.Translations
 import dev.sadakat.qiraat.core.domain.repository.WatchConnection
 import dev.sadakat.qiraat.core.domain.repository.WordMeanings
+import dev.sadakat.qiraat.core.domain.repository.WordRoots
 import dev.sadakat.qiraat.core.domain.translation.TranslatedQuranText
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -71,6 +73,7 @@ class IosQiraatGraph : QiraatGraph {
     override val timings: AudioTimings = AssetAudioTimings(assets)
     override val wordMeanings: WordMeanings = AssetWordMeanings(assets)
     override val tajweedMarks: TajweedMarks = AssetTajweedMarks(assets)
+    override val wordRoots: WordRoots = AssetWordRoots(assets)
 
     private val urlDownloads = UrlSessionSurahDownloads(scope)
     override val downloads: SurahDownloads = urlDownloads

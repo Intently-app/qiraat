@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="root_kind">Kind</string>
+    <string name="root_root">Root</string>
+    <string name="root_base">Basic form</string>
+    <string name="root_pattern">Pattern</string>
+    <string name="root_hear">Hear the word</string>
+    <string name="root_next">Next word</string>
+    <string name="root_previous">Previous word</string>
+    <string name="root_more">Show more</string>
+    <string name="root_elsewhere_none">Nowhere else in the Quran.</string>
+    <string name="root_source">Word analysis: Tafsir Center for Quranic Studies (tafsir.net), CC BY 4.0</string>
+    <string name="root_passive">passive</string>
+    <plurals name="root_elsewhere">
+        <item quantity="one">%1$d more word from this root</item>
+        <item quantity="other">%1$d more words from this root</item>
+    </plurals>
+    <plurals name="root_elsewhere_same_word">
+        <item quantity="one">%1$d more time in the Quran</item>
+        <item quantity="other">%1$d more times in the Quran</item>
+    </plurals>
+    <string name="root_kind_allah">The name of Allah</string>
+    <string name="root_kind_verb">Verb</string>
+    <string name="root_kind_noun">Noun</string>
+    <string name="root_kind_particle">Particle</string>
+    <string name="root_kind_fixed">Pronoun or other fixed word</string>
+    <string name="root_kind_doer">Noun: the one who does it</string>
+    <string name="root_kind_done_to">Noun: what it is done to</string>
+    <string name="root_kind_quality">Noun: a lasting quality</string>
+    <string name="root_kind_intensive">Noun: doing it much</string>
+    <string name="root_kind_more_most">Noun: more, or most</string>
+    <string name="root_kind_action">Noun: the act itself</string>
+    <string name="root_kind_place">Noun: a place</string>
+    <string name="root_kind_time">Noun: a time</string>
+    <string name="root_tense_past">past</string>
+    <string name="root_tense_present">present or future</string>
+    <string name="root_tense_command">command</string>
+    <string name="root_person_3ms">he, it</string>
+    <string name="root_person_3fs">she, it</string>
+    <string name="root_person_3md">they two</string>
+    <string name="root_person_3fd">they two (feminine)</string>
+    <string name="root_person_3mp">they</string>
+    <string name="root_person_3fp">they (feminine)</string>
+    <string name="root_person_2ms">you</string>
+    <string name="root_person_2fs">you (feminine)</string>
+    <string name="root_person_2md">you two</string>
+    <string name="root_person_2fd">you two (feminine)</string>
+    <string name="root_person_2mp">you all</string>
+    <string name="root_person_2fp">you all (feminine)</string>
+    <string name="root_person_1s">I</string>
+    <string name="root_person_1p">we</string>
+    <string name="root_gender_masculine">masculine</string>
+    <string name="root_gender_feminine">feminine</string>
+    <string name="root_number_singular">singular</string>
+    <string name="root_number_dual">dual</string>
+    <string name="root_number_plural">plural</string>
+</resources>

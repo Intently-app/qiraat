@@ -49,6 +49,9 @@ Few features, each one made for listening:
 - **Tajweed colours** — letters coloured by how they are read (madd, ghunnah, idgham, ikhfa, iqlab, qalqalah,
   silent letters), with a legend; under the word pointer and word by word too. Off until turned on in the
   reader's text settings or in You.
+- **Word roots** — with word by word on, tap a word: its root, what kind of word and form it is, its basic form
+  and pattern, and every other place the root occurs, each opening in the reader. Step to the next word, or hear
+  it. A word in an ayah's own sheet opens the same. Offline.
 - **Memorise with a plan** — choose a juz or some surahs, how many new ayahs a day and how often to hear
   each. A day's session goes ayah by ayah: listen with the words lit, hide them and recite, then mark it
   solid or shaky. Solid ayahs come back after longer and longer breaks, shaky ones the next day; after days
@@ -195,6 +198,14 @@ offered because the app already has that translation.
 Hafs). Its marks count the letters of an older copy of Tanzil's text, so the script lines that copy up with
 the app's letter by letter and stops at any difference but added pause marks and small signs. Its 18 rules are
 shown as 10 colours. `python3 -m unittest scripts/test_build_tajweed.py` checks the bundled marks.
+
+## Word roots
+
+`scripts/build_word_roots.py` writes `quran/roots/001..114.json` and `index.json` from the word-by-word
+analysis of the [Tafsir Center for Quranic Studies](https://tafsir.net)
+([dataset](https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data), Creative Commons Attribution 4.0).
+The analysis is in Arabic, in fixed terms; the script turns them into the app's own and stops at one it doesn't
+know. The name of Allah is given no root. `python3 scripts/test_build_word_roots.py` tests the script.
 
 ## Reels' passages
 
