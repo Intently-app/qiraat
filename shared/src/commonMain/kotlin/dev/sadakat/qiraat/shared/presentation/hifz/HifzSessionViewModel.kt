@@ -124,7 +124,7 @@ class HifzSessionViewModel(
             number = session.index + 1,
             count = session.turns?.size ?: 0,
             repeats = session.timesToHear(),
-            isPlaying = playing?.isPlaying == true && playing.isAt(session.current?.ref),
+            isPlaying = playing?.isActive == true && playing.isAt(session.current?.ref),
             learned = session.learned,
             reviewed = session.reviewed,
         )

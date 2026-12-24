@@ -353,7 +353,7 @@ class SurahReaderViewModel(
         viewModelScope.launch {
             val reciter = currentMode.tracks(currentVoices).first()
             val spanMs = timings.wordTimings(surahNumber, reciter)[ayah]?.spanMs(word) ?: return@launch
-            if (player.nowPlaying.value?.isPlaying == true) player.togglePlayPause()
+            if (player.nowPlaying.value?.isActive == true) player.togglePlayPause()
             val file = QuranAudioUrls.verse(reciter, QuranMeta.globalAyah(surahNumber, ayah))
             wordAudio.say(QuranWord(surahNumber, ayah, word), file, spanMs)
         }

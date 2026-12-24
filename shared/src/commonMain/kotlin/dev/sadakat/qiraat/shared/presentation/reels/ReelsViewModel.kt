@@ -362,7 +362,7 @@ class ReelsViewModel(
                 if (playing == null || !isOurs(playing, page.passage)) play(page.passage)
             }
 
-            is ReelPage.Pause -> if (player.nowPlaying.value?.isPlaying == true && playingPassage != null) {
+            is ReelPage.Pause -> if (player.nowPlaying.value?.isActive == true && playingPassage != null) {
                 player.togglePlayPause()
             }
 
