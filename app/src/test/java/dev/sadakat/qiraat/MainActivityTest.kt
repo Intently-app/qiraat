@@ -44,14 +44,14 @@ class MainActivityTest {
     }
 
     @Test
-    fun `the cold-start window paints a sepia app's dawn on a light system`() = runBlocking {
+    fun `the cold-start window paints a light app's dawn on a light system`() = runBlocking {
         val settings = quranSettings(ApplicationProvider.getApplicationContext())
-        settings.updateReadingPrefs { it.copy(themeMode = ThemeMode.SEPIA) }
+        settings.updateReadingPrefs { it.copy(themeMode = ThemeMode.LIGHT) }
 
         val activity = Robolectric.buildActivity(MainActivity::class.java).create().get()
 
         val page = (shadowOf(activity.window).backgroundDrawable as ColorDrawable).color
-        assertEquals(ThemeMode.SEPIA.windowColor(systemNight = false), page)
+        assertEquals(ThemeMode.LIGHT.windowColor(systemNight = false), page)
     }
 
     @Test

@@ -9,8 +9,8 @@ enum class ArabicTextSize(val scale: Float) {
     XXLARGE(1.75f),
 }
 
-/** The page: follow the system's light or dark, or always light, a warm sepia, or dark. */
-enum class ThemeMode { SYSTEM, LIGHT, SEPIA, DARK }
+/** The page: follow the system's light or dark, or always light (Dawn, on warm parchment) or dark (Night). */
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /**
  * The app's visual language: the brand's mushaf look, stock Material 3, Material 3 Expressive or
