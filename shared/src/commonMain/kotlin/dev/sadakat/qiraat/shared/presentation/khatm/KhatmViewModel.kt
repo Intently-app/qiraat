@@ -58,7 +58,7 @@ class KhatmViewModel(
                 goal = standing?.plan?.goal,
                 days = standing?.plan?.days ?: 0,
                 status = standing?.status,
-                isPlaying = playing?.isPlaying == true && standing?.status?.holds(playing) == true,
+                isPlaying = playing?.isActive == true && standing?.status?.holds(playing) == true,
                 surahs = surahs,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KhatmUiState())
@@ -80,7 +80,7 @@ class KhatmViewModel(
     fun playPause() {
         val status = uiState.value.status ?: return
         val playing = player.nowPlaying.value
-        if (playing?.isPlaying == true && status.holds(playing)) {
+        if (playing?.isActive == true && status.holds(playing)) {
             player.togglePlayPause()
         } else {
             viewModelScope.launch { listening.resumeOrPlay(status, settings.mode.first()) }

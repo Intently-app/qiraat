@@ -57,10 +57,8 @@ class SettingsViewModel(private val settings: QuranSettings, private val player:
         viewModelScope.launch {
             settings.setMode(mode)
             player.nowPlaying.value?.let { current ->
-                if (current.mode !=
-                    mode
-                ) {
-                    player.play(current.surah, current.ayah, mode, playWhenReady = current.isPlaying)
+                if (current.mode != mode) {
+                    player.play(current.surah, current.ayah, mode, playWhenReady = current.isActive)
                 }
             }
         }
