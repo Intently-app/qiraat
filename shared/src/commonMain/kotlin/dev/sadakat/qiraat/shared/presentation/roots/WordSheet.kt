@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.sp
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialIcons
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialSheet
@@ -74,7 +76,8 @@ internal fun WordSheetContent(state: WordSheetUi, actions: WordSheetActions, mod
             // The Name isn't a form of another word.
             grammar.base?.takeIf { grammar.root != null }?.let { Fact(Res.string.root_base) { FactArabic(it) } }
             grammar.pattern?.let { Fact(Res.string.root_pattern) { FactArabic(it) } }
-            if (grammar.root != null) Elsewhere(state, grammar.isDerived, actions)
+            // Nothing is said of other places until they are known.
+            state.placeCount?.takeIf { grammar.root != null }?.let { Elsewhere(state, it, grammar.isDerived, actions) }
             Spacer(Modifier.height(Celestial.spacing.md))
             BasicText(
                 stringResource(Res.string.root_source),
@@ -95,10 +98,7 @@ private fun WordRow(state: WordSheetUi, actions: WordSheetActions) {
             onClick = { actions.onStep(1) },
         )
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(
-                state.arabic,
-                style = Celestial.quran.display.copy(color = Celestial.colors.arabic, textAlign = TextAlign.Center),
-            )
+            QuranWordText(state.arabic)
             actions.onHear?.let { GlyphButton(CelestialIcons.Listen, stringResource(Res.string.root_hear), it) }
         }
         StepButton(
@@ -108,6 +108,20 @@ private fun WordRow(state: WordSheetUi, actions: WordSheetActions) {
             onClick = { actions.onStep(-1) },
         )
     }
+}
+
+/** The word on one line, smaller where it is too long for that: a word of the Quran is never broken in two. */
+@Composable
+private fun QuranWordText(arabic: String) {
+    val style = Celestial.quran.display.copy(color = Celestial.colors.arabic, textAlign = TextAlign.Center)
+    BasicText(
+        arabic,
+        style = style,
+        softWrap = false,
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -148,22 +162,22 @@ private fun FactArabic(text: String) = BasicText(
 )
 
 @Composable
-private fun Elsewhere(state: WordSheetUi, isDerived: Boolean, actions: WordSheetActions) {
+private fun Elsewhere(state: WordSheetUi, placeCount: Int, isDerived: Boolean, actions: WordSheetActions) {
     Column(Modifier.fillMaxWidth().padding(top = Celestial.spacing.lg)) {
-        if (state.placeCount == 0) {
+        if (placeCount == 0) {
             FactText(stringResource(Res.string.root_elsewhere_none))
             return@Column
         }
         Eyebrow(
             pluralStringResource(
                 if (isDerived) Res.plurals.root_elsewhere else Res.plurals.root_elsewhere_same_word,
-                state.placeCount,
-                state.placeCount,
+                placeCount,
+                placeCount,
             ),
         )
         Spacer(Modifier.height(Celestial.spacing.sm))
         state.places.forEach { PlaceRow(it, onClick = { actions.onOpenPlace(it.word) }) }
-        if (state.places.size < state.placeCount) {
+        if (state.places.size < placeCount) {
             QuietButton(
                 stringResource(Res.string.root_more),
                 onClick = actions.onShowMore,
@@ -191,6 +205,8 @@ private fun PlaceRow(place: RootPlace, onClick: () -> Unit) {
             style = Celestial.quran.label.copy(color = colors.arabic, textDirection = TextDirection.Rtl),
             modifier = Modifier.fillMaxWidth(),
         )
+        // Room for the letters that reach low.
+        Spacer(Modifier.height(Celestial.spacing.xs))
         val where =
             stringResource(Res.string.ayah_actions_title, place.surahName, place.word.surah, place.word.ayah)
         BasicText(

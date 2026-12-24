@@ -81,6 +81,38 @@ class BaseTest(unittest.TestCase):
     def test_a_cut_noun_keeps_its_doubled_kasra(self):
         self.assertEqual(bwr.noun_base("آتٍ", "أتي", keeps_kasra=True), "آتٍ")
 
+    def base(self, word, root, pattern="", singular="", cut=False):
+        a = {"kind": "noun", "root": root, "word": word, "pattern": pattern, "singular": singular, "cut": cut}
+        return bwr.base_of(a, {})
+
+    def test_a_note_that_no_singular_was_heard_is_not_a_word(self):
+        self.assertEqual(self.base("نِسَاءً", "نسو", "فِعَالٌ", "لَمْ يُسْمَعْ"), "")
+
+    def test_of_several_singulars_the_first_is_shown(self):
+        for said, base in (("أُسْطُورَةٌ وَإِسْطَارٌ", "أُسْطُورَة"), ("وَتِدٌ وَوَتَدٌ", "وَتِد"), ("حَاوِيَةٌ أَو حَاوِيَاءُ", "حَاوِيَة")):
+            self.assertEqual(self.base("", "سطر", singular=said), base)
+
+    def test_a_hamza_sits_as_it_does_at_the_end(self):
+        for word, base in (("شَيْئًا", "شَيْء"), ("هَنِيئًا", "هَنِيء"), ("خَاسِئًا", "خَاسِئ"), ("السَّيِّئِ", "سَيِّئ")):
+            self.assertEqual(self.base(word, "شيأ", "فَعْلٌ"), base, word)
+
+    def test_a_taa_opened_for_what_was_joined_closes(self):
+        for word, root, pattern, base in (
+            ("صَلَاتِ", "صلو", "فَعَلٌ", "صَلَاة"), ("مَوْتَتَ", "موت", "فَعْلَةٌ", "مَوْتَة"), ("نَبَاتُ", "نبت", "فَعَالٌ", "نَبَات"),
+            ("الطَّاغُوتِ", "طغو", "فَعَلُوتٌ", "طَاغُوت"), ("ذَاتِ", "ذو", "", "ذَات"),
+        ):
+            self.assertEqual(self.base(word, root, pattern), base, word)
+
+    def test_the_alef_of_a_singular_is_its_own(self):
+        self.assertEqual(self.base("عِصِيُّ", "عصو", "فُعُولٌ", "عَصًا"), "عَصَا")
+
+    def test_a_whole_feminine_loses_its_doubled_kasra(self):
+        self.assertEqual(self.base("رَاضِيَةٍ", "رضو", "فَاعِلَةٌ", cut=True), "رَاضِيَة")
+
+    def test_he_sees_is_written_without_its_hamza(self):
+        a = {"kind": "verb", "root": "رأي", "form": "فتح"}
+        self.assertEqual(bwr.base_of(a, {("رأي", "فتح"): "رَأَى يَرْأَى"}), "رَأَى يَرَى")
+
 
 class BuildTest(unittest.TestCase):
     def test_a_verb_is_looked_up_by_the_verb_its_nouns_name(self):
