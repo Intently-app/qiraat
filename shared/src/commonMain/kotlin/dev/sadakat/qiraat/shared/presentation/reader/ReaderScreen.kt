@@ -546,7 +546,8 @@ private fun JumpToReciting(
             if (enabled && follow.following) return@derivedStateOf false
             val index = recitingAyahIndex(HEADER_COUNT, ayah)
             val visible = listState.layoutInfo.visibleItemsInfo.map { it.index }
-            index !in visible
+            // Nothing is laid out yet when the page opens: no reason to flash the chip.
+            visible.isNotEmpty() && index !in visible
         }
     }
     RecitingChip(
