@@ -129,15 +129,18 @@ class AvQuranPlayerTest {
 
         val shownPlaces = mutableSetOf<Long>()
         val watch = scope.launch { player.progress.collect { shownPlaces += it.surahPositionMs } }
-        letPass(seconds = 0.1)
-        shownPlaces.clear()
-        player.seekTo(startOf(4) + 1200)
-        await("ayah 4 is shown") { now.ayah == 4 && shown.itemPositionMs == 1200L }
-        letPass(seconds = 0.5)
-        watch.cancel()
+        // More than one, as a file that is ready at once leaves no time for a wrong place to show.
+        for (ayah in listOf(4, 3, 1, 4, 2)) {
+            letPass(seconds = 0.3)
+            shownPlaces.clear()
+            player.seekTo(startOf(ayah) + 1200)
+            await("ayah $ayah is shown") { now.ayah == ayah && shown.surahPositionMs == startOf(ayah) + 1200 }
+            letPass(seconds = 0.3)
 
-        assertEquals(setOf(startOf(4) + 1200), shownPlaces.toSet(), "Not the ayah's start first")
-        assertFalse(now.isPlaying)
+            assertEquals(setOf(startOf(ayah) + 1200), shownPlaces.toSet(), "Not the ayah's start first")
+            assertFalse(now.isPlaying)
+        }
+        watch.cancel()
     }
 
     @Test
@@ -195,6 +198,8 @@ class AvQuranPlayerTest {
         play(ayah = 4)
         await("the surah is over") { now.ended && !now.isPlaying }
 
+        // The last place of the first round may still be on its way.
+        letPass(seconds = 0.3)
         places.clear()
         player.togglePlayPause()
         await("it is heard again") { heard()[3] == 2 }
