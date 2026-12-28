@@ -359,6 +359,12 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
   word pointer on the reciting ayah, and an action column: save (`SavedPassages`), read in context,
   share as a picture (`ShareCard`, drawn off screen into a 1080 × 1920 PNG and handed to
   `QiraatPlatform.shareImage`), and listen to the whole surah. `SavedScreen` lists what was saved.
+- `stories/` — a prophet's story, over the tabs, opened from a card on Home. `Story` (`:core:domain`) lists its
+  scenes: a passage and a `ScenePicture`. `StoryViewModel` plays them on the side, as Reels does. The next scene
+  comes a moment after the recitation ends, but not before a picture's touches are done (`waitsForTouch`). The
+  pictures are drawn in code (`ScenePictures`, `SceneViews`, `SceneParts`) on a 390 × 440 sheet and move with the
+  sky's clock. The screen is night in both themes (`NightTheme`, `QiraatPlatform.keepBarsForNight`). Offered only
+  where `QiraatGraph.offersStories` says so: debug builds, until the ayahs and pictures are approved (#195).
 - `progress/` (`ProgressScreen`, `ProgressViewModel`), `reels/SavedScreen` and `about/` open over the tabs.
 - `reader/` — `ReaderScreen` and `SurahReaderViewModel`. Reading, it is a column of ayahs on the
   sky, each with its meaning; tap one to play from it, long-press for `AyahActionsSheet` (play from

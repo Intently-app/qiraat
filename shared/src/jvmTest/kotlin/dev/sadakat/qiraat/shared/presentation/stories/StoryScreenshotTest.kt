@@ -1,0 +1,113 @@
+package dev.sadakat.qiraat.shared.presentation.stories
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import dev.sadakat.qiraat.core.domain.model.Ayah
+import dev.sadakat.qiraat.core.domain.model.Revelation
+import dev.sadakat.qiraat.core.domain.model.Surah
+import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.player.WordPointer
+import dev.sadakat.qiraat.core.domain.stories.Story
+import dev.sadakat.qiraat.shared.designsystem.Celestial
+import dev.sadakat.qiraat.shared.designsystem.phoneSnapshot
+import dev.sadakat.qiraat.shared.presentation.reels.PassageText
+import dev.sadakat.qiraat.shared.presentation.reels.ReelPlayback
+import org.junit.Test
+
+/** Every scene of Yunus's story as its recitation ends, and the pictures that change by touch on the way. */
+class StoryScreenshotTest {
+
+    private val surahs = listOf(
+        Surah(21, "سُورَةُ الأَنبِيَاءِ", "Al-Anbiyaa", "The Prophets", 112, Revelation.MECCAN),
+        Surah(37, "سُورَةُ الصَّافَّاتِ", "As-Saaffaat", "Those drawn up in Ranks", 182, Revelation.MECCAN),
+    ).associateBy { it.number }
+
+    private val ayahs = AYAHS.trim().lines().map { line ->
+        val parts = line.split('|')
+        Ayah(parts[0].toInt(), parts[1].toInt(), parts[2].toInt(), arabic = parts[3], english = parts[4], bangla = "")
+    }
+
+    private val texts = Story.YUNUS.scenes.withIndex().associate { (index, scene) ->
+        val passage = scene.passage
+        index to PassageText(
+            surahs.getValue(passage.surah),
+            ayahs.filter { it.surah == passage.surah && it.number in passage.from..passage.to },
+        )
+    }
+
+    private fun scene(index: Int, touched: Int = 0, name: String = "") {
+        val scene = Story.YUNUS.scenes[index]
+        val state = StoryUiState(
+            current = index,
+            touched = touched,
+            texts = texts,
+            playback = ReelPlayback(scene.passage.from, isPlaying = true, isBuffering = false, ended = false),
+            translation = Track.ENGLISH,
+        )
+        phoneSnapshot("story_yunus_${index + 1}_${scene.picture.name.lowercase()}$name", true, reduceMotion = true) {
+            StoryScreen(state, WordPointer.Reciting(1), progress = { 0.4f }, actions = StoryActions())
+        }
+    }
+
+    @Test
+    fun cardOnHomeDawn() = card("home_story_dawn", night = false)
+
+    @Test
+    fun cardOnHomeNight() = card("home_story_night", night = true)
+
+    private fun card(name: String, night: Boolean) = phoneSnapshot(name, night, reduceMotion = true) {
+        Box(Modifier.fillMaxSize().padding(Celestial.spacing.gutter)) { StoryCard(Story.YUNUS, onOpen = {}) }
+    }
+
+    @Test
+    fun shore() = scene(0)
+
+    @Test
+    fun ship() = scene(1)
+
+    @Test
+    fun storm() = scene(2)
+
+    @Test
+    fun deep() = scene(3)
+
+    @Test
+    fun darkBeforeATouch() = scene(4)
+
+    @Test
+    fun darkHalfway() = scene(4, touched = 2, name = "_half")
+
+    @Test
+    fun darkWithTheLight() = scene(4, touched = 3, name = "_done")
+
+    @Test
+    fun rise() = scene(5)
+
+    @Test
+    fun vineBeforeATouch() = scene(6)
+
+    @Test
+    fun vineGrown() = scene(6, touched = 3, name = "_done")
+
+    @Test
+    fun townBeforeATouch() = scene(7)
+
+    @Test
+    fun townLit() = scene(7, touched = 4, name = "_done")
+}
+
+/** The story's ayahs as the app has them: surah, ayah, global number, Arabic and the English meaning. */
+private const val AYAHS = """
+37|139|3927|وَإِنَّ يُونُسَ لَمِنَ ٱلْمُرْسَلِينَ|And indeed, Jonah was among the messengers.
+37|140|3928|إِذْ أَبَقَ إِلَى ٱلْفُلْكِ ٱلْمَشْحُونِ|[Mention] when he ran away to the laden ship.
+37|141|3929|فَسَاهَمَ فَكَانَ مِنَ ٱلْمُدْحَضِينَ|And he drew lots and was among the losers.
+37|142|3930|فَٱلْتَقَمَهُ ٱلْحُوتُ وَهُوَ مُلِيمٌۭ|Then the fish swallowed him, while he was blameworthy.
+21|87|2570|وَذَا ٱلنُّونِ إِذ ذَّهَبَ مُغَٰضِبًۭا فَظَنَّ أَن لَّن نَّقْدِرَ عَلَيْهِ فَنَادَىٰ فِى ٱلظُّلُمَٰتِ أَن لَّآ إِلَٰهَ إِلَّآ أَنتَ سُبْحَٰنَكَ إِنِّى كُنتُ مِنَ ٱلظَّٰلِمِينَ|And [mention] the man of the fish, when he went off in anger and thought that We would not decree [anything] upon him. And he called out within the darknesses, "There is no deity except You; exalted are You. Indeed, I have been of the wrongdoers."
+21|88|2571|فَٱسْتَجَبْنَا لَهُۥ وَنَجَّيْنَٰهُ مِنَ ٱلْغَمِّ ۚ وَكَذَٰلِكَ نُۨجِى ٱلْمُؤْمِنِينَ|So We responded to him and saved him from the distress. And thus do We save the believers.
+37|145|3933|۞ فَنَبَذْنَٰهُ بِٱلْعَرَآءِ وَهُوَ سَقِيمٌۭ|But We threw him onto the open shore while he was ill.
+37|146|3934|وَأَنۢبَتْنَا عَلَيْهِ شَجَرَةًۭ مِّن يَقْطِينٍۢ|And We caused to grow over him a gourd vine.
+37|147|3935|وَأَرْسَلْنَٰهُ إِلَىٰ مِا۟ئَةِ أَلْفٍ أَوْ يَزِيدُونَ|And We sent him to [his people of] a hundred thousand or more.
+37|148|3936|فَـَٔامَنُوا۟ فَمَتَّعْنَٰهُمْ إِلَىٰ حِينٍۢ|And they believed, so We gave them enjoyment [of life] for a time.
+"""

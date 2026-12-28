@@ -1,5 +1,8 @@
 package dev.sadakat.qiraat.shared.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.sadakat.qiraat.core.data.IosQuranAssets
 import dev.sadakat.qiraat.core.data.audio.AssetAudioTimings
 import dev.sadakat.qiraat.core.data.audio.UrlSessionSurahDownloads
@@ -55,6 +58,7 @@ import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
+import kotlin.experimental.ExperimentalNativeApi
 import kotlin.math.floor
 
 /**
@@ -66,6 +70,9 @@ class IosQiraatGraph : QiraatGraph {
 
     private val assets = IosQuranAssets()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    @OptIn(ExperimentalNativeApi::class)
+    override val offersStories: Boolean = Platform.isDebugBinary
 
     override val settings: QuranSettings = createQuranSettings()
     override val translations: Translations = createTranslations(scope)
@@ -125,6 +132,14 @@ class IosQiraatPlatform : QiraatPlatform {
 
     override val versionName: String =
         NSBundle.mainBundle.infoDictionary?.get("CFBundleShortVersionString") as? String ?: "0"
+
+    /** A screen that is night whatever the theme is open. */
+    var barsForNight by mutableStateOf(false)
+        private set
+
+    override fun keepBarsForNight(on: Boolean) {
+        barsForNight = on
+    }
 
     /** Qira'at's watch app is Wear OS only, so an iPhone has none to send to. */
     override val hasWatchApp: Boolean = false

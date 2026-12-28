@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.sadakat.qiraat.core.domain.stories.Story
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.arches.ArchesMotion
 import dev.sadakat.qiraat.shared.designsystem.arches.VoiceArches
@@ -53,6 +54,7 @@ import dev.sadakat.qiraat.shared.presentation.khatm.KhatmCard
 import dev.sadakat.qiraat.shared.presentation.khatm.KhatmUiState
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressRowUi
 import dev.sadakat.qiraat.shared.presentation.progress.ProgressUiState
+import dev.sadakat.qiraat.shared.presentation.stories.StoryCard
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.home_begin_text
 import dev.sadakat.qiraat.shared.resources.home_begin_title
@@ -77,7 +79,8 @@ import kotlin.math.roundToInt
 /**
  * Home: the voice arches glowing in the sky over the wordmark; then the one thing most often wanted,
  * to continue listening; today's share of a Khatm plan and today's ayahs to memorise, if there are such
- * plans; then the surahs heard lately, and a glance at the whole Quran's progress.
+ * plans; a prophet's story, where they are offered; then the surahs heard lately, and a glance at the whole
+ * Quran's progress.
  * As the page scrolls the arches drift up slower than the page and settle back, and the stars
  * move apart: the depth is in the motion.
  */
@@ -91,6 +94,7 @@ fun HomeTab(
     contentPadding: PaddingValues = PaddingValues(),
     khatm: KhatmUiState = KhatmUiState(),
     hifz: HifzUiState = HifzUiState(),
+    story: Story? = null,
     listState: LazyListState = rememberLazyListState(),
 ) {
     val clock = Celestial.clock
@@ -139,6 +143,15 @@ fun HomeTab(
             }
             if (khatm.hasPlan) khatm(khatm, actions.khatm)
             if (hifz.hasPlan) hifz(hifz, actions.hifz)
+            if (story != null) {
+                item(key = "story") {
+                    StoryCard(
+                        story,
+                        onOpen = { actions.onOpenStory(story) },
+                        Modifier.padding(horizontal = Celestial.spacing.gutter).padding(top = Celestial.spacing.md),
+                    )
+                }
+            }
             if (progress.rows.isNotEmpty()) {
                 item(key = "recent_title") {
                     Eyebrow(

@@ -7,6 +7,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.sadakat.qiraat.core.domain.hifz.HifzTracker
 import dev.sadakat.qiraat.core.domain.khatm.KhatmTracker
+import dev.sadakat.qiraat.core.domain.stories.Story
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzSessionViewModel
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzViewModel
 import dev.sadakat.qiraat.shared.presentation.home.HomeViewModel
@@ -17,6 +18,7 @@ import dev.sadakat.qiraat.shared.presentation.progress.ProgressViewModel
 import dev.sadakat.qiraat.shared.presentation.reader.SurahReaderViewModel
 import dev.sadakat.qiraat.shared.presentation.reels.ReelsViewModel
 import dev.sadakat.qiraat.shared.presentation.roots.WordSheetViewModel
+import dev.sadakat.qiraat.shared.presentation.stories.StoryViewModel
 import dev.sadakat.qiraat.shared.presentation.tafsir.TafsirViewModel
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationsViewModel
 import dev.sadakat.qiraat.shared.presentation.you.SettingsViewModel
@@ -98,6 +100,10 @@ internal fun QiraatGraph.tafsirViewModel(surah: Int): TafsirViewModel =
 internal fun QiraatGraph.reelsViewModel(): ReelsViewModel = viewModel {
     ReelsViewModel(player, quranText, settings, history, savedPassages, wordMeanings, now = ::now)
 }
+
+@Composable
+internal fun QiraatGraph.storyViewModel(story: Story): StoryViewModel =
+    viewModel { StoryViewModel(story, player, quranText, settings) }
 
 @Composable
 internal fun QiraatGraph.onboardingViewModel(): OnboardingViewModel =

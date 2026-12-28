@@ -26,6 +26,10 @@ data object AboutRoute
 @Serializable
 data object HifzRoute
 
+/** A prophet's story, by its [dev.sadakat.qiraat.core.domain.stories.Story]'s name. */
+@Serializable
+data class StoryRoute(val story: String)
+
 /** The passages saved from Reels. */
 @Serializable
 data object SavedRoute
