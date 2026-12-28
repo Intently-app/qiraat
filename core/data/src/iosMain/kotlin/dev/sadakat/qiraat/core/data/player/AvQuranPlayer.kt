@@ -260,6 +260,9 @@ class AvQuranPlayer(
         NSNotificationCenter.defaultCenter.addObserverForName(name, null, NSOperationQueue.mainQueue, handler)
     }
 
+    /** The queue that is being made: what is asked for next drops it, and so does [stop]. */
+    private var loading: Job? = null
+
     init {
         // .playback (set once, kept forever: Qira'at is a player) keeps audio alive in the
         // background with the audio background mode, and takes the system's audio focus. Each
@@ -404,6 +407,7 @@ class AvQuranPlayer(
         seekByAyah { ids, index -> QueuePlan.previousAyahIndex(ids, index, lastKnownPositionMs) }
 
     override fun stop() {
+        loading?.cancel()
         finishSleepTimer()
         repeat = RepeatSetting.Off
         repeatProgress = RepeatProgress()
@@ -432,10 +436,10 @@ class AvQuranPlayer(
         playIndex(point.index, point.positionInItemMs, playWhenReady = isToPlay)
     }
 
-    /** Queues the last saved position, paused unless [playWhenReady]; no-op if something is queued. */
+    /** Queues the last saved position, paused unless [playWhenReady]; no-op if something is queued or about to be. */
     override fun restoreLast(playWhenReady: Boolean) {
-        if (queue.isNotEmpty()) return
-        scope.launch {
+        if (queue.isNotEmpty() || loading?.isActive == true) return
+        loading = scope.launch {
             val last = settings.lastPosition.first() ?: return@launch
             // play() may have raced in while we were reading the settings.
             if (queue.isNotEmpty()) return@launch
@@ -508,7 +512,8 @@ class AvQuranPlayer(
 
             else -> RepeatSetting.Off to RepeatProgress()
         }
-        scope.launch {
+        loading?.cancel()
+        loading = scope.launch {
             this@AvQuranPlayer.mode = mode
             voices = settings.voices.first()
             savedPosition = null

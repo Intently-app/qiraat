@@ -35,6 +35,8 @@ import dev.sadakat.qiraat.core.testing.FakeAudioTimings
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
+import dev.sadakat.qiraat.core.testing.SlowQuranSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -114,6 +116,59 @@ class ExoQuranPlayerTest {
         )
         assertEquals(255, exoPlayer.currentMediaItemIndex)
         assertEquals("2:255:ar", exoPlayer.currentMediaItem?.mediaId)
+    }
+
+    @Test
+    fun `nothing starts after a stop that was asked for before it`() {
+        val slow = onASlowPhone()
+        player.playPassage(2, fromAyah = 1, toAyah = 5, mode = RecitationMode.ARABIC_ONLY)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        player.stop()
+        slow.ready.complete(Unit)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertNull(player.nowPlaying.value)
+        assertEquals(0, exoPlayer.mediaItemCount)
+    }
+
+    @Test
+    fun `the listener's own place comes back after a passage that never got to play`() {
+        settings.lastPosition.value = LastPosition(AyahRef(2, 255), RecitationMode.ARABIC_ONLY)
+        val slow = onASlowPhone()
+        player.playPassage(37, fromAyah = 139, toAyah = 142, mode = RecitationMode.ARABIC_ONLY)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        player.stop()
+        player.restoreLast(playWhenReady = false)
+        slow.ready.complete(Unit)
+        runMainLooperUntil { player.nowPlaying.value != null }
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(AyahRef(2, 255), AyahRef(nowPlaying().surah, nowPlaying().ayah))
+        assertFalse(exoPlayer.playWhenReady)
+    }
+
+    @Test
+    fun `of two surahs asked for the later one plays, also when the first is ready last`() {
+        val slow = onASlowPhone()
+        val first = slow.ready
+        player.play(2, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        slow.ready = CompletableDeferred(Unit)
+        player.play(3, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY)
+        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
+        first.complete(Unit)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(3, nowPlaying().surah)
+    }
+
+    /** A new player, with settings that let a queue wait. */
+    private fun onASlowPhone() = SlowQuranSettings(settings).also { slow ->
+        exoPlayer = newPlayer(SeekableFakeMediaSourceFactory())
+        player = ExoQuranPlayer(context, exoPlayer, text, slow, timings, history, scope)
     }
 
     @Test
