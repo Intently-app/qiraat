@@ -56,6 +56,11 @@ The app already has releases on Play's testing tracks (phone 10 and watch 11 on 
 with the Wear OS form factor), so CI uploads are accepted as *completed* releases. `PLAY_RELEASE_STATUS`
 (repository variable) can be set to `draft` to make CI only stage releases for review in Play Console.
 
+If Play refuses an upload with "Changes cannot be sent for review automatically" (after a rejection, for example), set
+the repository variable `PLAY_REVIEW_BY_HAND` to `true` and run the release again. The upload then waits in Play Console,
+under *Publishing overview*, until you send it for review. Remove the variable afterwards: Play refuses the flag when it
+isn't needed. A tag runs the workflow as it was at that tag, so this helps from the next tag on.
+
 ### iOS
 
 | Secret | Value |
