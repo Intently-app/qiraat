@@ -98,7 +98,10 @@
     <string name="home_begin_text">The Opening, seven ayahs, recited in every prayer.</string>
     <string name="home_recently_heard">Recently heard</string>
     <string name="home_progress_heard">of the Quran heard</string>
-    <string name="home_progress_line">%1$s listening · %2$d surahs heard</string>
+    <plurals name="home_progress_line">
+        <item quantity="one">%1$s listening · %2$d surah heard</item>
+        <item quantity="other">%1$s listening · %2$d surahs heard</item>
+    </plurals>
 
     <!-- Quran tab -->
     <string name="quran_title">The Quran</string>
