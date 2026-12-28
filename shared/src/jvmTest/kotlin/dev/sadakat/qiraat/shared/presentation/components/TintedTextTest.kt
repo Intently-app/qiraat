@@ -100,8 +100,8 @@ class TintedTextTest {
     private companion object {
         const val INK = 0.5f
 
-        /** One inked pixel in so many. */
-        const val SOFT_EDGE = 20
+        /** One inked pixel in so many: soft edges move up to 1 in 13 (on Linux), a broken join 1 in 4 or more. */
+        const val SOFT_EDGE = 8
         const val TOUCHING = 8
     }
 }

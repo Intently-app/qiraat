@@ -12,7 +12,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
 import dev.sadakat.qiraat.shared.designsystem.phoneSnapshot
 import org.junit.Test
 
-/** The explanation of 113:2, as bundled, in both languages. */
+/** The explanation of 113:2, as bundled: as it is offered, and with a choice of both languages. */
 class TafsirScreenshotTest {
 
     @Test
@@ -20,6 +20,7 @@ class TafsirScreenshotTest {
         "tafsir_english_night",
         night = true,
         TafsirLanguage.ENGLISH,
+        TafsirLanguage.offered,
         text =
         "“From the evils of the harms of all creation.”",
     )
@@ -29,23 +30,29 @@ class TafsirScreenshotTest {
         "tafsir_bangla_dawn",
         night = false,
         TafsirLanguage.BANGLA,
+        TafsirLanguage.entries,
         text =
         "কষ্টদায়ক সকল সৃষ্টির অনিষ্ট থেকে।",
     )
 
-    private fun sheet(name: String, night: Boolean, language: TafsirLanguage, text: String) =
-        phoneSnapshot(name, night = night) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                CelestialSky(Modifier.fillMaxSize())
-                GlassSurface(Modifier.padding(Celestial.spacing.sm), strong = true) {
-                    TafsirContent(
-                        TafsirUi(113, "Al-Falaq", 2, 2, "مِن شَرِّ مَا خَلَقَ", language, text),
-                        onLanguageChange = {},
-                        onPrevious = {},
-                        onNext = {},
-                        modifier = Modifier.padding(Celestial.spacing.gutter),
-                    )
-                }
+    private fun sheet(
+        name: String,
+        night: Boolean,
+        language: TafsirLanguage,
+        languages: List<TafsirLanguage>,
+        text: String,
+    ) = phoneSnapshot(name, night = night) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            CelestialSky(Modifier.fillMaxSize())
+            GlassSurface(Modifier.padding(Celestial.spacing.sm), strong = true) {
+                TafsirContent(
+                    TafsirUi(113, "Al-Falaq", 2, 2, "مِن شَرِّ مَا خَلَقَ", language, text, languages),
+                    onLanguageChange = {},
+                    onPrevious = {},
+                    onNext = {},
+                    modifier = Modifier.padding(Celestial.spacing.gutter),
+                )
             }
         }
+    }
 }

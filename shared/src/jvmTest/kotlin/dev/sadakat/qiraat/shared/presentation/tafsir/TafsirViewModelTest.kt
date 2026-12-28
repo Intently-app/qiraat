@@ -38,7 +38,11 @@ class TafsirViewModelTest {
             TafsirLanguage.BANGLA to List(5) { AyahExplanation(it + 1, it + 1, "bn ${it + 1}") },
         ),
     )
-    private val viewModel = TafsirViewModel(113, quranText, settings, tafsir, EmptyCoroutineContext)
+    private val viewModel = viewModel(TafsirLanguage.entries)
+
+    private fun viewModel(languages: List<TafsirLanguage>) =
+        TafsirViewModel(113, quranText, settings, tafsir, EmptyCoroutineContext, languages)
+
     private val sheet get() = checkNotNull(viewModel.sheet.value)
 
     @Test
@@ -77,6 +81,15 @@ class TafsirViewModelTest {
         assertEquals("en 1", sheet.text)
         viewModel.next()
         assertEquals("en 2-3", sheet.text)
+    }
+
+    @Test
+    fun `a reader of Bangla gets the English while the Bangla isn't offered`() = runTest {
+        settings.setMode(RecitationMode.ARABIC_BANGLA)
+        val english = viewModel(listOf(TafsirLanguage.ENGLISH))
+        english.open(1)
+        assertEquals("en 1", english.sheet.value?.text)
+        assertEquals(listOf(TafsirLanguage.ENGLISH), english.sheet.value?.languages)
     }
 
     @Test

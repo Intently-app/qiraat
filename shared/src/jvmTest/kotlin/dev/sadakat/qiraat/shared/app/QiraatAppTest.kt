@@ -308,11 +308,10 @@ class QiraatAppTest {
             openSurahOne()
             longPress("ayah_1")
             press(onNodeWithText("What it means"))
-            onNodeWithText("BANGLA 1").assertExists()
+            onNodeWithText("ENGLISH 1").assertExists()
+            onNodeWithText("বাংলা").assertDoesNotExist()
             onNodeWithText("Tafsir Center for Quranic Studies", substring = true).assertExists()
             press(onNodeWithText("Next"))
-            onNodeWithText("BANGLA 2").assertExists()
-            press(onAllNodesWithText("English").onLast())
             onNodeWithText("ENGLISH 2").assertExists()
         }
     }

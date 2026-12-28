@@ -77,21 +77,23 @@ internal fun TafsirContent(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(Celestial.spacing.md))
-        PillTabs(
-            options = TafsirLanguage.entries,
-            selected = state.language,
-            onSelect = onLanguageChange,
-            label = {
-                stringResource(
-                    when (it) {
-                        TafsirLanguage.ENGLISH -> Res.string.tafsir_english
-                        TafsirLanguage.BANGLA -> Res.string.tafsir_bangla
-                    },
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(Celestial.spacing.md))
+        if (state.languages.size > 1) {
+            PillTabs(
+                options = state.languages,
+                selected = state.language,
+                onSelect = onLanguageChange,
+                label = {
+                    stringResource(
+                        when (it) {
+                            TafsirLanguage.ENGLISH -> Res.string.tafsir_english
+                            TafsirLanguage.BANGLA -> Res.string.tafsir_bangla
+                        },
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(Celestial.spacing.md))
+        }
         BasicText(
             state.text ?: stringResource(Res.string.tafsir_none),
             style = Celestial.type.body.copy(color = if (state.text == null) colors.inkMuted else colors.ink),

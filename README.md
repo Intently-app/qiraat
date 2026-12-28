@@ -52,8 +52,9 @@ Few features, each one made for listening:
 - **Word roots** — with word by word on, tap a word: its root, what kind of word and form it is, its basic form
   and pattern, and every other place the root occurs, each opening in the reader. Step to the next word, or hear
   it. A word in an ayah's own sheet opens the same. Offline.
-- **What it means** — press and hold an ayah for its concise explanation in English or Bangla (Al-Mukhtasar fi
-  al-Tafsir), and go on to the next one. Always with its source, and offline.
+- **What it means** — press and hold an ayah for its concise explanation in English (Al-Mukhtasar fi al-Tafsir),
+  and go on to the next one. Always with its source, and offline. The Bangla is in the app but not offered until a
+  Bangla reader has checked it (`TafsirLanguage.offered`).
 - **Memorise with a plan** — choose a juz or some surahs, how many new ayahs a day and how often to hear
   each. A day's session goes ayah by ayah: listen with the words lit, hide them and recite, then mark it
   solid or shaky. Solid ayahs come back after longer and longer breaks, shaky ones the next day; after days

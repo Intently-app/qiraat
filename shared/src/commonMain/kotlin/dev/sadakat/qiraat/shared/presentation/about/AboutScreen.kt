@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import dev.sadakat.qiraat.core.domain.repository.TafsirLanguage
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialIcons
@@ -72,6 +73,7 @@ import dev.sadakat.qiraat.shared.resources.credit_sudais
 import dev.sadakat.qiraat.shared.resources.credit_sudais_detail
 import dev.sadakat.qiraat.shared.resources.credit_tafsir
 import dev.sadakat.qiraat.shared.resources.credit_tafsir_detail
+import dev.sadakat.qiraat.shared.resources.credit_tafsir_detail_bangla
 import dev.sadakat.qiraat.shared.resources.credit_tajweed
 import dev.sadakat.qiraat.shared.resources.credit_tajweed_detail
 import dev.sadakat.qiraat.shared.resources.credit_tanzil
@@ -106,7 +108,14 @@ private val sections: List<Pair<StringResource, List<Credit>>> = listOf(
         Credit(Res.string.credit_muhiuddin, Res.string.credit_muhiuddin_detail),
         Credit(Res.string.credit_tajweed, Res.string.credit_tajweed_detail),
         Credit(Res.string.credit_roots, Res.string.credit_roots_detail),
-        Credit(Res.string.credit_tafsir, Res.string.credit_tafsir_detail),
+        Credit(
+            Res.string.credit_tafsir,
+            if (TafsirLanguage.BANGLA in TafsirLanguage.offered) {
+                Res.string.credit_tafsir_detail_bangla
+            } else {
+                Res.string.credit_tafsir_detail
+            },
+        ),
         Credit(Res.string.credit_quranenc, Res.string.credit_quranenc_detail),
     ),
     Res.string.about_section_words to listOf(
