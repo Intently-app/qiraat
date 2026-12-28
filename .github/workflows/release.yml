@@ -148,6 +148,9 @@ jobs:
 
       # PLAY_RELEASE_STATUS (repository variable): leave unset for 'completed'; set it to 'draft' while the
       # app has never been published, since Play refuses completed releases for a draft app.
+      # PLAY_REVIEW_BY_HAND (repository variable): set it to 'true' while Play refuses an upload with "Changes cannot
+      # be sent for review automatically"; the changes then wait in Play Console until someone sends them. Leave it
+      # unset otherwise: Play refuses the flag when it isn't needed.
       - name: Upload the phone app to internal
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
@@ -157,6 +160,7 @@ jobs:
           mappingFile: app/build/outputs/mapping/release/mapping.txt
           track: internal
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          changesNotSentForReview: ${{ vars.PLAY_REVIEW_BY_HAND == 'true' }}
           releaseName: ${{ needs.verify.outputs.version_name }} (${{ needs.verify.outputs.version_code }}0)
 
       - name: Upload the Wear OS app to wear:internal
@@ -168,6 +172,7 @@ jobs:
           mappingFile: wear/build/outputs/mapping/release/mapping.txt
           track: 'wear:internal'
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          changesNotSentForReview: ${{ vars.PLAY_REVIEW_BY_HAND == 'true' }}
           releaseName: ${{ needs.verify.outputs.version_name }} (${{ needs.verify.outputs.version_code }}1)
 
       - name: Keep the bundles and mappings
