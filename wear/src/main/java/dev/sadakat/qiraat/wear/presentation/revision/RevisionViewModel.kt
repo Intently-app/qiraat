@@ -10,6 +10,7 @@ import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
+import dev.sadakat.qiraat.core.domain.player.giveBackAfter
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -136,10 +137,7 @@ class RevisionViewModel @Inject constructor(
 
     /** The listener's own surah goes back into the player, paused where it was. */
     private fun giveBack() {
-        if (player.nowPlaying.value?.isAt(session.value.current) == true) {
-            player.stop()
-            player.restoreLast(playWhenReady = false)
-        }
+        session.value.current?.ref?.let { player.giveBackAfter(it.surah, it.ayah..it.ayah) }
     }
 
     override fun onCleared() = giveBack()

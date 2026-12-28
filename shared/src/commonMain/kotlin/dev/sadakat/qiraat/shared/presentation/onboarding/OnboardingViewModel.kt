@@ -129,6 +129,7 @@ class OnboardingViewModel(
         previewVoice.value = voice
         viewModelScope.launch {
             settings.setBanglaVoice(voice)
+            if (previewVoice.value != voice) return@launch
             // A passage, so that Al-Baqara doesn't follow the sample.
             player.playPassage(
                 SAMPLE_SURAH,
@@ -140,9 +141,9 @@ class OnboardingViewModel(
         }
     }
 
-    /** Stops a sample that is playing; nothing else. */
+    /** Stops a sample that is playing or about to; nothing else. */
     fun stopSample() {
-        if (previewing() != null) player.stop()
+        if (player.holdsPassage(SAMPLE_SURAH, 1..QuranMeta.ayahCount(SAMPLE_SURAH))) player.stop()
         previewVoice.value = null
     }
 

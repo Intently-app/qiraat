@@ -178,6 +178,7 @@ class SpeakerQuranPlayerTest {
     @Test
     fun `a passage plays alone and leaves the last place as it was`() {
         player.playPassage(2, 5, 6, RecitationMode.ARABIC_ONLY)
+        assertTrue("from when it is asked for", player.holdsPassage(2, 5..6))
         runMainLooperUntil { remote.isPlaying }
         assertEquals(listOf("2:5:ar", "2:6:ar"), ids())
         assertTrue(player.nowPlaying.value!!.isPassage)
@@ -186,7 +187,9 @@ class SpeakerQuranPlayerTest {
         runMainLooperUntil { ids() == listOf("2:5:ar.husary", "2:6:ar.husary") }
         assertTrue(player.nowPlaying.value!!.isPassage)
         settings.arabicReciter.value = ArabicReciter.ALAFASY
+        assertTrue("made again", player.holdsPassage(2, 5..6))
         player.repeatAyah(2, 6, RecitationMode.ARABIC_ONLY, 3)
+        assertFalse("something else is asked for", player.holdsPassage(2, 5..6))
         runMainLooperUntil { ids().size == 3 }
         assertNull(settings.lastPosition.value?.takeIf { it.ref.ayah == 5 })
     }

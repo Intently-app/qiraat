@@ -263,6 +263,12 @@ class AvQuranPlayer(
     /** The queue that is being made: what is asked for next drops it, and so does [stop]. */
     private var loading: Job? = null
 
+    /** Whether [loading] is the listener's own place, to wait there paused: a wish to play still goes before it. */
+    private var restoresPaused = false
+
+    /** The passage asked for last, with its surah; null once it was something else. */
+    private var asked: Pair<Int, IntRange>? = null
+
     init {
         // .playback (set once, kept forever: Qira'at is a player) keeps audio alive in the
         // background with the audio background mode, and takes the system's audio focus. Each
@@ -327,6 +333,8 @@ class AvQuranPlayer(
         passageEnd = toAyah,
         remember = remember,
     )
+
+    override fun holdsPassage(surah: Int, ayahs: IntRange): Boolean = asked == surah to ayahs
 
     override fun requeue(mode: RecitationMode?) {
         val current = _nowPlaying.value ?: return
@@ -408,6 +416,7 @@ class AvQuranPlayer(
 
     override fun stop() {
         loading?.cancel()
+        asked = null
         finishSleepTimer()
         repeat = RepeatSetting.Off
         repeatProgress = RepeatProgress()
@@ -438,7 +447,10 @@ class AvQuranPlayer(
 
     /** Queues the last saved position, paused unless [playWhenReady]; no-op if something is queued or about to be. */
     override fun restoreLast(playWhenReady: Boolean) {
-        if (queue.isNotEmpty() || loading?.isActive == true) return
+        if (queue.isNotEmpty()) return
+        if (loading?.isActive == true && !(playWhenReady && restoresPaused)) return
+        loading?.cancel()
+        restoresPaused = !playWhenReady
         loading = scope.launch {
             val last = settings.lastPosition.first() ?: return@launch
             // play() may have raced in while we were reading the settings.
@@ -502,6 +514,8 @@ class AvQuranPlayer(
         goOnAt: Pair<Int, RepeatProgress> = fromAyah to RepeatProgress(),
     ) {
         _error.value = null
+        restoresPaused = false
+        asked = passageEnd?.let { surah to fromAyah..it }
         // The repeat that belongs to the new queue: a repeat belongs to its surah, so moving within
         // it follows the manual-move rules and a new surah drops it — unless one comes with the queue.
         val (target, targetProgress) = when {

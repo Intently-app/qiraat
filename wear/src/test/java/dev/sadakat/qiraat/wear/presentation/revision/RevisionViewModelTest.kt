@@ -86,6 +86,22 @@ class RevisionViewModelTest {
     }
 
     @Test
+    fun `an ayah still being prepared ends with its turn`() = runTest {
+        player.isSlow = true
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            awaitWhere { it.ayah != null }
+            viewModel.show()
+            viewModel.playPause()
+
+            viewModel.mark(HifzMark.SOLID)
+
+            assertEquals(1 to 1, player.stopCalls to player.restoreCalls)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `nothing due is said at once`() = runTest {
         viewModel(due = 0).uiState.test {
             assertEquals(0, awaitWhere { it.loaded }.count)

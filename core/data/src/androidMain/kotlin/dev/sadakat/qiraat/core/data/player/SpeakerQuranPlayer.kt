@@ -90,6 +90,9 @@ class SpeakerQuranPlayer(
     /** The making of the newest queue: an older one must not land after it. */
     private var loading: Job? = null
 
+    /** The passage asked for last, with its surah; null once it was something else. */
+    private var asked: Pair<Int, IntRange>? = null
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             topUp()
@@ -140,6 +143,8 @@ class SpeakerQuranPlayer(
         remember = remember,
     )
 
+    override fun holdsPassage(surah: Int, ayahs: IntRange): Boolean = asked == surah to ayahs
+
     override fun repeatAyah(surah: Int, ayah: Int, mode: RecitationMode, times: Int?) =
         load(surah, ayah, mode, RepeatSetting.Range(ayah, ayah, times))
 
@@ -169,6 +174,7 @@ class SpeakerQuranPlayer(
         playWhenReady: Boolean = true,
     ) {
         loading?.cancel()
+        asked = passage?.let { surah to it }
         loading = scope.launch {
             val made =
                 SpeakerQueue(mode, settings.voices.first(), repeat, settings.playOn.first(), sleep?.option, passage)
@@ -336,6 +342,7 @@ class SpeakerQuranPlayer(
 
     override fun stop() {
         loading?.cancel()
+        asked = null
         setSleepTimer(null)
         queue = null
         given.clear()
