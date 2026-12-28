@@ -6,7 +6,6 @@ import androidx.wear.protolayout.ActionBuilders.launchAction
 import androidx.wear.protolayout.TimelineBuilders.Timeline
 import androidx.wear.protolayout.material3.MaterialScope
 import androidx.wear.protolayout.modifiers.clickable
-import androidx.wear.tiles.Material3TileService
 import androidx.wear.tiles.RequestBuilders.TileRequest
 import androidx.wear.tiles.TileBuilders.Tile
 import androidx.wear.tiles.tile
@@ -27,10 +26,8 @@ import javax.inject.Inject
  * Resuming goes through the app instead — it's in the foreground then, so it may start the playback
  * service; a tile running in the background can't.
  */
-// All three arguments, positionally: leaving one to its default compiles to Kotlin's synthetic
-// default-arguments constructor, which bypasses Hilt's generated base class (and crashed onCreate).
 @AndroidEntryPoint
-class QuranTileService : Material3TileService(false, QuranTileColorScheme, null) {
+class QuranTileService : QiraatTileService() {
 
     @Inject
     lateinit var player: QuranPlayer
