@@ -25,6 +25,7 @@ import dev.sadakat.qiraat.shared.designsystem.onSmallPhone
 import dev.sadakat.qiraat.shared.designsystem.phoneSnapshot
 import dev.sadakat.qiraat.shared.presentation.reels.PassageText
 import dev.sadakat.qiraat.shared.presentation.reels.ReelPlayback
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Every scene of Yunus's story as its recitation ends, and the pictures that change by touch on the way. */
@@ -125,6 +126,25 @@ class StoryScreenshotTest {
 
     @Test
     fun vineOnASmallPhone() = sceneOnASmallPhone(6, touched = 1)
+
+    /** The second ayah while it is recited: its line stands clear of the faded edge, marks and all. */
+    @Test
+    fun secondAyahOnASmallPhone() {
+        val state = state(6, touched = 1).copy(playback = reciting(146))
+        onSmallPhone(night = true, content = { Scene(state) }) {
+            onRoot().captureGolden(golden(6, "_small_second"))
+        }
+    }
+
+    @Test
+    fun `what is recited is brought clear of the faded edges, and from its beginning when it is too tall`() {
+        val clear = ClearOf(edge = 36f)
+        val place = 200f
+        assertEquals("in the middle it stays", 0f, clear.calculateScrollDistance(60f, 50f, place), 0f)
+        assertEquals("in the lower edge", 26f, clear.calculateScrollDistance(140f, 50f, place), 0f)
+        assertEquals("in the upper edge", -26f, clear.calculateScrollDistance(10f, 50f, place), 0f)
+        assertEquals("too tall", 24f, clear.calculateScrollDistance(60f, 180f, place), 0f)
+    }
 
     @Test
     fun `on a small phone the text follows the recitation, and then the meaning read aloud`() {

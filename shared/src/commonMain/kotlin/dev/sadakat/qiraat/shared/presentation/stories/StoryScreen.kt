@@ -2,10 +2,13 @@ package dev.sadakat.qiraat.shared.presentation.stories
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -40,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -264,6 +269,7 @@ private fun Header(state: StoryUiState, progress: () -> Float, actions: StoryAct
  * place; and under them, always in sight, where they are in the Quran. A text with more to come fades at that edge,
  * and follows by itself what is being recited or read aloud.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, modifier: Modifier = Modifier) {
     val text = state.text ?: return
@@ -278,17 +284,20 @@ private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, mo
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Celestial.spacing.md),
     ) {
-        Column(
-            Modifier
-                .heightIn(max = tallest)
-                .fadeWhereMore(scroll)
-                .verticalScroll(scroll)
-                .padding(top = GROUND_FADE),
-            verticalArrangement = Arrangement.spacedBy(Celestial.spacing.lg),
-        ) {
-            for (ayah in text.ayahs) {
-                val reciting = state.playback?.ayah == ayah.number
-                SceneAyah(ayah, if (reciting) pointer else WordPointer.Off, state.translation?.let(ayah::translation))
+        val clearOfTheFade = with(LocalDensity.current) { remember(this) { ClearOf(EDGE_FADE.toPx()) } }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides clearOfTheFade) {
+            Column(
+                Modifier
+                    .heightIn(max = tallest)
+                    .fadeWhereMore(scroll)
+                    .verticalScroll(scroll)
+                    .padding(top = GROUND_FADE),
+                verticalArrangement = Arrangement.spacedBy(Celestial.spacing.lg),
+            ) {
+                for (ayah in text.ayahs) {
+                    val voice = if (state.playback?.ayah == ayah.number) pointer else WordPointer.Off
+                    SceneAyah(ayah, voice, state.translation?.let(ayah::translation))
+                }
             }
         }
         BasicText(
@@ -323,6 +332,20 @@ private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?) {
                 style = Celestial.type.body.copy(color = Celestial.colors.ink, textAlign = TextAlign.Center),
                 modifier = Modifier.bringIntoViewRequester(requester),
             )
+        }
+    }
+}
+
+/** Brings what is recited or read aloud fully out of the faded [edge]s; from its beginning, if it is too tall. */
+@OptIn(ExperimentalFoundationApi::class)
+internal class ClearOf(private val edge: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val above = offset - edge
+        val below = offset + size + edge - containerSize
+        return when {
+            above < 0f || size + 2 * edge > containerSize -> above
+            below > 0f -> below
+            else -> 0f
         }
     }
 }

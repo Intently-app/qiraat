@@ -86,7 +86,10 @@ internal fun DrawScope.deep(time: Float) {
     fish(time, top = -70f)
 }
 
-/** One darkness after the other: the night, the sea, the fish. Then a light. */
+/**
+ * One darkness after the other: the night, the sea, the fish. Then light from above, through the water. It stays
+ * outside the fish, so that nothing in the picture can be taken for the prophet.
+ */
 internal fun DrawScope.dark(time: Float, step: Float) {
     val sea = into(step, 1)
     val fish = into(step, 2)
@@ -96,8 +99,9 @@ internal fun DrawScope.dark(time: Float, step: Float) {
     sea(300f - 230f * sea, ScenePaint.seaNear, time)
     sea(340f - 200f * sea, ScenePaint.seaDeep, time + 2f)
     drawRect(ScenePaint.abyss, size = Size(SCENE_WIDTH, SCENE_HEIGHT), alpha = 0.35f * sea + 0.15f * fish)
-    fish(time, alpha = fish, top = -110f)
-    lamp(Offset(196f, 214f), radius = 40f + 90f * light, core = 7f, alpha = light)
+    lamp(Offset(195f, 10f), radius = 60f + 150f * light, core = 0f, alpha = light)
+    shafts(alpha = 0.7f * light)
+    fish(time, alpha = fish, top = -90f)
 }
 
 internal fun DrawScope.rise(time: Float) {
