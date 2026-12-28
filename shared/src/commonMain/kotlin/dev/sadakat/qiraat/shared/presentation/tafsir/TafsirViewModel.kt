@@ -20,7 +20,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
-/** What the ayahs from [firstAyah] to [lastAyah] mean; [text] is null where there is no explanation. */
+/**
+ * What the ayahs from [firstAyah] to [lastAyah] mean; [text] is null where there is no explanation. It can be
+ * read in [languages].
+ */
 data class TafsirUi(
     val surah: Int,
     val surahName: String,
@@ -29,6 +32,7 @@ data class TafsirUi(
     val arabic: String,
     val language: TafsirLanguage,
     val text: String?,
+    val languages: List<TafsirLanguage> = TafsirLanguage.offered,
 ) {
     val hasPrevious: Boolean get() = firstAyah > 1
     val hasNext: Boolean get() = lastAyah < QuranMeta.ayahCount(surah)
@@ -41,6 +45,7 @@ class TafsirViewModel(
     private val settings: QuranSettings,
     private val tafsir: Tafsir,
     private val background: CoroutineContext,
+    private val languages: List<TafsirLanguage> = TafsirLanguage.offered,
 ) : ViewModel() {
 
     private val _sheet = MutableStateFlow<TafsirUi?>(null)
@@ -48,7 +53,7 @@ class TafsirViewModel(
     /** The open explanation; null while the sheet is closed. */
     val sheet: StateFlow<TafsirUi?> = _sheet.asStateFlow()
 
-    /** The language chosen on the sheet; until then the one the reader listens or reads in. */
+    /** The language chosen on the sheet; until then the one the reader listens or reads in, if offered. */
     private var chosen: TafsirLanguage? = null
     private var loading: Job? = null
 
@@ -68,6 +73,7 @@ class TafsirViewModel(
                     arabic = quranText.ayahs(surah).subList(first - 1, last).joinToString(" ") { it.arabic },
                     language = language,
                     text = text.ifEmpty { null },
+                    languages = languages,
                 )
             }
         }
@@ -95,7 +101,7 @@ class TafsirViewModel(
         val mode = settings.mode.first()
         val readsBangla = mode == RecitationMode.ARABIC_BANGLA ||
             (mode == RecitationMode.ARABIC_ONLY && settings.readingPrefs.first().wordByWord == WordByWord.BANGLA)
-        return if (readsBangla) TafsirLanguage.BANGLA else TafsirLanguage.ENGLISH
+        return if (readsBangla && TafsirLanguage.BANGLA in languages) TafsirLanguage.BANGLA else TafsirLanguage.ENGLISH
     }
 
     @Suppress("TooGenericExceptionCaught") // Whatever an asset fails with, the sheet says there is nothing.

@@ -1,7 +1,16 @@
 package dev.sadakat.qiraat.core.domain.repository
 
 /** The languages the ayahs are explained in. */
-enum class TafsirLanguage { ENGLISH, BANGLA }
+enum class TafsirLanguage {
+    ENGLISH,
+    BANGLA,
+    ;
+
+    companion object {
+        /** Those the app offers. Add [BANGLA] once a Bangla reader has checked its text (issue 169). */
+        val offered: List<TafsirLanguage> = listOf(ENGLISH)
+    }
+}
 
 /** What the ayahs from [firstAyah] to [lastAyah] mean, explained together. */
 data class AyahExplanation(val firstAyah: Int, val lastAyah: Int, val text: String)
