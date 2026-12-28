@@ -91,7 +91,9 @@ class KhatmTileService : Material3TileService(false, QuranTileColorScheme, null)
             status.isUnbroken ->
                 getString(R.string.khatm_tile_surahs, name, first.ayah, surahName(last.surah), last.ayah)
 
-            else -> resources.getQuantityString(R.plurals.khatm_tile_apart, more, name, more)
+            more == 1 -> getString(R.string.khatm_tile_apart_one, name, more)
+
+            else -> getString(R.string.khatm_tile_apart, name, more)
         }
     }
 

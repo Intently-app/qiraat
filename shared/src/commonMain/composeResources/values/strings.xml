@@ -98,10 +98,8 @@
     <string name="home_begin_text">The Opening, seven ayahs, recited in every prayer.</string>
     <string name="home_recently_heard">Recently heard</string>
     <string name="home_progress_heard">of the Quran heard</string>
-    <plurals name="home_progress_line">
-        <item quantity="one">%1$s listening · %2$d surah heard</item>
-        <item quantity="other">%1$s listening · %2$d surahs heard</item>
-    </plurals>
+    <string name="home_progress_line_one">%1$s listening · %2$d surah heard</string>
+    <string name="home_progress_line">%1$s listening · %2$d surahs heard</string>
 
     <!-- Quran tab -->
     <string name="quran_title">The Quran</string>
@@ -149,22 +147,16 @@
     <string name="progress_back">Back</string>
     <string name="progress_of_ayahs_heard">of %1$s ayahs heard</string>
     <string name="progress_coverage_line">%1$d% of the Quran · %2$s listened</string>
-    <plurals name="progress_whole_quran_rounds">
-        <item quantity="one">Whole Quran heard once</item>
-        <item quantity="other">Whole Quran heard %1$d×</item>
-    </plurals>
+    <string name="progress_whole_quran_rounds_one">Whole Quran heard once</string>
+    <string name="progress_whole_quran_rounds">Whole Quran heard %1$d×</string>
     <string name="progress_order_recent">Recent</string>
     <string name="progress_order_most_heard">Most heard</string>
     <string name="progress_order_by_number">By number</string>
     <string name="progress_ayahs_heard">%1$d of %2$d ayahs heard</string>
-    <plurals name="progress_full_rounds">
-        <item quantity="one">%1$d full round</item>
-        <item quantity="other">%1$d full rounds</item>
-    </plurals>
-    <plurals name="progress_listens">
-        <item quantity="one">%1$d listen</item>
-        <item quantity="other">%1$d listens</item>
-    </plurals>
+    <string name="progress_full_rounds_one">%1$d full round</string>
+    <string name="progress_full_rounds">%1$d full rounds</string>
+    <string name="progress_listens_one">%1$d listen</string>
+    <string name="progress_listens">%1$d listens</string>
     <string name="progress_into_round">%1$d% into round %2$d</string>
     <string name="progress_time_hours_minutes">%1$d h %2$d min</string>
     <string name="progress_time_minutes">%1$d min</string>

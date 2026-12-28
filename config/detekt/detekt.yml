@@ -61,6 +61,11 @@ style:
   ForbiddenComment:
     # Leftover TODO:/FIXME:/STOPSHIP: comments must not ship.
     active: true
+  ForbiddenImport:
+    active: true
+    imports:
+      - value: 'org.jetbrains.compose.resources.pluralStringResource'
+        reason: 'It goes by the phone''s language, and the text is English: use countedText.'
   ReturnCount:
     # Early-return guard clauses are idiomatic Kotlin; count only the "real" returns.
     max: 3

@@ -11,14 +11,10 @@
     <string name="root_elsewhere_none">Nowhere else in the Quran.</string>
     <string name="root_source">Word analysis: Tafsir Center for Quranic Studies (tafsir.net), CC BY 4.0</string>
     <string name="root_passive">passive</string>
-    <plurals name="root_elsewhere">
-        <item quantity="one">%1$d more word from this root</item>
-        <item quantity="other">%1$d more words from this root</item>
-    </plurals>
-    <plurals name="root_elsewhere_same_word">
-        <item quantity="one">%1$d more time in the Quran</item>
-        <item quantity="other">%1$d more times in the Quran</item>
-    </plurals>
+    <string name="root_elsewhere_one">%1$d more word from this root</string>
+    <string name="root_elsewhere">%1$d more words from this root</string>
+    <string name="root_elsewhere_same_word_one">%1$d more time in the Quran</string>
+    <string name="root_elsewhere_same_word">%1$d more times in the Quran</string>
     <string name="root_kind_allah">The name of Allah</string>
     <string name="root_kind_verb">Verb</string>
     <string name="root_kind_noun">Noun</string>

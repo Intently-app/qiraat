@@ -23,6 +23,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
 import dev.sadakat.qiraat.shared.designsystem.kit.Glyph
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
+import dev.sadakat.qiraat.shared.presentation.components.countedText
 import dev.sadakat.qiraat.shared.presentation.components.listenTime
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.khatm_day
@@ -37,11 +38,11 @@ import dev.sadakat.qiraat.shared.resources.khatm_offer_title
 import dev.sadakat.qiraat.shared.resources.khatm_pause
 import dev.sadakat.qiraat.shared.resources.khatm_play
 import dev.sadakat.qiraat.shared.resources.khatm_portion_apart
+import dev.sadakat.qiraat.shared.resources.khatm_portion_apart_one
 import dev.sadakat.qiraat.shared.resources.khatm_portion_done
 import dev.sadakat.qiraat.shared.resources.khatm_portion_one_surah
 import dev.sadakat.qiraat.shared.resources.khatm_portion_surahs
 import dev.sadakat.qiraat.shared.resources.khatm_tomorrow
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -156,9 +157,10 @@ private fun title(state: KhatmUiState, status: KhatmStatus): String {
 
         !status.isUnbroken -> {
             val more = status.portion.size - 1
-            pluralStringResource(
-                Res.plurals.khatm_portion_apart,
+            countedText(
                 more,
+                Res.string.khatm_portion_apart_one,
+                Res.string.khatm_portion_apart,
                 state.surahName(first.surah),
                 first.ayah,
                 status.portion.first().to,

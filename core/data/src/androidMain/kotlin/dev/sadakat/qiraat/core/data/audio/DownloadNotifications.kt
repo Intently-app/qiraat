@@ -36,14 +36,8 @@ internal object DownloadNotifications {
     ): Notification {
         val title = when (batch.surahs.size) {
             0 -> context.getString(R.string.quran_download_notification_title)
-
             1 -> context.getString(R.string.quran_download_one, name(context, names, batch.surahs.single()))
-
-            else -> context.resources.getQuantityString(
-                R.plurals.quran_download_many,
-                batch.surahs.size,
-                batch.surahs.size,
-            )
+            else -> context.getString(R.string.quran_download_many, batch.surahs.size)
         }
         val percent = (batch.progress * PERCENT).roundToInt()
         val text = if (waitingForNetwork) {
