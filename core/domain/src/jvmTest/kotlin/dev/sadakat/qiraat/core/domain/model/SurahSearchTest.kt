@@ -172,6 +172,18 @@ class SurahSearchTest {
     }
 
     @Test
+    fun `other Bangla spellings people use find the right surah, alone and after the word surah`() {
+        val lost = SPELLINGS.trim().lines().flatMap { line ->
+            val (number, spellings) = line.split('|')
+            // {j} keeps two letters apart, as Bangla Wikipedia writes them: a hasanta and an invisible joiner.
+            spellings.replace("{j}", "\u09CD\u200C").split('/').flatMap { listOf(it, "সূরা $it") }.filterNot { words ->
+                SurahSearch.best(bundled, words)?.number == number.toInt() && number.toInt() in found(words)
+            }
+        }
+        assertEquals(emptyList<String>(), lost)
+    }
+
+    @Test
     fun `a Bangla name finds its surah at every letter while it is typed`() {
         val lost = banglaNames.flatMapIndexed { index, names ->
             names.flatMap { name ->
@@ -196,7 +208,18 @@ class SurahSearchTest {
     @Test
     fun `the word surah alone is no search yet in Bangla either, and Allah is no surah's name`() {
         for (query in listOf("সূরা", "সুরা ", "সূরাহ")) assertEquals(query, bundled.size, found(query).size)
-        assertEquals(emptyList<Int>(), found("আল্লাহ"))
+        for (name in listOf("আল্লাহ", "আল্লাহ্", "আল্লাহ্\u200C", "আল্লা", "সূরা আল্লাহ", "Allah")) {
+            assertEquals(name, emptyList<Int>(), found(name))
+            assertNull(name, SurahSearch.best(bundled, name))
+        }
+        for (name in listOf(
+            "আলা",
+            "আ'লা",
+            "আল-আলা",
+            "আল আ'লা",
+        )) {
+            assertEquals(name, 87, SurahSearch.best(bundled, name)?.number)
+        }
     }
 
     /** The names of [BanglaSurahNames] as the website has them, each surah's usual one first. */
@@ -332,6 +355,76 @@ private const val BUNDLED = """
 112|Al-Ikhlaas|Sincerity|سُورَةُ الإِخۡلَاصِ
 113|Al-Falaq|The Dawn|سُورَةُ الفَلَقِ
 114|An-Naas|Mankind|سُورَةُ النَّاسِ
+"""
+
+/** By surah: how else people write the names. */
+private const val SPELLINGS = """
+5|মাইদাহ
+9|তাওবাহ/তাওবা/তাওবাহ{j}
+12|ইউসূফ
+13|রা'দ
+14|ইব্রাহিম
+15|হিজর
+17|বনি ইসরাইল/বনী ইসরাইল
+18|ক্বাহাফ
+19|মারিয়ম/মরিয়াম
+20|ত্বহা/ত্বোয়াহা
+21|আম্বিয়া
+22|হজ/হজ্ব/হাজ্জ/হাজ
+23|মুমিনূন/মু'মিনুন
+25|ফোরকান
+26|শুয়ারা/শুআরা/শোয়ারা
+27|নমল/নামল
+30|রূম
+31|লোকমান
+32|সিজদাহ/সিজদা/সেজদা/সেজদাহ/সাজদাহ
+33|আহজাব/আহ{j}যাব
+37|ছাফফাত/সফফাত
+38|ছদ/ছোয়াদ
+41|হামীম সিজদা/হা মীম সাজদাহ/হা-মীম সেজদাহ{j}
+44|দোখান
+45|জাসিয়াহ
+46|আহ{j}কাফ
+47|মুহাম্মদ/মোহাম্মদ
+48|ফাত{j}হ
+53|নজম
+54|ক্বামার/কমর
+55|রহমান
+56|ওয়াকিআ
+59|হাশর
+62|জুমা/জুম্মা/জুমুআহ
+68|ক্বলম/কালাম
+69|হাক্কাহ
+70|মাআরিজ/মায়ারিজ
+71|নুহ
+72|জ্বিন/জীন
+74|মুদ্দাছির/মুদ্দাসির
+75|কিয়ামাহ/কিয়ামত/কেয়ামাহ
+79|নাযিয়াত/নাজিয়াত
+81|তাকভীর/তাকবির
+83|মুতাফফিফিন
+85|বুরূজ
+86|ত্বারিক
+87|আ'লা/আলা
+88|গাশিয়াহ
+89|ফাজর/ফজর
+90|বালাদ
+92|লায়ল/লাইল
+94|ইনশিরাহ/আলাম নাশরাহ
+95|ত্বীন
+96|আলাক্ব
+98|বাইয়্যিনাহ/বায়্যিনাহ
+100|আদিয়াত
+101|ক্বারিয়াহ
+103|আসর
+104|হুমাজাহ
+105|ফিল
+106|কোরাইশ
+107|মাঊন
+109|কাফিরূন/কাফেরুন
+110|নসর/নাসর
+113|ফালাক্ব
+114|নাছ
 """
 
 private const val BANGLA = """

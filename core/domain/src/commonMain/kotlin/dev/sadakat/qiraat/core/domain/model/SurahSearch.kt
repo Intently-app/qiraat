@@ -51,7 +51,7 @@ object SurahSearch {
     private const val SHORTEST_PART = 4
 
     /** What is no name but folds into part of one: a letter held down (zzz), and Allah, in Al-A'la. */
-    private val noName = Regex("([a-z])\\1{2,}|allah|আল্লাহ")
+    private val noName = Regex("([a-z])\\1{2,}|allah")
 
     /** The sounds people write two ways, made one; each works on the letters of the one before it. */
     private val sameSounds = listOf(
