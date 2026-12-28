@@ -133,7 +133,7 @@ class StoryViewModel(
         val now = player.nowPlaying.value
         val passage = story.scenes[place.value.scene].passage
         val isOurs = playing == passage && now != null && passage.contains(now.surah, now.ayah)
-        if (isOurs && now?.ended == false) player.togglePlayPause() else play()
+        if (isOurs && !now.ended) player.togglePlayPause() else play()
     }
 
     private fun play() {
