@@ -10,6 +10,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okio.FileSystem
 import okio.IOException
+import okio.Path
 import okio.Path.Companion.toPath
 import okio.SYSTEM
 import platform.Foundation.NSFileManager
@@ -24,14 +25,23 @@ import platform.Foundation.dataTaskWithURL
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** The translations on this phone. They can be fetched again, so they stay out of iCloud's backup. */
+/** The translations on this phone. */
+fun createTranslations(scope: CoroutineScope): Translations = QuranEncTranslations(
+    UrlSessionText,
+    FileSystem.SYSTEM,
+    fetchedDirectory("translations"),
+    scope,
+    Dispatchers.IO,
+)
+
+/** A folder for texts from the network. They can be fetched again, so it stays out of iCloud's backup. */
 @OptIn(ExperimentalForeignApi::class)
-fun createTranslations(scope: CoroutineScope): Translations {
-    val directory = (applicationSupportDirectory().toString().toPath() / "translations")
+internal fun fetchedDirectory(name: String): Path {
+    val directory = applicationSupportDirectory().toString().toPath() / name
     FileSystem.SYSTEM.createDirectories(directory)
     NSURL.fileURLWithPath(directory.toString(), isDirectory = true)
         .setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
-    return QuranEncTranslations(UrlSessionText, FileSystem.SYSTEM, directory, scope, Dispatchers.IO)
+    return directory
 }
 
 /** [HttpText] over the system's shared session. */

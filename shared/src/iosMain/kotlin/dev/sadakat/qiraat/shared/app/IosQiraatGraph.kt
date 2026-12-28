@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import dev.sadakat.qiraat.core.data.IosQuranAssets
 import dev.sadakat.qiraat.core.data.audio.AssetAudioTimings
 import dev.sadakat.qiraat.core.data.audio.UrlSessionSurahDownloads
+import dev.sadakat.qiraat.core.data.hadith.createHadithLibrary
 import dev.sadakat.qiraat.core.data.listening.createListeningHistory
 import dev.sadakat.qiraat.core.data.listening.createSavedPassages
 import dev.sadakat.qiraat.core.data.player.AvQuranPlayer
@@ -22,6 +23,7 @@ import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.WordAudio
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
+import dev.sadakat.qiraat.core.domain.repository.HadithLibrary
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
@@ -73,6 +75,9 @@ class IosQiraatGraph : QiraatGraph {
 
     @OptIn(ExperimentalNativeApi::class)
     override val offersStories: Boolean = Platform.isDebugBinary
+
+    @OptIn(ExperimentalNativeApi::class)
+    override val hadith: HadithLibrary? = if (Platform.isDebugBinary) createHadithLibrary() else null
 
     override val settings: QuranSettings = createQuranSettings()
     override val translations: Translations = createTranslations(scope)

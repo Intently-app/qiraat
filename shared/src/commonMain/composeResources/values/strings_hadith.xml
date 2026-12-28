@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The hadith of HadeethEnc.com. In test builds only, until the section is reviewed. -->
+    <string name="hadith_title">Hadith</string>
+    <string name="hadith_offer">One for today, by topic, or by its words</string>
+    <string name="hadith_unreviewed">Test build: this section is waiting to be reviewed.</string>
+    <string name="hadith_source">From HadeethEnc.com</string>
+    <string name="hadith_back">Back</string>
+    <string name="hadith_today">A hadith for today</string>
+    <string name="hadith_topics">Topics</string>
+    <string name="hadith_search">Search the hadith</string>
+    <string name="hadith_loading">Opening…</string>
+    <string name="hadith_nothing_title">Nothing found</string>
+    <string name="hadith_nothing_text">Try another word from the hadith’s first line.</string>
+    <string name="hadith_failed_title">Couldn’t open this</string>
+    <string name="hadith_failed_text">The hadith come from HadeethEnc.com. Check your connection. What you’ve opened before stays here for offline.</string>
+    <string name="hadith_try_again">Try again</string>
+    <!-- The same for one and for many. -->
+    <string name="hadith_count">%1$d hadith</string>
+    <string name="hadith_graded">%1$s · %2$s</string>
+    <string name="hadith_explanation">Explanation</string>
+    <string name="hadith_lessons">What it teaches</string>
+    <string name="hadith_credit">The text, its grade and its explanation are from HadeethEnc.com, unchanged.</string>
+    <string name="hadith_share">Share</string>
+</resources>

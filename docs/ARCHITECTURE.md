@@ -136,6 +136,7 @@ where each of the 30 juz starts (`juzStart`, `juzOf`).
 | `AudioTimings` | `repository/` | Each surah's `WordTimings` by ayah (ayah 0 = the basmala, recited from 1:1's file) and every audio file's length |
 | `WordMeanings` | `repository/` | Each surah's word meanings by ayah in English or Bangla, one per `ArabicWords` word (ayah 0 = the basmala, 1:1's) |
 | `ListeningHistory` | `repository/` | `Flow<ListeningCounts>` (heard counts per ayah, last heard and time per surah, over all devices), `recordHeard`, `addListeningTime`, `localSnapshot`/`importSnapshot` (device sync) and `reset` |
+| `HadithLibrary` | `repository/` | `topics`, `titles` of a topic and one `hadith`, by `HadithLanguage`; each null when neither kept nor to be had |
 | `SavedPassages` | `repository/` | `Flow<List<SavedPassage>>` (the passages saved from Reels, newest first), `save(passage, atMs)`, `remove(passage)` |
 | `WatchConnection` | `repository/` | `isWatchReachable`, `sendDownload(surah, tracks)` to every reachable watch (an iPhone has none) |
 
@@ -365,6 +366,11 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
   pictures are drawn in code (`ScenePictures`, `SceneViews`, `SceneParts`) on a 390 × 440 sheet and move with the
   sky's clock. The screen is night in both themes (`NightTheme`, `QiraatPlatform.keepBarsForNight`). Offered only
   where `QiraatGraph.offersStories` says so: debug builds, until the ayahs and pictures are approved (#195).
+- `hadith/` — the hadith of HadeethEnc.com: the front page (today's, topics, search), a topic and one hadith, each
+  with its ViewModel over `HadithLibrary`. `HadeethEncLibrary` (`:core:data`) asks the public API for one screen at a
+  time, keeps each answer as it was sent, and asks again after two weeks; without a network the kept one serves.
+  Search needs every title once (seven answers) and then runs on the phone (`HadithSearch`), so no search words
+  leave it. Offered only where `QiraatGraph.hadith` isn't null: debug builds (#198).
 - `progress/` (`ProgressScreen`, `ProgressViewModel`), `reels/SavedScreen` and `about/` open over the tabs.
 - `reader/` — `ReaderScreen` and `SurahReaderViewModel`. Reading, it is a column of ayahs on the
   sky, each with its meaning; tap one to play from it, long-press for `AyahActionsSheet` (play from

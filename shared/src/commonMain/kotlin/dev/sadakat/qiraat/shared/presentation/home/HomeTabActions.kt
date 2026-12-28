@@ -11,5 +11,8 @@ class HomeTabActions(
     val onOpenProgress: () -> Unit,
     val khatm: KhatmActions = KhatmActions(),
     val hifz: HifzActions = HifzActions(),
-    val onOpenStory: (Story) -> Unit = {},
+    val learn: LearnActions = LearnActions(),
 )
+
+/** What Home offers beside the Quran, where it does. */
+data class LearnActions(val onOpenStory: (Story) -> Unit = {}, val onOpenHadith: () -> Unit = {})

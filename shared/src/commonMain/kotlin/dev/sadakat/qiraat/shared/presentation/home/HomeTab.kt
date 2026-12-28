@@ -46,6 +46,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.presentation.components.countedText
 import dev.sadakat.qiraat.shared.presentation.components.listenTime
+import dev.sadakat.qiraat.shared.presentation.hadith.HadithCard
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzActions
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzCard
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzUiState
@@ -79,8 +80,8 @@ import kotlin.math.roundToInt
 /**
  * Home: the voice arches glowing in the sky over the wordmark; then the one thing most often wanted,
  * to continue listening; today's share of a Khatm plan and today's ayahs to memorise, if there are such
- * plans; a prophet's story, where they are offered; then the surahs heard lately, and a glance at the whole
- * Quran's progress.
+ * plans; a prophet's story and the hadith, where they are offered; then the surahs heard lately, and a glance at
+ * the whole Quran's progress.
  * As the page scrolls the arches drift up slower than the page and settle back, and the stars
  * move apart: the depth is in the motion.
  */
@@ -95,6 +96,7 @@ fun HomeTab(
     khatm: KhatmUiState = KhatmUiState(),
     hifz: HifzUiState = HifzUiState(),
     story: Story? = null,
+    offersHadith: Boolean = false,
     listState: LazyListState = rememberLazyListState(),
 ) {
     val clock = Celestial.clock
@@ -147,7 +149,15 @@ fun HomeTab(
                 item(key = "story") {
                     StoryCard(
                         story,
-                        onOpen = { actions.onOpenStory(story) },
+                        onOpen = { actions.learn.onOpenStory(story) },
+                        Modifier.padding(horizontal = Celestial.spacing.gutter).padding(top = Celestial.spacing.md),
+                    )
+                }
+            }
+            if (offersHadith) {
+                item(key = "hadith") {
+                    HadithCard(
+                        actions.learn.onOpenHadith,
                         Modifier.padding(horizontal = Celestial.spacing.gutter).padding(top = Celestial.spacing.md),
                     )
                 }

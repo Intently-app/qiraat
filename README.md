@@ -83,6 +83,9 @@ Few features, each one made for listening:
 - **Stories of the prophets** (debug builds, until a person with the knowledge has approved the first one) — Yunus,
   peace be upon him, in eight scenes: each scene's ayahs recited under a drawn picture, three of which answer a
   touch. The ayahs alone tell it, and no picture shows a person.
+- **Hadith** (debug builds, until the owner has decided on it and it is reviewed) — a hadith for today, by topic or by
+  a search done on the phone, each with its Arabic, meaning, explanation, attribution and grade, in English or
+  Bangla. From HadeethEnc.com, unchanged; what was opened is kept for offline.
 - **Mini player and full player** — the mini player floats over the tabs and shows what plays and
   how far through the surah; tap it for the full-screen player, centred on the ayah, with the voice
   arches as a soft glow behind it: the ayah large with the word pointer (and, word by word, the
