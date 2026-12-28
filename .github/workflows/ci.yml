@@ -73,7 +73,8 @@ jobs:
           if-no-files-found: ignore
 
   ios:
-    runs-on: macos-15
+    # The image the release builds on (release.yml), so CI checks the app with the SDK that ships it.
+    runs-on: xcode-27
     # Building the framework and the app over it; a hung Gradle or xcodebuild should fail long
     # before GitHub's limit.
     timeout-minutes: 60
