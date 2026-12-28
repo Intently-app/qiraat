@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.text.Normalizer
 
 /** Uses the real names from the bundled text (transliterations and fully vowelled Arabic). */
 class SurahSearchTest {
@@ -130,6 +131,76 @@ class SurahSearchTest {
         for (query in listOf("zzz", "Allah")) assertEquals(query, emptyList<Int>(), found(query))
         for (query in listOf("surah", "Surah ")) assertEquals(query, bundled.size, found(query).size)
     }
+
+    @Test
+    fun `every surah is found by its Bangla names, however they are written`() {
+        assertEquals(114, banglaNames.size)
+        val wrong = banglaNames.flatMapIndexed { index, names ->
+            names.flatMap(::writtenInBangla).filterNot { words ->
+                SurahSearch.best(bundled, words)?.number == index + 1 && index + 1 in found(words)
+            }
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    private fun writtenInBangla(name: String) = listOf(
+        name,
+        name.replace('ী', 'ি').replace('ূ', 'ু'),
+        name.replace('-', ' '),
+        name.replace("-", ""),
+        name.replace(Regex("^আ[লনরসতযদশ]-"), ""),
+        "সূরা $name",
+        "সুরা $name",
+        Normalizer.normalize(name, Normalizer.Form.NFD),
+        Normalizer.normalize(name, Normalizer.Form.NFC),
+    )
+
+    @Test
+    fun `common Bangla spellings find the right surah`() {
+        // The website's list, in its lib/search.test.ts.
+        val expected = mapOf(
+            "ফাতেহা" to 1, "বাকারাহ" to 2, "বাক্বারা" to 2, "বাকারা" to 2, "আল ইমরান" to 3, "নিসা" to 4, "মায়েদা" to 5,
+            "তওবা" to 9, "ইউসুফ" to 12, "কাহাফ" to 18, "মরিয়ম" to 19, "মারিয়াম" to 19, "তোয়াহা" to 20, "নুর" to 24,
+            "ইয়াসিন" to 36, "ইয়া সীন" to 36, "ছোয়াদ" to 38, "ফাতাহ" to 48, "আর রহমান" to 55, "রাহমান" to 55,
+            "ওয়াকিয়াহ" to 56, "ওয়াকেয়া" to 56, "জুমআ" to 62, "মুলক" to 67, "মূলক" to 67, "মুজাম্মিল" to 73,
+            "নাবা" to 78,
+            "দোহা" to 93, "আদ-দোহা" to 93, "কদর" to 97, "ক্বদর" to 97, "জিলজাল" to 99, "তাকাছুর" to 102, "আছর" to 103,
+            "কাওসার" to 108, "কাউছার" to 108, "লাহাব" to 111, "এখলাস" to 112, "ইখলাছ" to 112, "নাস" to 114,
+        )
+        assertEquals(expected, expected.mapValues { SurahSearch.best(bundled, it.key)?.number })
+        assertEquals(emptyMap<String, Int>(), expected.filterNot { it.value in found(it.key) })
+    }
+
+    @Test
+    fun `a Bangla name finds its surah at every letter while it is typed`() {
+        val lost = banglaNames.flatMapIndexed { index, names ->
+            names.flatMap { name ->
+                // One key types a letter with its dot, so there is no য before a য়.
+                val typed = (1..name.length).filterNot { name.getOrNull(it) == '\u09BC' }.map(name::take)
+                typed.filterNot { index + 1 in found(it) }
+            }
+        }
+        assertEquals(emptyList<String>(), lost)
+    }
+
+    @Test
+    fun `a surah is asked for in Bangla by name or number, and other words ask for none`() {
+        val expected = mapOf(
+            "সূরা ইয়াসিন চালাও" to 36, "সূরা আর রহমান শোনাও" to 55, "সুরা মুলক প্লে করো" to 67, "play সূরা কাহফ" to 18,
+            "সূরা ১৮" to 18, "১৮ নম্বর সূরা চালাও" to 18, "সূরা নম্বর ৩৬" to 36,
+            "সূরা" to null, "গান চালাও" to null, "কিছু গান বাজাও" to null, "আল্লাহ" to null, "Allah" to null,
+        )
+        assertEquals(expected, expected.mapValues { SurahSearch.best(bundled, it.key)?.number })
+    }
+
+    @Test
+    fun `the word surah alone is no search yet in Bangla either, and Allah is no surah's name`() {
+        for (query in listOf("সূরা", "সুরা ", "সূরাহ")) assertEquals(query, bundled.size, found(query).size)
+        assertEquals(emptyList<Int>(), found("আল্লাহ"))
+    }
+
+    /** The names of [BanglaSurahNames] as the website has them, each surah's usual one first. */
+    private val banglaNames: List<List<String>> = BANGLA.split(',').map { it.trim().split('/') }
 
     /** All 114 surahs as bundled: number, English name, meaning and Arabic name. */
     private val bundled: List<Surah> = BUNDLED.trim().lines().map { line ->
@@ -261,4 +332,21 @@ private const val BUNDLED = """
 112|Al-Ikhlaas|Sincerity|سُورَةُ الإِخۡلَاصِ
 113|Al-Falaq|The Dawn|سُورَةُ الفَلَقِ
 114|An-Naas|Mankind|سُورَةُ النَّاسِ
+"""
+
+private const val BANGLA = """
+আল-ফাতিহা, আল-বাকারা, আলে ইমরান, আন-নিসা, আল-মায়িদা, আল-আনআম, আল-আরাফ, আল-আনফাল,
+আত-তাওবা/তওবা, ইউনুস, হুদ, ইউসুফ, আর-রাদ, ইবরাহীম, আল-হিজর, আন-নাহল, আল-ইসরা/বনী ইসরাঈল,
+আল-কাহফ/কাহাফ, মারইয়াম/মরিয়ম/মারিয়াম, ত্ব-হা/তাহা/তোয়াহা, আল-আম্বিয়া, আল-হজ্জ, আল-মুমিনুন,
+আন-নূর, আল-ফুরকান, আশ-শুআরা, আন-নামল, আল-কাসাস, আল-আনকাবুত, আর-রুম, লুকমান, আস-সাজদা, আল-আহযাব,
+সাবা, ফাতির, ইয়াসীন, আস-সাফফাত, সোয়াদ/সাদ, আয-যুমার, গাফির/আল-মুমিন, ফুসসিলাত/হা-মীম সাজদা,
+আশ-শূরা, আয-যুখরুফ, আদ-দুখান, আল-জাসিয়া, আল-আহকাফ, মুহাম্মাদ, আল-ফাতহ/ফাতাহ, আল-হুজুরাত, কাফ,
+আয-যারিয়াত, আত-তূর, আন-নাজম, আল-কামার, আর-রহমান/রাহমান, আল-ওয়াকিয়া, আল-হাদীদ, আল-মুজাদালা,
+আল-হাশর, আল-মুমতাহিনা, আস-সাফ, আল-জুমুআ/জুমা/জুমআ, আল-মুনাফিকুন, আত-তাগাবুন, আত-তালাক,
+আত-তাহরীম, আল-মুলক, আল-কলম, আল-হাক্কা, আল-মাআরিজ, নূহ, আল-জিন, আল-মুযযাম্মিল, আল-মুদ্দাসসির,
+আল-কিয়ামাহ, আল-ইনসান/আদ-দাহর, আল-মুরসালাত, আন-নাবা, আন-নাযিআত, আবাসা, আত-তাকবীর, আল-ইনফিতার,
+আল-মুতাফফিফীন, আল-ইনশিকাক, আল-বুরুজ, আত-তারিক, আল-আলা, আল-গাশিয়া, আল-ফজর, আল-বালাদ, আশ-শামস,
+আল-লাইল, আদ-দুহা, আশ-শারহ/আল-ইনশিরাহ, আত-তীন, আল-আলাক, আল-কদর, আল-বাইয়িনা,
+আয-যালযালা/আয-যিলযাল, আল-আদিয়াত, আল-কারিয়া, আত-তাকাসুর, আল-আসর, আল-হুমাযা, আল-ফীল, কুরাইশ,
+আল-মাউন, আল-কাউসার, আল-কাফিরুন, আন-নাসর, আল-মাসাদ/লাহাব, আল-ইখলাস, আল-ফালাক, আন-নাস
 """

@@ -29,8 +29,8 @@ Few features, each one made for listening:
   one-tap play), today's portion of your Khatm plan, the surahs heard lately and a glance at your progress. **Quran**: one search field
   for surah names, numbers and verse references: type `2:255` (in Western, Arabic-Indic or Bengali
   digits) to jump straight to the ayah. Browse by surah, by juz, or what is on the phone. Matching
-  tolerates spelling variation (Ikhlas/Ikhlaas, Yasin/Yaseen, undiacriticed Arabic). **Reels**: see
-  below. **You**: progress, saved passages, settings and About.
+  tolerates spelling variation (Ikhlas/Ikhlaas, Yasin/Yaseen, undiacriticed Arabic) and knows the Bangla
+  names (ইয়াসীন, সূরা বাকারা). **Reels**: see below. **You**: progress, saved passages, settings and About.
 - **Reels** — the Quran a passage at a time, swiped vertically: short, complete passages (1 to 5
   ayahs that never start or stop mid-sentence nor cross a ruku), shuffled without repeats and
   favouring what you haven't heard, each recited as it comes to rest, in your recitation mode and
