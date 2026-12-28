@@ -44,6 +44,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.presentation.components.CenteredMessage
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
+import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.resources.Res
@@ -175,8 +176,9 @@ private fun Ayah(ayah: HifzAyahUi, state: HifzSessionUiState, pointer: WordPoint
                 textAlign = TextAlign.Center,
                 keepCurrentLineInView = true,
             )
+            val given = if (ayah.translation == null) Celestial.spacing.lg else 0.dp
+            Spacer(Modifier.height(lowMarksRoom(Celestial.quran.title, given)))
             if (ayah.translation != null) {
-                Spacer(Modifier.height(Celestial.spacing.lg))
                 BasicText(
                     ayah.translation,
                     style = Celestial.type.body.forTranslation(ayah.source).copy(

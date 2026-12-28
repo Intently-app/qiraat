@@ -43,6 +43,7 @@ import dev.sadakat.qiraat.core.domain.hifz.HifzMark
 import dev.sadakat.qiraat.wear.R
 import dev.sadakat.qiraat.wear.presentation.ScreenHeader
 import dev.sadakat.qiraat.wear.presentation.ScreenMessage
+import dev.sadakat.qiraat.wear.presentation.theme.lowMarksRoom
 
 @Composable
 fun RevisionRoute(onDone: () -> Unit, modifier: Modifier = Modifier, viewModel: RevisionViewModel = hiltViewModel()) {
@@ -110,7 +111,9 @@ fun RevisionScreen(
                     Words(stringResource(R.string.revise_step, uiState.number, uiState.count), quiet = true)
                 }
                 if (uiState.shown) {
-                    item(key = "arabic") { Arabic(ayah.arabic) }
+                    item(key = "arabic") {
+                        Arabic(ayah.arabic, Modifier.padding(bottom = lowMarksRoom(QiraatTheme.arabic.watchBody)))
+                    }
                     item(key = "play") {
                         Row(
                             stringResource(if (uiState.isPlaying) R.string.revise_pause else R.string.revise_play),
@@ -173,12 +176,12 @@ private fun Words(text: String, quiet: Boolean = false) = Text(
 
 /** Inset from the round edge, where its first lines would otherwise clip. */
 @Composable
-private fun Arabic(text: String, color: Color = QiraatTheme.colors.arabicText) = Text(
+private fun Arabic(text: String, modifier: Modifier = Modifier, color: Color = QiraatTheme.colors.arabicText) = Text(
     text = text,
     style = QiraatTheme.arabic.watchBody,
     color = color,
     textAlign = TextAlign.Center,
-    modifier = Modifier.fillMaxWidth().padding(horizontal = QiraatTheme.spacing.xl),
+    modifier = modifier.fillMaxWidth().padding(horizontal = QiraatTheme.spacing.xl),
 )
 
 @Composable

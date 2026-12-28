@@ -55,6 +55,7 @@ import dev.sadakat.qiraat.core.designsystem.component.WearTokens
 import dev.sadakat.qiraat.core.domain.player.PlaybackError
 import dev.sadakat.qiraat.wear.R
 import dev.sadakat.qiraat.wear.presentation.ScreenMessage
+import dev.sadakat.qiraat.wear.presentation.theme.lowMarksRoom
 import kotlinx.coroutines.delay
 
 private const val PAGES = 2
@@ -305,7 +306,8 @@ internal fun TextPage(uiState: WearNowPlayingUiState) {
                     // Inset from the round edge, where the first lines would otherwise clip.
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = QiraatTheme.spacing.xl),
+                        .padding(horizontal = QiraatTheme.spacing.xl)
+                        .padding(bottom = lowMarksRoom(QiraatTheme.arabic.watchBody)),
                 )
             }
             uiState.translation?.let { translation ->
@@ -317,7 +319,8 @@ internal fun TextPage(uiState: WearNowPlayingUiState) {
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = QiraatTheme.spacing.xl, vertical = QiraatTheme.spacing.sm),
+                            .padding(horizontal = QiraatTheme.spacing.xl)
+                            .padding(bottom = QiraatTheme.spacing.sm),
                     )
                 }
             }
