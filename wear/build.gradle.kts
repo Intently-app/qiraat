@@ -75,6 +75,9 @@ android {
         abortOnError = true
         warningsAsErrors = false
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+        // Wants %d for a number, which writes it in the digits of the phone's language. Every placeholder is a %s here
+        // (TextResourcesTest), and that takes anything.
+        disable += "StringFormatMatches"
     }
 }
 

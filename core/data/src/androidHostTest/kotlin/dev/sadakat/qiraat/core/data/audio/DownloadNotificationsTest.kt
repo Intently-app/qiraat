@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 
 @OptIn(UnstableApi::class)
@@ -47,6 +48,16 @@ class DownloadNotificationsTest {
     @Test
     fun `several surahs are counted`() {
         assertEquals("Downloading 3 surahs", progress(DownloadBatch(listOf(18, 36, 67), 0.1f)).title())
+    }
+
+    @Test
+    fun `numbers are written as in the English around them, in every language of the phone`() {
+        for (language in listOf("bn", "ar", "fa", "ne")) {
+            RuntimeEnvironment.setQualifiers(language)
+            val notification = progress(DownloadBatch(listOf(18, 36, 67), 0.64f))
+            assertEquals(language, "Downloading 3 surahs", notification.title())
+            assertEquals(language, "64%", notification.text())
+        }
     }
 
     @Test

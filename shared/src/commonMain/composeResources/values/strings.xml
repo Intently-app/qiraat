@@ -11,7 +11,6 @@
     <string name="onboarding_next">Continue</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_finish">Start listening</string>
-    <string name="onboarding_step">Step %1$d of %2$d</string>
 
     <!-- Listening -->
     <string name="onboarding_listening_title">How would you like to listen?</string>

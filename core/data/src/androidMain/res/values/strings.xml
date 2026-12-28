@@ -4,12 +4,12 @@
     <string name="quran_download_notification_title">Downloading surah audio</string>
     <string name="quran_download_one">Downloading %1$s</string>
     <!-- Two or more: one has its name, in quran_download_one. -->
-    <string name="quran_download_many">Downloading %d surahs</string>
-    <string name="quran_download_percent">%1$d%%</string>
+    <string name="quran_download_many">Downloading %s surahs</string>
+    <string name="quran_download_percent">%1$s%%</string>
     <string name="quran_download_waiting">Waiting for a network connection</string>
     <string name="quran_download_done">%1$s is ready offline</string>
     <string name="quran_download_done_text">It plays without a network connection</string>
     <string name="quran_download_failed">%1$s didn\'t finish downloading</string>
     <string name="quran_download_failed_text">Some ayahs couldn\'t be downloaded. Open Qira\'at to try again.</string>
-    <string name="quran_download_surah_fallback">Surah %1$d</string>
+    <string name="quran_download_surah_fallback">Surah %1$s</string>
 </resources>

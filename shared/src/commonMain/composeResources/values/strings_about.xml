@@ -2,7 +2,6 @@
 <resources>
     <!-- About: the version, where every text, voice and timing comes from, and privacy -->
     <string name="about_title">About &amp; credits</string>
-    <string name="about_open">About &amp; credits</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_tagline">A Quran player for phone and Wear OS: recitation ayah by ayah, Arabic first, then the translation.</string>
     <string name="about_tagline_ios">A Quran player: recitation ayah by ayah, Arabic first, then the translation.</string>
