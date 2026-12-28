@@ -17,7 +17,8 @@ class TextResourcesTest {
             assert(found.any { it.path.isShared } && found.any { !it.path.isShared }) { "No texts found" }
         }
 
-    private val number = Regex("""%(?:\d\$)?[^%a-zA-Z ]*[dfeg]""")
+    /** A placeholder that is no %s, such as %d, %2$02d or %.1f. */
+    private val typed = Regex("""%(?:\d+\$)?[-#+,(.0-9]*[a-rt-zA-Z]""")
 
     @Test
     fun `counted texts are pairs of strings, not plurals`() {
@@ -26,11 +27,11 @@ class TextResourcesTest {
     }
 
     @Test
-    fun `numbers go into Android texts as %s`() {
+    fun `every placeholder in Android texts is %s`() {
         val violations = texts.filterNot { it.path.isShared }.flatMap { file ->
-            file.readLines().filter(number::containsMatchIn).map { "${file.path}: ${it.trim()}" }
+            file.readLines().filter { it.replace("%%", "").contains(typed) }.map { "${file.path}: ${it.trim()}" }
         }
-        report(violations, "%d writes a number in the digits of the phone's language, %s as it is:")
+        report(violations, "%d and %f write a number in the digits of the phone's language, %s as it is:")
     }
 
     @Test
