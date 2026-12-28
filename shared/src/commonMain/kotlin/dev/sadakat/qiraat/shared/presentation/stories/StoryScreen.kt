@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.sadakat.qiraat.core.domain.model.Ayah
@@ -87,7 +88,7 @@ import org.jetbrains.compose.resources.stringResource
 internal const val REST_BEFORE_NEXT_SCENE_MS = 2_500L
 
 private const val PICTURE_SHARE = 0.7f
-private const val TEXT_SHARE = 0.52f
+private const val TEXT_SHARE = 0.36f
 private const val GROUND = 0.88f
 private val GROUND_FADE = 40.dp
 private const val LONG_SCENE_CHARS = 90
@@ -148,7 +149,14 @@ fun StoryScreen(
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Header(state, progress, actions)
             Spacer(Modifier.weight(1f))
-            SceneText(state, pointer, Modifier.fillMaxWidth().heightIn(max = tallest))
+            state.scene.picture.touch?.takeIf { state.waitsForTouch }?.let { touch ->
+                TouchButton(
+                    stringResource(touch),
+                    actions.onTouchPicture,
+                    Modifier.align(Alignment.CenterHorizontally).padding(bottom = Celestial.spacing.sm),
+                )
+            }
+            SceneText(state, pointer, tallest, Modifier.fillMaxWidth())
             Controls(state, actions)
         }
     }
@@ -242,9 +250,12 @@ private fun Header(state: StoryUiState, progress: () -> Float, actions: StoryAct
     }
 }
 
-/** The scene's ayahs with their meaning, and where they are in the Quran. A long one scrolls. */
+/**
+ * The scene's ayahs with their meaning, up to [tallest] and scrolling past it, so that the picture always keeps its
+ * place; and under them, always in sight, where they are in the Quran.
+ */
 @Composable
-private fun SceneText(state: StoryUiState, pointer: WordPointer, modifier: Modifier = Modifier) {
+private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, modifier: Modifier = Modifier) {
     val text = state.text ?: return
     val scroll = rememberScrollState()
     LaunchedEffect(state.current) { scroll.scrollTo(0) }
@@ -253,15 +264,21 @@ private fun SceneText(state: StoryUiState, pointer: WordPointer, modifier: Modif
         modifier
             // Its own ground: a tall text reaches up over the picture.
             .drawBehind { drawRect(Brush.verticalGradient(ground, startY = 0f, endY = GROUND_FADE.toPx())) }
-            .verticalScroll(scroll)
-            .padding(horizontal = Celestial.spacing.gutter)
-            .padding(top = GROUND_FADE),
+            .padding(horizontal = Celestial.spacing.gutter),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Celestial.spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Celestial.spacing.md),
     ) {
-        for (ayah in text.ayahs) {
-            val reciting = state.playback?.ayah == ayah.number
-            SceneAyah(ayah, if (reciting) pointer else WordPointer.Off, state.translation?.let(ayah::translation))
+        Column(
+            Modifier
+                .heightIn(max = tallest)
+                .verticalScroll(scroll)
+                .padding(top = GROUND_FADE),
+            verticalArrangement = Arrangement.spacedBy(Celestial.spacing.lg),
+        ) {
+            for (ayah in text.ayahs) {
+                val reciting = state.playback?.ayah == ayah.number
+                SceneAyah(ayah, if (reciting) pointer else WordPointer.Off, state.translation?.let(ayah::translation))
+            }
         }
         BasicText(
             stringResource(
@@ -296,55 +313,45 @@ private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?) {
     }
 }
 
-/** What the picture asks for, if it does; then back, pause and next. */
+/** Back, pause and next. */
 @Composable
 private fun Controls(state: StoryUiState, actions: StoryActions) {
-    val touch = state.scene.picture.touch
     val playing = state.playback?.isPlaying == true || state.playback?.isBuffering == true
-    Column(
+    Row(
         Modifier.fillMaxWidth().padding(horizontal = Celestial.spacing.lg, vertical = Celestial.spacing.md),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Celestial.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (touch != null) {
-            // Its place stays when it goes, so the text above doesn't move.
-            Box(Modifier.heightIn(min = Celestial.shapes.touchTarget)) {
-                if (state.waitsForTouch) TouchButton(stringResource(touch), actions.onTouchPicture)
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (state.current > 0) {
-                    QuietButton(
-                        stringResource(Res.string.story_back),
-                        onClick = { actions.onOpenScene(state.current - 1) },
-                        modifier = Modifier.testTag("story_back"),
-                    )
-                }
-            }
-            GlyphButton(
-                if (playing) CelestialIcons.Pause else CelestialIcons.Play,
-                stringResource(if (playing) Res.string.story_pause else Res.string.story_play),
-                actions.onTogglePlay,
-                modifier = Modifier.testTag("story_play"),
-            )
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                PrimaryButton(
-                    stringResource(if (state.isLast) Res.string.story_again else Res.string.story_next),
-                    onClick = { actions.onOpenScene(if (state.isLast) 0 else state.current + 1) },
-                    modifier = Modifier.testTag("story_next"),
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (state.current > 0) {
+                QuietButton(
+                    stringResource(Res.string.story_back),
+                    onClick = { actions.onOpenScene(state.current - 1) },
+                    modifier = Modifier.testTag("story_back"),
                 )
             }
+        }
+        GlyphButton(
+            if (playing) CelestialIcons.Pause else CelestialIcons.Play,
+            stringResource(if (playing) Res.string.story_pause else Res.string.story_play),
+            actions.onTogglePlay,
+            modifier = Modifier.testTag("story_play"),
+        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            PrimaryButton(
+                stringResource(if (state.isLast) Res.string.story_again else Res.string.story_next),
+                onClick = { actions.onOpenScene(if (state.isLast) 0 else state.current + 1) },
+                modifier = Modifier.testTag("story_next"),
+            )
         }
     }
 }
 
-/** What a touch does to the picture, in a thin gold ring: an offer, quieter than Next. */
+/** What a touch does to the picture, over it, in a thin gold ring: an offer, quieter than Next. */
 @Composable
-private fun TouchButton(text: String, onClick: () -> Unit) {
+private fun TouchButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = Celestial.colors
     Box(
-        Modifier
+        modifier
             .heightIn(min = Celestial.shapes.touchTarget)
             .clip(CircleShape)
             .background(ScenePaint.night.copy(alpha = 0.6f))
