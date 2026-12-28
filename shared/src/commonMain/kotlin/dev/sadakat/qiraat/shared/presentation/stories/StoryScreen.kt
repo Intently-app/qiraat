@@ -106,6 +106,9 @@ private const val GROUND = 0.88f
 private val GROUND_FADE = 40.dp
 private val EDGE_FADE = 36.dp
 private const val LONG_SCENE_CHARS = 90
+
+/** How far marks hang below a line of the story, in ems: the small meem under 37:142's last word reaches 0.6. */
+private const val LOW_MARKS_EM = 0.7f
 private const val CROSSFADE_MS = 700
 
 internal val Story.title: StringResource
@@ -284,7 +287,10 @@ private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, mo
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Celestial.spacing.md),
     ) {
-        val clearOfTheFade = with(LocalDensity.current) { remember(this) { ClearOf(EDGE_FADE.toPx()) } }
+        val lowMarks = roomForLowMarks()
+        val clearOfTheFade = with(LocalDensity.current) {
+            remember(this, lowMarks) { ClearOf(EDGE_FADE.toPx(), lowMarks.toPx()) }
+        }
         CompositionLocalProvider(LocalBringIntoViewSpec provides clearOfTheFade) {
             Column(
                 Modifier
@@ -323,10 +329,11 @@ private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?) {
             keepCurrentLineInView = true,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = ayah.arabic },
         )
+        // Else a meaning would run into the marks, and the scrolling box would cut them off where none follows.
+        Spacer(Modifier.height(roomForLowMarks()))
         if (translation != null) {
             val requester = remember { BringIntoViewRequester() }
             LaunchedEffect(pointer) { if (pointer == WordPointer.Translating) requester.bringIntoView() }
-            Spacer(Modifier.height(Celestial.spacing.md))
             BasicText(
                 translation,
                 style = Celestial.type.body.copy(color = Celestial.colors.ink, textAlign = TextAlign.Center),
@@ -336,14 +343,21 @@ private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?) {
     }
 }
 
-/** Brings what is recited or read aloud fully out of the faded [edge]s; from its beginning, if it is too tall. */
+@Composable
+private fun roomForLowMarks(): Dp =
+    with(LocalDensity.current) { (Celestial.quran.display.fontSize * LOW_MARKS_EM).toDp() }
+
+/**
+ * Brings what is recited or read aloud fully out of the faded [edge]s, with the [marks] that hang below it; from its
+ * beginning, if it is too tall.
+ */
 @OptIn(ExperimentalFoundationApi::class)
-internal class ClearOf(private val edge: Float) : BringIntoViewSpec {
+internal class ClearOf(private val edge: Float, private val marks: Float) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         val above = offset - edge
-        val below = offset + size + edge - containerSize
+        val below = offset + size + marks + edge - containerSize
         return when {
-            above < 0f || size + 2 * edge > containerSize -> above
+            above < 0f || size + marks + 2 * edge > containerSize -> above
             below > 0f -> below
             else -> 0f
         }

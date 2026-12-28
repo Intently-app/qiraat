@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.Ayah
 import dev.sadakat.qiraat.core.domain.model.Revelation
 import dev.sadakat.qiraat.core.domain.model.Surah
@@ -20,6 +21,7 @@ import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.stories.Story
 import dev.sadakat.qiraat.shared.designsystem.Celestial
+import dev.sadakat.qiraat.shared.designsystem.CelestialTheme
 import dev.sadakat.qiraat.shared.designsystem.captureGolden
 import dev.sadakat.qiraat.shared.designsystem.onSmallPhone
 import dev.sadakat.qiraat.shared.designsystem.phoneSnapshot
@@ -127,6 +129,26 @@ class StoryScreenshotTest {
     @Test
     fun vineOnASmallPhone() = sceneOnASmallPhone(6, touched = 1)
 
+    /** Nothing stands below the Arabic here, and the small meem under its last word is whole. */
+    @Test
+    fun deepInArabicOnly() = phoneSnapshot(golden(3, "_arabic"), night = true, reduceMotion = true) {
+        Scene(state(3).copy(translation = null))
+    }
+
+    /** The last line at its largest on a small phone, scrolled to: its marks are whole here too. */
+    @Test
+    fun townInLargeArabicOnlyOnASmallPhone() {
+        val state = state(7).copy(translation = null, playback = reciting(148))
+        val content = @Composable {
+            CelestialTheme(night = true, reduceMotion = true, arabicScale = ArabicTextSize.XXLARGE.scale, clock = {
+                0f
+            }) {
+                Scene(state, WordPointer.Reciting(3))
+            }
+        }
+        onSmallPhone(night = true, content = content) { onRoot().captureGolden(golden(7, "_small_large_arabic")) }
+    }
+
     /** The second ayah while it is recited: its line stands clear of the faded edge, marks and all. */
     @Test
     fun secondAyahOnASmallPhone() {
@@ -138,10 +160,11 @@ class StoryScreenshotTest {
 
     @Test
     fun `what is recited is brought clear of the faded edges, and from its beginning when it is too tall`() {
-        val clear = ClearOf(edge = 36f)
+        val clear = ClearOf(edge = 36f, marks = 10f)
         val place = 200f
         assertEquals("in the middle it stays", 0f, clear.calculateScrollDistance(60f, 50f, place), 0f)
-        assertEquals("in the lower edge", 26f, clear.calculateScrollDistance(140f, 50f, place), 0f)
+        assertEquals("in the lower edge", 36f, clear.calculateScrollDistance(140f, 50f, place), 0f)
+        assertEquals("only its marks in it", 6f, clear.calculateScrollDistance(110f, 50f, place), 0f)
         assertEquals("in the upper edge", -26f, clear.calculateScrollDistance(10f, 50f, place), 0f)
         assertEquals("too tall", 24f, clear.calculateScrollDistance(60f, 180f, place), 0f)
     }
