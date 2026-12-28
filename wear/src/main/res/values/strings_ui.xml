@@ -8,15 +8,15 @@
     <string name="juz_title">Juz</string>
     <string name="downloaded_title">Downloaded</string>
     <string name="by_juz">By juz</string>
-    <string name="downloaded_surahs">Downloaded (%1$d)</string>
+    <string name="downloaded_surahs">Downloaded (%1$s)</string>
     <string name="recitation">Recitation · %1$s</string>
     <string name="now_playing">Now playing</string>
     <string name="continue_chip">Continue %1$s</string>
     <string name="loading">Loading…</string>
-    <string name="revise_row">Revise (%1$d)</string>
+    <string name="revise_row">Revise (%1$s)</string>
     <!-- Revising memorised ayahs -->
-    <string name="revise_title">Recite %1$d:%2$d</string>
-    <string name="revise_step">%1$d of %2$d</string>
+    <string name="revise_title">Recite %1$s:%2$s</string>
+    <string name="revise_step">%1$s of %2$s</string>
     <string name="revise_after">After</string>
     <string name="revise_from_start">From the start of the surah</string>
     <string name="revise_show">Show</string>
@@ -28,18 +28,18 @@
     <string name="revise_done_new">All revised. New ayahs wait on the phone.</string>
     <string name="revise_done_action">Done</string>
     <!-- Surah list -->
-    <string name="surah_label">%1$d · %2$s</string>
-    <string name="surah_fallback_name">Surah %1$d</string>
-    <string name="ayah_count">%1$d ayahs</string>
-    <string name="ayah_count_secondary">%1$d ayahs · %2$s</string>
+    <string name="surah_label">%1$s · %2$s</string>
+    <string name="surah_fallback_name">Surah %1$s</string>
+    <string name="ayah_count">%1$s ayahs</string>
+    <string name="ayah_count_secondary">%1$s ayahs · %2$s</string>
     <string name="download_state_downloaded">Downloaded</string>
     <string name="download_state_failed">Failed</string>
-    <string name="download_progress">%1$d%%</string>
+    <string name="download_progress">%1$s%%</string>
     <string name="downloaded_list_empty">Nothing downloaded yet. Open a surah to download its audio.</string>
 
     <!-- Juz list -->
-    <string name="juz_label">Juz %1$d</string>
-    <string name="juz_start">%1$s %2$d:%3$d</string>
+    <string name="juz_label">Juz %1$s</string>
+    <string name="juz_start">%1$s %2$s:%3$s</string>
 
     <!-- Recitation mode picker -->
     <string name="recitation_header">Recitation</string>
@@ -56,7 +56,7 @@
 
     <!-- Now playing -->
     <string name="nothing_playing">Nothing playing</string>
-    <string name="ayah_position">%1$d:%2$d</string>
+    <string name="ayah_position">%1$s:%2$s</string>
     <string name="bismillah">Bismillah</string>
     <string name="bismillah_arabic">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</string>
     <string name="previous_ayah">Previous ayah</string>
@@ -81,8 +81,8 @@
     <string name="play_on">Play next</string>
     <string name="sleep_header">Sleep timer</string>
     <string name="sleep_off">Off</string>
-    <string name="sleep_minutes">%1$d min</string>
+    <string name="sleep_minutes">%1$s min</string>
     <string name="sleep_end_of_surah">End of surah</string>
-    <string name="sleep_remaining">%1$d min left</string>
+    <string name="sleep_remaining">%1$s min left</string>
     <string name="sleep_stops_at_surah_end">Stops at the end of the surah</string>
 </resources>

@@ -26,6 +26,7 @@ tasks.withType<Test>().configureEach {
     inputs.files(
         fileTree(rootDir) {
             include("*/src/**/*.kt", "*/*/src/**/*.kt")
+            include("*/src/**/values/*.xml", "*/*/src/**/values/*.xml")
             exclude("**/build/**")
         },
     ).withPropertyName("projectSources").withPathSensitivity(PathSensitivity.RELATIVE)

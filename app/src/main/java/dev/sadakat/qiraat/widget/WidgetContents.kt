@@ -30,6 +30,7 @@ import androidx.glance.text.TextAlign
 import dev.sadakat.qiraat.R
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.shared.designsystem.CelestialShapes
+import java.util.Locale
 
 /** Surah and ayah with play/pause, or an invitation while nothing has been played. */
 @Composable
@@ -137,7 +138,11 @@ internal fun ProgressContent(state: ProgressState, look: WidgetLook, onOpen: Act
             )
             Spacer(GlanceModifier.height(Space.sm))
             Text(
-                context.getString(R.string.widget_progress_ayahs, state.ayahsHeard, QuranMeta.TOTAL_AYAHS),
+                context.getString(
+                    R.string.widget_progress_ayahs,
+                    grouped(state.ayahsHeard),
+                    grouped(QuranMeta.TOTAL_AYAHS),
+                ),
                 style = look.caption,
             )
         }
@@ -147,3 +152,6 @@ internal fun ProgressContent(state: ProgressState, look: WidgetLook, onOpen: Act
 internal fun Context.px(dp: Dp): Int = (dp.value * resources.displayMetrics.density).toInt()
 
 private const val PERCENT = 100
+
+/** 6,236: as the English text around it writes it, whatever the phone's language. */
+private fun grouped(number: Int): String = String.format(Locale.ENGLISH, "%,d", number)

@@ -5,5 +5,5 @@
     <string name="car_surahs">Surahs</string>
     <string name="car_downloaded">Downloaded</string>
     <string name="car_continue">Continue listening</string>
-    <string name="car_place">%1$s %2$d:%3$d</string>
+    <string name="car_place">%1$s %2$s:%3$s</string>
 </resources>
