@@ -24,19 +24,20 @@ import dev.sadakat.qiraat.shared.designsystem.kit.Glyph
 import dev.sadakat.qiraat.shared.designsystem.kit.GlyphButton
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
+import dev.sadakat.qiraat.shared.presentation.components.countedText
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.hifz_change_plan
 import dev.sadakat.qiraat.shared.resources.hifz_day_done
 import dev.sadakat.qiraat.shared.resources.hifz_goal_learned
 import dev.sadakat.qiraat.shared.resources.hifz_new
 import dev.sadakat.qiraat.shared.resources.hifz_new_and_revise
+import dev.sadakat.qiraat.shared.resources.hifz_new_one
 import dev.sadakat.qiraat.shared.resources.hifz_offer_text
 import dev.sadakat.qiraat.shared.resources.hifz_offer_title
 import dev.sadakat.qiraat.shared.resources.hifz_progress
 import dev.sadakat.qiraat.shared.resources.hifz_start_day
 import dev.sadakat.qiraat.shared.resources.hifz_to_revise
 import dev.sadakat.qiraat.shared.resources.hifz_tomorrow
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Home's memorising: what today asks for, or, without a plan, the offer to make one. */
@@ -130,7 +131,7 @@ private fun share(part: Int, all: Int): Float = if (all == 0) 1f else part.toFlo
 /** "3 new ayahs, 5 to revise", or only the one there is. */
 @Composable
 private fun asked(day: HifzDay): String {
-    val new = pluralStringResource(Res.plurals.hifz_new, day.new.size, day.new.size)
+    val new = countedText(day.new.size, Res.string.hifz_new_one, Res.string.hifz_new, day.new.size)
     val review = stringResource(Res.string.hifz_to_revise, day.review.size)
     return when {
         day.review.isEmpty() -> new

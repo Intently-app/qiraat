@@ -4,10 +4,8 @@
     <string name="hifz_offer_title">Memorise with a plan</string>
     <string name="hifz_offer_text">A few ayahs a day, and the earlier ones back before they fade</string>
     <string name="hifz_progress">Memorising · %1$d of %2$d ayahs</string>
-    <plurals name="hifz_new">
-        <item quantity="one">%1$d new ayah</item>
-        <item quantity="other">%1$d new ayahs</item>
-    </plurals>
+    <string name="hifz_new_one">%1$d new ayah</string>
+    <string name="hifz_new">%1$d new ayahs</string>
     <string name="hifz_to_revise">%1$d to revise</string>
     <!-- %1$s: "3 new ayahs"; %2$s: "5 to revise" -->
     <string name="hifz_new_and_revise">%1$s, %2$s</string>
@@ -24,10 +22,9 @@
     <string name="hifz_repeats_option">%1$d×</string>
     <string name="hifz_last_first">Start from the last surah</string>
     <string name="hifz_last_first_detail">As most begin Juz 30, with An-Nas</string>
-    <plurals name="hifz_days_to_learn">
-        <item quantity="one">%1$d ayah, learnt in %2$d day.</item>
-        <item quantity="other">%1$d ayahs, learnt in %2$d days.</item>
-    </plurals>
+    <string name="hifz_days_to_learn_one">%1$d ayah, learnt in %2$d day.</string>
+    <string name="hifz_days_to_learn_one_day">%1$d ayahs, learnt in %2$d day.</string>
+    <string name="hifz_days_to_learn">%1$d ayahs, learnt in %2$d days.</string>
     <string name="hifz_revision_a_day">Revision grows with them, up to about %1$d a day, and more after slips.</string>
     <string name="hifz_choose_surahs">Choose the surahs to memorise</string>
     <string name="hifz_start">Start</string>

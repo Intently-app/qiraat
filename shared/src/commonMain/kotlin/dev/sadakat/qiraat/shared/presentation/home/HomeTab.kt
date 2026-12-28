@@ -43,6 +43,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
 import dev.sadakat.qiraat.shared.designsystem.kit.OctagramBadge
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
+import dev.sadakat.qiraat.shared.presentation.components.countedText
 import dev.sadakat.qiraat.shared.presentation.components.listenTime
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzActions
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzCard
@@ -60,15 +61,16 @@ import dev.sadakat.qiraat.shared.resources.home_continue_listening
 import dev.sadakat.qiraat.shared.resources.home_now_playing
 import dev.sadakat.qiraat.shared.resources.home_progress_heard
 import dev.sadakat.qiraat.shared.resources.home_progress_line
+import dev.sadakat.qiraat.shared.resources.home_progress_line_one
 import dev.sadakat.qiraat.shared.resources.home_recently_heard
 import dev.sadakat.qiraat.shared.resources.home_wordmark
 import dev.sadakat.qiraat.shared.resources.home_wordmark_arabic
 import dev.sadakat.qiraat.shared.resources.player_pause
 import dev.sadakat.qiraat.shared.resources.player_play
 import dev.sadakat.qiraat.shared.resources.progress_full_rounds
+import dev.sadakat.qiraat.shared.resources.progress_full_rounds_one
 import dev.sadakat.qiraat.shared.resources.progress_into_round
 import dev.sadakat.qiraat.shared.resources.surah_fallback_name
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -316,7 +318,12 @@ private fun RecentTile(row: ProgressRowUi, onClick: () -> Unit) {
             )
             BasicText(
                 if (row.rounds > 0) {
-                    pluralStringResource(Res.plurals.progress_full_rounds, row.rounds, row.rounds)
+                    countedText(
+                        row.rounds,
+                        Res.string.progress_full_rounds_one,
+                        Res.string.progress_full_rounds,
+                        row.rounds,
+                    )
                 } else {
                     stringResource(Res.string.progress_into_round, (row.nextRoundProgress * 100).roundToInt(), 1)
                 },
@@ -373,9 +380,10 @@ private fun ProgressGlance(progress: ProgressUiState, onClick: () -> Unit, modif
                     style = Celestial.type.title.copy(color = colors.ink),
                 )
                 BasicText(
-                    pluralStringResource(
-                        Res.plurals.home_progress_line,
+                    countedText(
                         progress.rows.size,
+                        Res.string.home_progress_line_one,
+                        Res.string.home_progress_line,
                         listenTime(progress.listenedMs),
                         progress.rows.size,
                     ),

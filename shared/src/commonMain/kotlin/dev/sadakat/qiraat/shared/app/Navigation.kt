@@ -26,6 +26,7 @@ import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.Speakers
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.kit.Toast
+import dev.sadakat.qiraat.shared.presentation.components.countedText
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzActions
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzPlanSheet
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzSessionActions
@@ -68,8 +69,8 @@ import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.ayah_copied
 import dev.sadakat.qiraat.shared.resources.no_watch_found
 import dev.sadakat.qiraat.shared.resources.sent_to_watch
+import dev.sadakat.qiraat.shared.resources.sent_to_watch_one
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Where the screens lead; [AppNavigation] binds it to the nav controller. */
@@ -235,7 +236,13 @@ private fun PlanKhatm(viewModel: KhatmViewModel, state: KhatmUiState, onDismiss:
 
 @Composable
 private fun ReaderMessage.text(): String = when (this) {
-    is ReaderMessage.SentToWatch -> pluralStringResource(Res.plurals.sent_to_watch, watches, watches)
+    is ReaderMessage.SentToWatch -> countedText(
+        watches,
+        Res.string.sent_to_watch_one,
+        Res.string.sent_to_watch,
+        watches,
+    )
+
     ReaderMessage.NoWatch -> stringResource(Res.string.no_watch_found)
 }
 

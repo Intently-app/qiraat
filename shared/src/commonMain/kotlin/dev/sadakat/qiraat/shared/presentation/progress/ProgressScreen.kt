@@ -43,6 +43,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.presentation.components.CenteredMessage
 import dev.sadakat.qiraat.shared.presentation.components.ScreenHeader
+import dev.sadakat.qiraat.shared.presentation.components.countedText
 import dev.sadakat.qiraat.shared.presentation.components.listenTime
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.progress_ayahs_heard
@@ -51,8 +52,10 @@ import dev.sadakat.qiraat.shared.resources.progress_coverage_line
 import dev.sadakat.qiraat.shared.resources.progress_empty_text
 import dev.sadakat.qiraat.shared.resources.progress_empty_title
 import dev.sadakat.qiraat.shared.resources.progress_full_rounds
+import dev.sadakat.qiraat.shared.resources.progress_full_rounds_one
 import dev.sadakat.qiraat.shared.resources.progress_into_round
 import dev.sadakat.qiraat.shared.resources.progress_listens
+import dev.sadakat.qiraat.shared.resources.progress_listens_one
 import dev.sadakat.qiraat.shared.resources.progress_of_ayahs_heard
 import dev.sadakat.qiraat.shared.resources.progress_order_by_number
 import dev.sadakat.qiraat.shared.resources.progress_order_most_heard
@@ -65,8 +68,8 @@ import dev.sadakat.qiraat.shared.resources.progress_reset_text_no_watch
 import dev.sadakat.qiraat.shared.resources.progress_reset_title
 import dev.sadakat.qiraat.shared.resources.progress_title
 import dev.sadakat.qiraat.shared.resources.progress_whole_quran_rounds
+import dev.sadakat.qiraat.shared.resources.progress_whole_quran_rounds_one
 import dev.sadakat.qiraat.shared.resources.surah_fallback_name
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -183,7 +186,12 @@ private fun Summary(state: ProgressUiState) {
             )
             if (state.rounds > 0) {
                 BasicText(
-                    pluralStringResource(Res.plurals.progress_whole_quran_rounds, state.rounds, state.rounds),
+                    countedText(
+                        state.rounds,
+                        Res.string.progress_whole_quran_rounds_one,
+                        Res.string.progress_whole_quran_rounds,
+                        state.rounds,
+                    ),
                     style = Celestial.type.caption.copy(color = colors.accent),
                 )
             }
@@ -216,8 +224,18 @@ private fun ProgressRow(row: ProgressRowUi, onClick: () -> Unit) {
             }
             BasicText(
                 listOf(
-                    pluralStringResource(Res.plurals.progress_full_rounds, row.rounds, row.rounds),
-                    pluralStringResource(Res.plurals.progress_listens, row.totalListens, row.totalListens),
+                    countedText(
+                        row.rounds,
+                        Res.string.progress_full_rounds_one,
+                        Res.string.progress_full_rounds,
+                        row.rounds,
+                    ),
+                    countedText(
+                        row.totalListens,
+                        Res.string.progress_listens_one,
+                        Res.string.progress_listens,
+                        row.totalListens,
+                    ),
                     stringResource(
                         Res.string.progress_into_round,
                         (row.nextRoundProgress * 100).roundToInt(),

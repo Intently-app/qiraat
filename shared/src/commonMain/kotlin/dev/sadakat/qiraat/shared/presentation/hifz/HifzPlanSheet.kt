@@ -29,12 +29,15 @@ import dev.sadakat.qiraat.shared.designsystem.kit.PrimaryButton
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.designsystem.kit.Stepper
 import dev.sadakat.qiraat.shared.designsystem.kit.ToggleRow
+import dev.sadakat.qiraat.shared.presentation.components.countedText
 import dev.sadakat.qiraat.shared.presentation.khatm.GoalChoice
 import dev.sadakat.qiraat.shared.presentation.khatm.GoalKind
 import dev.sadakat.qiraat.shared.presentation.khatm.KhatmDraft
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.hifz_choose_surahs
 import dev.sadakat.qiraat.shared.resources.hifz_days_to_learn
+import dev.sadakat.qiraat.shared.resources.hifz_days_to_learn_one
+import dev.sadakat.qiraat.shared.resources.hifz_days_to_learn_one_day
 import dev.sadakat.qiraat.shared.resources.hifz_edit_title
 import dev.sadakat.qiraat.shared.resources.hifz_end
 import dev.sadakat.qiraat.shared.resources.hifz_end_confirm
@@ -49,7 +52,6 @@ import dev.sadakat.qiraat.shared.resources.hifz_repeats_option
 import dev.sadakat.qiraat.shared.resources.hifz_revision_a_day
 import dev.sadakat.qiraat.shared.resources.hifz_save
 import dev.sadakat.qiraat.shared.resources.hifz_start
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Making a memorising plan, or changing the one there is. */
@@ -138,10 +140,16 @@ internal fun ColumnScope.HifzPlanSheetContent(
 }
 
 @Composable
-private fun daysToLearn(goal: KhatmGoal, newPerDay: Int): String {
+internal fun daysToLearn(goal: KhatmGoal, newPerDay: Int): String {
     val ayahs = remember(goal) { goal.ayahs.size }
     val days = HifzSchedule.daysToLearn(ayahs, newPerDay)
-    val learnt = pluralStringResource(Res.plurals.hifz_days_to_learn, ayahs, ayahs, days)
+    val learnt = countedText(
+        ayahs,
+        Res.string.hifz_days_to_learn_one,
+        if (days == 1) Res.string.hifz_days_to_learn_one_day else Res.string.hifz_days_to_learn,
+        ayahs,
+        days,
+    )
     val revision = HifzSchedule.mostToRevise(ayahs, newPerDay)
     return if (revision == 0) learnt else "$learnt " + stringResource(Res.string.hifz_revision_a_day, revision)
 }

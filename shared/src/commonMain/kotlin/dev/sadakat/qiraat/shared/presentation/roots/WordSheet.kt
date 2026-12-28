@@ -29,12 +29,15 @@ import dev.sadakat.qiraat.shared.designsystem.kit.CelestialSheet
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
 import dev.sadakat.qiraat.shared.designsystem.kit.GlyphButton
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
+import dev.sadakat.qiraat.shared.presentation.components.countedText
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.ayah_actions_title
 import dev.sadakat.qiraat.shared.resources.root_base
 import dev.sadakat.qiraat.shared.resources.root_elsewhere
 import dev.sadakat.qiraat.shared.resources.root_elsewhere_none
+import dev.sadakat.qiraat.shared.resources.root_elsewhere_one
 import dev.sadakat.qiraat.shared.resources.root_elsewhere_same_word
+import dev.sadakat.qiraat.shared.resources.root_elsewhere_same_word_one
 import dev.sadakat.qiraat.shared.resources.root_hear
 import dev.sadakat.qiraat.shared.resources.root_kind
 import dev.sadakat.qiraat.shared.resources.root_more
@@ -44,7 +47,6 @@ import dev.sadakat.qiraat.shared.resources.root_previous
 import dev.sadakat.qiraat.shared.resources.root_root
 import dev.sadakat.qiraat.shared.resources.root_source
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** A word of the Quran: its meaning, root and form, and the other places its root occurs. */
@@ -169,9 +171,10 @@ private fun Elsewhere(state: WordSheetUi, placeCount: Int, isDerived: Boolean, a
             return@Column
         }
         Eyebrow(
-            pluralStringResource(
-                if (isDerived) Res.plurals.root_elsewhere else Res.plurals.root_elsewhere_same_word,
+            countedText(
                 placeCount,
+                if (isDerived) Res.string.root_elsewhere_one else Res.string.root_elsewhere_same_word_one,
+                if (isDerived) Res.string.root_elsewhere else Res.string.root_elsewhere_same_word,
                 placeCount,
             ),
         )
