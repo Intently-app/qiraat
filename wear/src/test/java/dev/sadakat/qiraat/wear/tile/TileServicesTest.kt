@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.wear.protolayout.DeviceParametersBuilders
 import androidx.wear.protolayout.expression.VersionBuilders.VersionInfo
 import androidx.wear.tiles.RequestBuilders.TileRequest
+import androidx.wear.tiles.TileService
 import androidx.wear.tiles.testing.TestTileClient
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -18,21 +19,26 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
 /**
- * The real, Hilt-injected tile service: it's created (found on a Galaxy Watch: a constructor quirk
- * crashed its injection) and answers a tile request with the "nothing yet" layout on a fresh install.
+ * The real, Hilt-injected tile services: each is created (found on a Galaxy Watch: a constructor quirk
+ * crashed the injection) and answers a tile request with what it shows on a fresh install.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 @Config(application = HiltTestApplication::class)
-class QuranTileServiceTest {
+class TileServicesTest {
 
     @get:Rule
     val hilt = HiltAndroidRule(this)
 
     @Test
-    fun `the service is created and answers a tile request`() {
+    fun `the Quran tile asks for a first surah`() = assertShows("Choose a surah to start listening", QuranTileService())
+
+    @Test
+    fun `the Khatm tile asks for a plan`() = assertShows("Plan a Khatm in Qira’at on your phone", KhatmTileService())
+
+    private fun assertShows(text: String, service: TileService) {
         // The client creates and binds the service, which runs Hilt's injection in onCreate.
-        val client = TestTileClient(QuranTileService()) { it.run() }
+        val client = TestTileClient(service) { it.run() }
 
         val request = TileRequest.Builder().setDeviceConfiguration(device()).build()
         val future = client.requestTile(request)
@@ -44,7 +50,7 @@ class QuranTileServiceTest {
         }
 
         val layout = future.get().tileTimeline.toString()
-        assertTrue(layout, layout.contains("Choose a surah to start listening"))
+        assertTrue(layout, layout.contains(text))
     }
 
     private fun device() = DeviceParametersBuilders.DeviceParameters.Builder()
