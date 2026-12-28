@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.shared.presentation.stories
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,19 +20,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -91,6 +99,7 @@ private const val PICTURE_SHARE = 0.7f
 private const val TEXT_SHARE = 0.36f
 private const val GROUND = 0.88f
 private val GROUND_FADE = 40.dp
+private val EDGE_FADE = 36.dp
 private const val LONG_SCENE_CHARS = 90
 private const val CROSSFADE_MS = 700
 
@@ -252,13 +261,14 @@ private fun Header(state: StoryUiState, progress: () -> Float, actions: StoryAct
 
 /**
  * The scene's ayahs with their meaning, up to [tallest] and scrolling past it, so that the picture always keeps its
- * place; and under them, always in sight, where they are in the Quran.
+ * place; and under them, always in sight, where they are in the Quran. A text with more to come fades at that edge,
+ * and follows by itself what is being recited or read aloud.
  */
 @Composable
 private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, modifier: Modifier = Modifier) {
     val text = state.text ?: return
-    val scroll = rememberScrollState()
-    LaunchedEffect(state.current) { scroll.scrollTo(0) }
+    // Its own for each scene: every one starts at the top.
+    val scroll = key(state.current) { rememberScrollState() }
     val ground = remember { listOf(ScenePaint.night.copy(alpha = 0f), ScenePaint.night.copy(alpha = GROUND)) }
     Column(
         modifier
@@ -271,6 +281,7 @@ private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, mo
         Column(
             Modifier
                 .heightIn(max = tallest)
+                .fadeWhereMore(scroll)
                 .verticalScroll(scroll)
                 .padding(top = GROUND_FADE),
             verticalArrangement = Arrangement.spacedBy(Celestial.spacing.lg),
@@ -304,14 +315,35 @@ private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?) {
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = ayah.arabic },
         )
         if (translation != null) {
+            val requester = remember { BringIntoViewRequester() }
+            LaunchedEffect(pointer) { if (pointer == WordPointer.Translating) requester.bringIntoView() }
             Spacer(Modifier.height(Celestial.spacing.md))
             BasicText(
                 translation,
                 style = Celestial.type.body.copy(color = Celestial.colors.ink, textAlign = TextAlign.Center),
+                modifier = Modifier.bringIntoViewRequester(requester),
             )
         }
     }
 }
+
+/** Fades the top or bottom edge that [scroll] can still move past; a text that fits is left as it is. */
+private fun Modifier.fadeWhereMore(scroll: ScrollState): Modifier = this
+    .graphicsLayer {
+        compositingStrategy = if (scroll.maxValue > 0) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    }
+    .drawWithContent {
+        drawContent()
+        val edge = EDGE_FADE.toPx()
+        val clearToSolid = listOf(Color.Transparent, Color.Black)
+        if (scroll.canScrollBackward) {
+            drawRect(Brush.verticalGradient(clearToSolid, 0f, edge), blendMode = BlendMode.DstIn)
+        }
+        if (scroll.canScrollForward) {
+            val bottom = Brush.verticalGradient(clearToSolid.reversed(), size.height - edge, size.height)
+            drawRect(bottom, blendMode = BlendMode.DstIn)
+        }
+    }
 
 /** Back, pause and next. */
 @Composable

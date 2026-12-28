@@ -3,7 +3,16 @@ package dev.sadakat.qiraat.shared.presentation.stories
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import dev.sadakat.qiraat.core.domain.model.Ayah
 import dev.sadakat.qiraat.core.domain.model.Revelation
 import dev.sadakat.qiraat.core.domain.model.Surah
@@ -11,12 +20,15 @@ import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.stories.Story
 import dev.sadakat.qiraat.shared.designsystem.Celestial
+import dev.sadakat.qiraat.shared.designsystem.captureGolden
+import dev.sadakat.qiraat.shared.designsystem.onSmallPhone
 import dev.sadakat.qiraat.shared.designsystem.phoneSnapshot
 import dev.sadakat.qiraat.shared.presentation.reels.PassageText
 import dev.sadakat.qiraat.shared.presentation.reels.ReelPlayback
 import org.junit.Test
 
 /** Every scene of Yunus's story as its recitation ends, and the pictures that change by touch on the way. */
+@OptIn(ExperimentalTestApi::class)
 class StoryScreenshotTest {
 
     private val surahs = listOf(
@@ -37,19 +49,30 @@ class StoryScreenshotTest {
         )
     }
 
-    private fun scene(index: Int, touched: Int = 0, name: String = "") {
-        val scene = Story.YUNUS.scenes[index]
-        val state = StoryUiState(
-            current = index,
-            touched = touched,
-            texts = texts,
-            playback = ReelPlayback(scene.passage.from, isPlaying = true, isBuffering = false, ended = false),
-            translation = Track.ENGLISH,
-        )
-        phoneSnapshot("story_yunus_${index + 1}_${scene.picture.name.lowercase()}$name", true, reduceMotion = true) {
-            StoryScreen(state, WordPointer.Reciting(1), progress = { 0.4f }, actions = StoryActions())
+    private fun state(index: Int, touched: Int = 0) = StoryUiState(
+        current = index,
+        touched = touched,
+        texts = texts,
+        playback = reciting(Story.YUNUS.scenes[index].passage.from),
+        translation = Track.ENGLISH,
+    )
+
+    private fun reciting(ayah: Int) = ReelPlayback(ayah, isPlaying = true, isBuffering = false, ended = false)
+
+    private fun scene(index: Int, touched: Int = 0, name: String = "") =
+        phoneSnapshot(golden(index, name), night = true, reduceMotion = true) { Scene(state(index, touched)) }
+
+    private fun sceneOnASmallPhone(index: Int, touched: Int = 0) =
+        onSmallPhone(night = true, content = { Scene(state(index, touched)) }) {
+            onRoot().captureGolden(golden(index, "_small"))
         }
-    }
+
+    private fun golden(index: Int, name: String) =
+        "story_yunus_${index + 1}_${Story.YUNUS.scenes[index].picture.name.lowercase()}$name"
+
+    @Composable
+    private fun Scene(state: StoryUiState, pointer: WordPointer = WordPointer.Reciting(1)) =
+        StoryScreen(state, pointer, progress = { 0.4f }, actions = StoryActions())
 
     @Test
     fun cardOnHomeDawn() = card("home_story_dawn", night = false)
@@ -96,6 +119,32 @@ class StoryScreenshotTest {
 
     @Test
     fun townLit() = scene(7, touched = 4, name = "_done")
+
+    @Test
+    fun darkOnASmallPhone() = sceneOnASmallPhone(4)
+
+    @Test
+    fun vineOnASmallPhone() = sceneOnASmallPhone(6, touched = 1)
+
+    @Test
+    fun `on a small phone the text follows the recitation, and then the meaning read aloud`() {
+        var state by mutableStateOf(state(6))
+        var pointer by mutableStateOf<WordPointer>(WordPointer.Reciting(0))
+        onSmallPhone(night = true, content = { Scene(state, pointer) }) {
+            val first = onNodeWithText("But We threw him onto the open shore while he was ill.")
+            val second = onNodeWithText("And We caused to grow over him a gourd vine.")
+            first.assertIsDisplayed()
+            second.assertIsNotDisplayed()
+
+            state = state.copy(playback = reciting(146))
+            pointer = WordPointer.Translating
+            second.assertIsDisplayed()
+
+            state = state(7)
+            pointer = WordPointer.Reciting(0)
+            onNodeWithText("And We sent him to [his people of] a hundred thousand or more.").assertIsDisplayed()
+        }
+    }
 }
 
 /** The story's ayahs as the app has them: surah, ayah, global number, Arabic and the English meaning. */
