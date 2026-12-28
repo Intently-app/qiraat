@@ -486,7 +486,7 @@ screen's main action. A small hub (surahs, juz, downloaded, recitation), the sur
 playing as a pager (controls with an ayah-progress ring and crown volume through `StreamVolume`,
 then the whole ayah text) and an options screen (speed, repeat, sleep, the next surah).
 
-The tile (`tile/QuranTileService`, a `Material3TileService`) renders `tileStateOf(nowPlaying,
+The tile (`tile/QuranTileService`, a `QiraatTileService`) renders `tileStateOf(nowPlaying,
 lastPosition)`: continue, or what's queued with pause/resume. Pause is handled in place (a load
 action); continue and resume launch `MainActivity` with `WearIntents` extras, because the activity
 is in the foreground and may start the playback service. `TileRefresher` requests a redraw

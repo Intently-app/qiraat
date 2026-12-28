@@ -6,7 +6,6 @@ import androidx.wear.protolayout.ActionBuilders.launchAction
 import androidx.wear.protolayout.TimelineBuilders.Timeline
 import androidx.wear.protolayout.material3.MaterialScope
 import androidx.wear.protolayout.modifiers.clickable
-import androidx.wear.tiles.Material3TileService
 import androidx.wear.tiles.RequestBuilders.TileRequest
 import androidx.wear.tiles.TileBuilders.Tile
 import androidx.wear.tiles.tile
@@ -27,9 +26,8 @@ import kotlin.time.toKotlinDuration
  * Today's portion of the phone's Khatm plan. Playing goes through the app, as for [QuranTileService]:
  * a tile in the background may not start the playback service.
  */
-// Three arguments, positionally, for the reason given at QuranTileService.
 @AndroidEntryPoint
-class KhatmTileService : Material3TileService(false, QuranTileColorScheme, null) {
+class KhatmTileService : QiraatTileService() {
 
     @Inject
     lateinit var source: KhatmSource
