@@ -3,8 +3,9 @@ package dev.sadakat.qiraat.core.domain.model
 /**
  * Surah search that tolerates how people actually type surah names: transliterations vary
  * (Ikhlas/Ikhlaas, Yasin/Yaseen, Baqarah/Baqara, Tauba/Tawba), some surahs go by two names, and Arabic
- * is typed without the diacritics the bundled names carry (الفاتحة vs سُورَةُ ٱلْفَاتِحَةِ). Query and
- * names go through the same normalization, then a substring match. A number only matches that surah.
+ * is typed without the diacritics the bundled names carry (الفاتحة vs سُورَةُ ٱلْفَاتِحَةِ). Bangla has
+ * its own names and rules, in [BanglaSurahNames]. Query and names go through the same normalization, then
+ * a substring match. A number only matches that surah.
  * The website's search (`apps/qiraat/src/lib/search.ts` in Intently-app/intently) folds the same way.
  */
 object SurahSearch {
@@ -29,14 +30,16 @@ object SurahSearch {
         111 to "Al-Lahab",
     )
 
-    private val surahWord = Regex("^(surat|surah|sura)( +|$)")
+    private val surahWord = Regex("^(surat|surah|sura|স[ূু]রাহ?)( +|$)")
 
     /** What an assistant may leave around the name, in the order it is taken off. */
     private val aroundTheName = listOf(
         Regex(" (on|in|with) qira.?at$"),
+        Regex(" (চালাও|চালান|বাজাও|বাজান|শোনাও|শোনান|প্লে কর|প্লে করো|প্লে করুন)$"),
         Regex("^(play|recite|listen to)( +|$)"),
-        Regex("^(surat|surah|sura|سورة)( +|$)"),
-        Regex("^(number|no\\.?)( +|$)"),
+        Regex(" (নম্বর|নং) স[ূু]রা$"),
+        Regex("^(surat|surah|sura|سورة|স[ূু]রাহ?)( +|$)"),
+        Regex("^(number|no\\.?|নম্বর|নং)( +|$)"),
     )
 
     /** The before a name or a meaning, however the next letter changes it. */
@@ -79,7 +82,8 @@ object SurahSearch {
     fun best(surahs: List<Surah>, spoken: String): Surah? {
         val asked = aroundTheName.fold(spoken.trim().lowercase()) { words, extra -> words.replace(extra, "").trim() }
         asked.toIntOrNull()?.let { number -> return surahs.firstOrNull { it.number == number } }
-        val wanted = keys(asked) + arabicName(asked) - ""
+        if (noName.matches(asked)) return null
+        val wanted = keys(asked) + BanglaSurahNames.keys(asked) + arabicName(asked) - ""
         val part = wanted.filter { it.length >= SHORTEST_PART }
         return surahs.firstOrNull { surah -> names(surah).any { it in wanted } }
             ?: surahs.firstOrNull { surah -> keys(surah.meaningEnglish).any { it in wanted } }
@@ -89,10 +93,10 @@ object SurahSearch {
             }
     }
 
-    /** What [surah] is called, as [best] compares it: in Latin letters with and without the article, and in Arabic. */
+    /** What [surah] is called, as [best] compares it: Latin and Bangla with and without the article, and Arabic. */
     private fun names(surah: Surah): Set<String> =
         listOfNotNull(surah.nameEnglish, alsoCalled[surah.number]).flatMap(::keys).toSet() +
-            arabicName(surah.nameArabic)
+            BanglaSurahNames.of(surah.number) + arabicName(surah.nameArabic)
 
     private fun keys(name: String): Set<String> =
         setOf(sounds(name), sounds(name.lowercase().replace(article, ""))) - ""
@@ -106,7 +110,10 @@ object SurahSearch {
         // Folding depends on the next letter, which may not be typed yet (Mumino, Bay): so the plain letters count too.
         val latinMatch = spellings.any { spelled -> names.any { spelled(it).holds(spelled(query)) } }
         val arabicMatch = arabicQuery.isNotEmpty() && arabic(surah.nameArabic).contains(arabicQuery)
-        return latinMatch || arabicMatch
+        val banglaMatch = BanglaSurahNames.keys(query).any { typed ->
+            BanglaSurahNames.of(surah.number).any { typed in it }
+        }
+        return latinMatch || arabicMatch || banglaMatch
     }
 
     /** The ways a Latin query and name are compared, from the letters as they are to their sounds. */
