@@ -7,8 +7,13 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.test.utils.TestExoPlayerBuilder
+import androidx.media3.exoplayer.RenderersFactory
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.test.utils.FakeAudioRenderer
+import androidx.media3.test.utils.FakeClock
 import androidx.media3.test.utils.robolectric.RobolectricUtil.runMainLooperUntil
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -22,6 +27,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -32,11 +38,30 @@ class ExoWordAudioTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var made = 0
+
+    /** How long the next file takes to open, as on a busy computer. */
+    private val nextOpensAfterMs = AtomicLong(0)
+
+    /**
+     * On a clock that jumps ahead whenever the player has nothing to do, and that knows nothing of the thread
+     * reading the file: a second of waiting for it is minutes to the player, who would give up after ten (#156).
+     */
     private val player: ExoPlayer by lazy {
         made++
-        TestExoPlayerBuilder(context).build().apply {
-            setAudioAttributes(AudioAttributes.Builder().setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
+        val clock = FakeClock(true)
+        val renderers = RenderersFactory { handler, _, listener, _, _ ->
+            arrayOf(FakeAudioRenderer(clock.createHandler(handler.looper, null), listener))
         }
+        val files = DefaultDataSource.Factory(context)
+        val slowFiles = ResolvingDataSource.Factory(files) { spec ->
+            spec.also { Thread.sleep(nextOpensAfterMs.getAndSet(0)) }
+        }
+        ExoPlayer.Builder(context, renderers)
+            .setClock(clock)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(slowFiles))
+            .setStuckBufferingDetectionTimeoutMs(Int.MAX_VALUE)
+            .setAudioAttributes(AudioAttributes.Builder().setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
+            .build()
     }
     private val audio = ExoWordAudio { player }
     private val word = QuranWord(2, 5, 1)
@@ -68,9 +93,21 @@ class ExoWordAudioTest {
         val clip = player.currentMediaItem?.clippingConfiguration ?: MediaItem.ClippingConfiguration.UNSET
         assertEquals(1_000L..1_800L, clip.startPositionMs..clip.endPositionMs)
         runMainLooperUntil { audio.saying.value == null }
-        // With what is behind it: this failed twice on a busy Mac, and why wasn't kept (#156).
-        player.playerError?.let { throw AssertionError("The word could not be said: ${it.cause}", it) }
+        assertSaid()
     }
+
+    @Test
+    fun `a word whose file is slow to open is said all the same`() {
+        nextOpensAfterMs.set(2_500L)
+
+        audio.say(word, silence(seconds = 4), 1_000L..1_800L)
+        runMainLooperUntil { audio.saying.value == null }
+
+        assertSaid()
+    }
+
+    /** An error leaves silence too; its message says little without what is behind it. */
+    private fun assertSaid() = player.playerError?.let { throw AssertionError("Not said: ${it.cause}", it) }
 
     /** As ExoPlayer pauses itself when headphones are unplugged, or a call takes over. */
     @Test

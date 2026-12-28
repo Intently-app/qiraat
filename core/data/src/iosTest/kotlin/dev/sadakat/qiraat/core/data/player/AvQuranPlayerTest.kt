@@ -3,6 +3,7 @@ package dev.sadakat.qiraat.core.data.player
 import dev.sadakat.qiraat.core.data.applicationSupportDirectory
 import dev.sadakat.qiraat.core.data.audio.UrlSessionSurahDownloads
 import dev.sadakat.qiraat.core.domain.audio.QuranAudioUrls
+import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
@@ -11,10 +12,13 @@ import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
 import dev.sadakat.qiraat.core.domain.player.RepeatSetting
 import dev.sadakat.qiraat.core.domain.player.SleepOption
 import dev.sadakat.qiraat.core.domain.player.SleepTimerStatus
+import dev.sadakat.qiraat.core.domain.repository.LastPosition
 import dev.sadakat.qiraat.core.testing.FakeAudioTimings
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
+import dev.sadakat.qiraat.core.testing.SlowQuranSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -33,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -45,6 +50,9 @@ class AvQuranPlayerTest {
 
     private val files = applicationSupportDirectory().toString().toPath() / "quran_audio"
     private val settings = FakeQuranSettings(mode = RecitationMode.ARABIC_ONLY).apply { playOn.value = false }
+
+    /** The settings as the player reads them: at once, unless a test lets a queue wait. */
+    private val slow = SlowQuranSettings(settings).apply { ready.complete(Unit) }
     private val history = FakeListeningHistory()
     private val scope = CoroutineScope(Dispatchers.Main)
     private val player: AvQuranPlayer
@@ -60,7 +68,7 @@ class AvQuranPlayerTest {
         for (ayah in 1..AYAHS) writeSilence(ayah)
         player = AvQuranPlayer(
             FakeQuranText(),
-            settings,
+            slow,
             FakeAudioTimings(defaultDurationMs = AYAH_MS),
             history,
             UrlSessionSurahDownloads(),
@@ -177,6 +185,56 @@ class AvQuranPlayerTest {
 
         assertEquals(setOf(3), states.map { it.ayah }.toSet(), "It doesn't start over")
         assertTrue(now.isPassage)
+    }
+
+    @Test
+    fun nothing_starts_after_a_stop_that_was_asked_for_before_it() {
+        val ready = CompletableDeferred<Unit>()
+        slow.ready = ready
+        player.playPassage(SURAH, fromAyah = 1, toAyah = 2, RecitationMode.ARABIC_ONLY)
+        letPass(seconds = 0.1)
+
+        player.stop()
+        ready.complete(Unit)
+        letPass(seconds = 0.5)
+
+        assertNull(state)
+        assertTrue(states.isEmpty(), "Nothing was shown in between: $states")
+    }
+
+    @Test
+    fun the_listeners_own_place_comes_back_after_a_passage_that_never_got_to_play() {
+        settings.lastPosition.value = LastPosition(AyahRef(SURAH, 3), RecitationMode.ARABIC_ONLY)
+        val ready = CompletableDeferred<Unit>()
+        slow.ready = ready
+        player.playPassage(SURAH, fromAyah = 1, toAyah = 2, RecitationMode.ARABIC_ONLY)
+        letPass(seconds = 0.1)
+
+        player.stop()
+        player.restoreLast(playWhenReady = false)
+        ready.complete(Unit)
+        await("the own place is back") { state != null }
+        letPass(seconds = 0.5)
+
+        assertEquals(setOf(3), states.map { it.ayah }.toSet())
+        assertTrue(states.none { it.isPlaying }, "It stays paused: $states")
+    }
+
+    @Test
+    fun of_two_asked_for_the_later_one_plays_also_when_the_first_is_ready_last() {
+        val first = CompletableDeferred<Unit>()
+        slow.ready = first
+        player.play(SURAH, fromAyah = 1, RecitationMode.ARABIC_ONLY)
+        letPass(seconds = 0.1)
+
+        slow.ready = CompletableDeferred(Unit)
+        play(ayah = 3)
+        states.clear()
+        first.complete(Unit)
+        letPass(seconds = 0.5)
+
+        assertTrue(states.none { it.ayah < 3 }, "The first one never comes: $states")
+        assertTrue(now.ayah >= 3)
     }
 
     @Test

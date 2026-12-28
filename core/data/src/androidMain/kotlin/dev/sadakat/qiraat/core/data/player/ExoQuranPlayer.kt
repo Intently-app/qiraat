@@ -262,6 +262,9 @@ class ExoQuranPlayer(
         }
     }
 
+    /** The queue that is being made: what is asked for next drops it, and so does [stop]. */
+    private var loading: Job? = null
+
     init {
         exoPlayer.addListener(listener)
         exoPlayer.addListener(ListeningRecorder(exoPlayer, history, scope, clock, wallClock))
@@ -358,7 +361,8 @@ class ExoQuranPlayer(
 
             else -> repeatInto(surah, fromAyah)
         }
-        scope.launch {
+        loading?.cancel()
+        loading = scope.launch {
             // A passage is the surah's items for its ayahs, no basmala: the queue ends where it does.
             val queue = queueOf(surah, goOnAt.first, mode, passageEnd?.let { fromAyah..it })
             // What was asked for replaces a surah that was about to follow by itself.
@@ -468,6 +472,7 @@ class ExoQuranPlayer(
         seekByAyah { ids, index -> QueuePlan.previousAyahIndex(ids, index, exoPlayer.currentPosition) }
 
     override fun stop() {
+        loading?.cancel()
         finishSleepTimer()
         repeat = RepeatSetting.Off
         repeatProgress = RepeatProgress()
@@ -491,11 +496,11 @@ class ExoQuranPlayer(
 
     /**
      * Queues the last saved position, paused unless [playWhenReady]. No-op if nothing is saved or
-     * something is queued.
+     * something is queued or about to be.
      */
     override fun restoreLast(playWhenReady: Boolean) {
-        if (exoPlayer.mediaItemCount > 0) return
-        scope.launch {
+        if (exoPlayer.mediaItemCount > 0 || loading?.isActive == true) return
+        loading = scope.launch {
             val last = settings.lastPosition.first() ?: return@launch
             // play() may have raced in while we were reading the settings.
             if (exoPlayer.mediaItemCount > 0) return@launch

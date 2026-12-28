@@ -1,6 +1,12 @@
 package dev.sadakat.qiraat.shared.app
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -157,7 +163,9 @@ class QiraatAppTest {
             setContent {
                 // A phone's layout in dp at a low density: every frame draws the sky on the CPU here.
                 CompositionLocalProvider(LocalDensity provides Density(DENSITY)) {
-                    QiraatApp(graph, platform, openings = platform.openings.receiveAsFlow())
+                    Box(Modifier.drawWithContent { if (drawing) drawContent() }) {
+                        QiraatApp(graph, platform, openings = platform.openings.receiveAsFlow())
+                    }
                 }
             }
             settle()
@@ -189,7 +197,19 @@ class QiraatAppTest {
         }
     }
 
-    private fun ComposeUiTest.settle() = mainClock.advanceTimeBy(SETTLE_MS)
+    /** Whether frames are drawn: a walk needs to see only where each step ends (see [settle]). */
+    private var drawing by mutableStateOf(false)
+
+    /**
+     * Lets [ms] pass, frame by frame, and draws the last one alone. Everything moves, is measured and laid out
+     * as ever; painting the sky for each of the 38 frames took nine tenths of the time.
+     */
+    private fun ComposeUiTest.settle(ms: Long = SETTLE_MS) {
+        mainClock.advanceTimeBy(ms - FRAME_MS)
+        drawing = true
+        mainClock.advanceTimeByFrame()
+        drawing = false
+    }
 
     /** Clicks the node and lets what it starts (navigation, a sheet, a toast) finish. */
     private fun ComposeUiTest.tap(node: SemanticsNodeInteraction) {
@@ -645,7 +665,7 @@ class QiraatAppTest {
             assertEquals(0, platform.ratingRequests)
 
             graph.player.finishPassage(lastAyah = 7)
-            mainClock.advanceTimeBy(RatingPrompt.REST_MS + SETTLE_MS)
+            settle(RatingPrompt.REST_MS + SETTLE_MS)
         }
         assertEquals(1, platform.ratingRequests)
     }
@@ -704,6 +724,7 @@ class QiraatAppTest {
         /** Into the first word from the right edge, in px. */
         const val WORD_IN = 6f
         const val SETTLE_MS = 600L
+        const val FRAME_MS = 16L
         val WALK_TIMEOUT = 5.minutes
     }
 }
