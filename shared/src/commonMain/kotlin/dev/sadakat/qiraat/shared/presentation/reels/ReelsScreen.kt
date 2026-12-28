@@ -75,6 +75,7 @@ import dev.sadakat.qiraat.shared.presentation.components.ArchesBehindText
 import dev.sadakat.qiraat.shared.presentation.components.ArchesStrength
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
+import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.components.rememberWordPulse
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
@@ -414,9 +415,11 @@ private fun AyahLines(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = ayah.arabic },
             )
+            val given = if (translation == null) Celestial.spacing.xl else 0.dp
+            Spacer(Modifier.height(lowMarksRoom(style, given)))
         }
         if (translation != null) {
-            Spacer(Modifier.height(Celestial.spacing.sm))
+            if (!meanings.isNullOrEmpty()) Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
                 translation,
                 style = Celestial.type.body.forTranslation(ayah.chosen?.source)

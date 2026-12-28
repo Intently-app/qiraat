@@ -22,6 +22,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialIcons
@@ -30,6 +31,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
 import dev.sadakat.qiraat.shared.designsystem.kit.GlyphButton
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.presentation.components.countedText
+import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.ayah_actions_title
 import dev.sadakat.qiraat.shared.resources.root_base
@@ -101,6 +103,9 @@ private fun WordRow(state: WordSheetUi, actions: WordSheetActions) {
         )
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             QuranWordText(state.arabic)
+            // The button's own edge is room as well.
+            val given = if (actions.onHear == null) 0.dp else Celestial.spacing.md
+            Spacer(Modifier.height(lowMarksRoom(Celestial.quran.display, given)))
             actions.onHear?.let { GlyphButton(CelestialIcons.Listen, stringResource(Res.string.root_hear), it) }
         }
         StepButton(
@@ -208,8 +213,7 @@ private fun PlaceRow(place: RootPlace, onClick: () -> Unit) {
             style = Celestial.quran.label.copy(color = colors.arabic, textDirection = TextDirection.Rtl),
             modifier = Modifier.fillMaxWidth(),
         )
-        // Room for the letters that reach low.
-        Spacer(Modifier.height(Celestial.spacing.xs))
+        Spacer(Modifier.height(lowMarksRoom(Celestial.quran.label)))
         val where =
             stringResource(Res.string.ayah_actions_title, place.surahName, place.word.surah, place.word.ayah)
         BasicText(

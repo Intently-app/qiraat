@@ -19,6 +19,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.CelestialSheet
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
 import dev.sadakat.qiraat.shared.designsystem.kit.PillTabs
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
+import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.tafsir_bangla
 import dev.sadakat.qiraat.shared.resources.tafsir_english
@@ -76,7 +77,7 @@ internal fun TafsirContent(
             style = Celestial.quran.label.copy(color = colors.arabic, textDirection = TextDirection.Rtl),
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(Celestial.spacing.md))
+        Spacer(Modifier.height(lowMarksRoom(Celestial.quran.label)))
         if (state.languages.size > 1) {
             PillTabs(
                 options = state.languages,

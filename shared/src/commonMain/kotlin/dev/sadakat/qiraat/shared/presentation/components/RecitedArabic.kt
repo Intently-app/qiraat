@@ -47,6 +47,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.model.ArabicWords
@@ -170,6 +171,17 @@ fun RecitedArabicText(
             },
     )
 }
+
+/**
+ * How much room to leave under Quran text in [style] for the marks that hang below its last line: else they run
+ * into the meaning there, or a scrolling box cuts them off. Less what is [given] there anyway.
+ */
+@Composable
+fun lowMarksRoom(style: TextStyle, given: Dp = 0.dp): Dp =
+    (with(LocalDensity.current) { (style.fontSize * MARKS_BELOW_EM).toDp() } - given).coerceAtLeast(0.dp)
+
+/** More than any word of the Quran's marks hang below its line in Amiri Quran, in ems (0.625). */
+internal const val MARKS_BELOW_EM = 0.7f
 
 /**
  * Where the pill behind the word at [range] goes: one rect per line the word is on (a pause mark

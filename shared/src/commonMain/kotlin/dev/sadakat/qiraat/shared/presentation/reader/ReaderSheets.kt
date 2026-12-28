@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.model.ArabicTextSize
 import dev.sadakat.qiraat.core.domain.model.AyahLink
 import dev.sadakat.qiraat.core.domain.model.Surah
@@ -29,6 +30,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.ToggleRow
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
 import dev.sadakat.qiraat.shared.presentation.components.WordTaps
+import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.presentation.you.SettingsUiState
@@ -85,8 +87,9 @@ fun AyahActionsSheet(
             modifier = Modifier.fillMaxWidth(),
             tajweed = ayah.tajweed,
         )
+        val given = if (ayah.translation == null) Celestial.spacing.md else 0.dp
+        Spacer(Modifier.height(lowMarksRoom(Celestial.quran.body, given)))
         ayah.translation?.let {
-            Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
                 it,
                 style = Celestial.type.body.forTranslation(ayah.source).copy(color = colors.inkMuted),

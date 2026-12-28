@@ -41,6 +41,7 @@ import dev.sadakat.qiraat.shared.designsystem.arches.ArchesMotion
 import dev.sadakat.qiraat.shared.designsystem.arches.VoiceArches
 import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
+import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.presentation.translation.source
@@ -94,7 +95,9 @@ fun ShareCard(passage: ReelPassage, text: PassageText, translation: Track?, modi
                     maxFontSize = arabicStyle.fontSize,
                     stepSize = 0.5.sp,
                 ),
-                modifier = Modifier.fillMaxWidth().then(
+                modifier = Modifier.fillMaxWidth().padding(
+                    bottom = lowMarksRoom(arabicStyle, given = Celestial.spacing.lg),
+                ).then(
                     // Beside a translation the Arabic takes what it needs up to a limit, and leaves it the rest.
                     if (meaning.isNullOrBlank()) {
                         Modifier.weight(

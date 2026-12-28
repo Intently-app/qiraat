@@ -61,6 +61,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.designsystem.kit.SizeSteps
 import dev.sadakat.qiraat.shared.designsystem.kit.ToggleRow
 import dev.sadakat.qiraat.shared.presentation.components.WordOverMeaning
+import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.onboarding_arabic_size
 import dev.sadakat.qiraat.shared.resources.onboarding_arabic_size_step
@@ -320,7 +321,7 @@ private fun WelcomePage() {
             stringResource(Res.string.onboarding_welcome_ayah),
             style = Celestial.quran.title.copy(color = colors.arabic, textAlign = TextAlign.Center),
         )
-        Spacer(Modifier.height(Celestial.spacing.sm))
+        Spacer(Modifier.height(lowMarksRoom(Celestial.quran.title)))
         BasicText(
             stringResource(Res.string.onboarding_welcome_meaning),
             style = Celestial.type.body.copy(color = colors.inkMuted, textAlign = TextAlign.Center),
@@ -437,7 +438,12 @@ private fun ColumnScope.ReadingPage(choices: OnboardingChoices, actions: Onboard
                 WordByWordSample(choices.wordByWord)
             }
             if (choices.showTranslation) {
-                Spacer(Modifier.height(Celestial.spacing.sm))
+                val arabicOnly = choices.wordByWord == WordByWord.OFF
+                Spacer(
+                    Modifier.height(
+                        if (arabicOnly) lowMarksRoom(Celestial.quran.body) else Celestial.spacing.sm,
+                    ),
+                )
                 BasicText(
                     stringResource(Res.string.onboarding_reading_sample_meaning),
                     style = Celestial.type.body.copy(color = colors.inkMuted, textAlign = TextAlign.Center),
