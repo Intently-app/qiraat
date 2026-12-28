@@ -48,7 +48,7 @@ class QuranTileService : QiraatTileService() {
             quranText.surahs().associate { it.number to it.nameEnglish }
         }.getOrDefault(emptyMap())
         val state = tileStateOf(nowPlaying, settings.lastPosition.first()) { number ->
-            names[number] ?: getString(R.string.tile_surah_fallback, number)
+            names[number] ?: getString(R.string.tile_surah_fallback, "$number")
         }
         return tile(timeline = Timeline.fromLayoutElement(quranTileLayout(state, labels(), clicks())))
     }
@@ -60,8 +60,8 @@ class QuranTileService : QiraatTileService() {
         continueListening = getString(R.string.tile_continue),
         pause = getString(R.string.tile_pause),
         resume = getString(R.string.tile_resume),
-        position = { surah, ayah -> getString(R.string.tile_position, surah, ayah) },
-        progress = { ayah, count -> getString(R.string.tile_progress, ayah, count) },
+        position = { surah, ayah -> getString(R.string.tile_position, "$surah", "$ayah") },
+        progress = { ayah, count -> getString(R.string.tile_progress, "$ayah", "$count") },
     )
 
     private fun clicks(): TileClicks {

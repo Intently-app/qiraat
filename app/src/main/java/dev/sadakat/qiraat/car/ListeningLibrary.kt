@@ -97,7 +97,7 @@ class ListeningLibrary @Inject constructor(
         item(
             CONTINUE,
             context.getString(R.string.car_continue),
-            context.getString(R.string.car_place, surah.nameEnglish, it.surah, it.ayah),
+            context.getString(R.string.car_place, surah.nameEnglish, "${it.surah}", "${it.ayah}"),
         )
     }
 
