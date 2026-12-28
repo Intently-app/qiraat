@@ -373,7 +373,12 @@ private fun ProgressGlance(progress: ProgressUiState, onClick: () -> Unit, modif
                     style = Celestial.type.title.copy(color = colors.ink),
                 )
                 BasicText(
-                    stringResource(Res.string.home_progress_line, listenTime(progress.listenedMs), progress.rows.size),
+                    pluralStringResource(
+                        Res.plurals.home_progress_line,
+                        progress.rows.size,
+                        listenTime(progress.listenedMs),
+                        progress.rows.size,
+                    ),
                     style = Celestial.type.caption.copy(color = colors.inkMuted),
                 )
             }
