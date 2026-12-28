@@ -7,6 +7,7 @@ import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.model.Voices
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class QueuePlanTest {
@@ -204,5 +205,23 @@ class QueuePlanTest {
     @Test(expected = IllegalArgumentException::class)
     fun `a passage must lie inside its surah`() {
         QueuePlan.passage(1, 6, 8, RecitationMode.ARABIC_ONLY, Voices())
+    }
+
+    @Test
+    fun `from outside the queue there is no next or previous ayah`() {
+        val queue = QueuePlan.plan(112, RecitationMode.ARABIC_ONLY, Voices()).map { it.id }
+        for (index in listOf(-1, queue.size)) {
+            assertNull(QueuePlan.nextAyahIndex(queue, index))
+            assertNull(QueuePlan.previousAyahIndex(queue, index, positionMs = 0))
+        }
+    }
+
+    @Test
+    fun `a passage backwards or outside its surah is refused`() {
+        for ((from, to) in listOf(-1 to 2, 3 to 2, 0 to 0, 1 to 5)) {
+            assertThrows("$from-$to", IllegalArgumentException::class.java) {
+                QueuePlan.passage(112, from, to, RecitationMode.ARABIC_ONLY, Voices())
+            }
+        }
     }
 }
