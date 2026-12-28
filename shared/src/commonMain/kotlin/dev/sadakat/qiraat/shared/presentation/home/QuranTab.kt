@@ -27,6 +27,7 @@ import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialIcons
 import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
 import dev.sadakat.qiraat.shared.designsystem.kit.Glyph
+import dev.sadakat.qiraat.shared.designsystem.kit.KeyboardAwayOnDrag
 import dev.sadakat.qiraat.shared.designsystem.kit.OctagramBadge
 import dev.sadakat.qiraat.shared.designsystem.kit.PillTabs
 import dev.sadakat.qiraat.shared.designsystem.kit.SearchField
@@ -63,6 +64,7 @@ fun QuranTab(
     contentPadding: PaddingValues = PaddingValues(),
     listState: LazyListState = rememberLazyListState(),
 ) {
+    KeyboardAwayOnDrag(listState)
     Box(modifier.fillMaxSize()) {
         CelestialSky(
             Modifier.fillMaxSize(),
