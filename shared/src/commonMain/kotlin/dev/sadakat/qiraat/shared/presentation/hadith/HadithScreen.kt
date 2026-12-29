@@ -2,26 +2,29 @@ package dev.sadakat.qiraat.shared.presentation.hadith
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import dev.sadakat.qiraat.core.domain.hadith.Hadith
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
 import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
+import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.designsystem.kit.SearchField
 import dev.sadakat.qiraat.shared.presentation.components.CenteredMessage
 import dev.sadakat.qiraat.shared.presentation.components.ScreenHeader
 import dev.sadakat.qiraat.shared.resources.Res
+import dev.sadakat.qiraat.shared.resources.hadith_failed_title
 import dev.sadakat.qiraat.shared.resources.hadith_graded
 import dev.sadakat.qiraat.shared.resources.hadith_nothing_text
 import dev.sadakat.qiraat.shared.resources.hadith_nothing_title
@@ -30,6 +33,7 @@ import dev.sadakat.qiraat.shared.resources.hadith_source
 import dev.sadakat.qiraat.shared.resources.hadith_title
 import dev.sadakat.qiraat.shared.resources.hadith_today
 import dev.sadakat.qiraat.shared.resources.hadith_topics
+import dev.sadakat.qiraat.shared.resources.hadith_try_again
 import org.jetbrains.compose.resources.stringResource
 
 private const val TODAY_ARABIC_LINES = 3
@@ -65,6 +69,7 @@ fun HadithScreen(state: HadithUiState, actions: HadithActions, modifier: Modifie
             state.today?.let { today ->
                 item(key = "today") { TodayCard(today, onOpen = { actions.onOpenHadith(today.id) }) }
             }
+            if (state.todayFetch == Fetch.FAILED) item(key = "today") { TodayFailed(actions.onRetry) }
             if (state.topics.isNotEmpty()) {
                 item(key = "topics") { Section(stringResource(Res.string.hadith_topics)) }
                 topicRows(state.topics, actions.onOpenTopic)
@@ -103,17 +108,32 @@ private fun TodayCard(hadith: Hadith, onOpen: () -> Unit) {
         Column(Modifier.padding(Celestial.spacing.gutter)) {
             Eyebrow(stringResource(Res.string.hadith_today))
             Spacer(Modifier.height(Celestial.spacing.md))
-            BasicText(
+            Beginning(
                 hadith.arabic,
-                style = Celestial.quran.label.copy(color = colors.arabic, textAlign = TextAlign.Right),
-                maxLines = TODAY_ARABIC_LINES,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
+                Celestial.quran.label.copy(color = colors.arabic, textAlign = TextAlign.Right),
+                TODAY_ARABIC_LINES,
+                Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(Celestial.spacing.md))
-            BasicText(hadith.title, style = Celestial.type.title.copy(color = colors.ink))
+            Beginning(hadith.title, Celestial.type.title.copy(color = colors.ink), TITLE_LINES)
             Spacer(Modifier.height(Celestial.spacing.xs))
             Graded(hadith)
+        }
+    }
+}
+
+/** In its place when it couldn't be had, though the topics are here. */
+@Composable
+private fun TodayFailed(onRetry: () -> Unit) = GlassSurface(Modifier.fillMaxWidth().testTag("hadith_today_failed")) {
+    Column(Modifier.padding(Celestial.spacing.gutter)) {
+        Eyebrow(stringResource(Res.string.hadith_today))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(
+                stringResource(Res.string.hadith_failed_title),
+                style = Celestial.type.body.copy(color = Celestial.colors.inkMuted),
+                modifier = Modifier.weight(1f),
+            )
+            QuietButton(stringResource(Res.string.hadith_try_again), onRetry)
         }
     }
 }

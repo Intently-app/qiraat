@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
@@ -21,48 +22,60 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 
 /**
  * One search field for everything: names, numbers and verse references. [placeholder] says what it searches, and is
  * its name for a screen reader too. The keyboard's Search key puts the keyboard away.
+ *
+ * What is typed stays in the field: [query] is the screen's state, which may answer a moment later.
  */
 @Composable
 fun SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     val colors = Celestial.colors
     val focus = LocalFocusManager.current
-    GlassSurface(modifier.height(52.dp), radius = Celestial.shapes.control) {
+    val typed = remember { TypedText(query) }
+    LaunchedEffect(query) { typed.answered(query) }
+    GlassSurface(modifier, radius = Celestial.shapes.control) {
         Row(
+            // Taller only for a hint in large text that takes two lines.
             Modifier
-                .fillMaxHeight()
-                .padding(horizontal = Celestial.spacing.lg),
+                .heightIn(min = 52.dp)
+                .padding(horizontal = Celestial.spacing.lg, vertical = Celestial.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Glyph(CelestialIcons.Search, tint = colors.inkMuted, size = 20.dp)
             Spacer(Modifier.width(Celestial.spacing.md))
-            Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) {
-                    BasicText(
-                        placeholder,
-                        style = Celestial.type.body.copy(color = colors.inkMuted),
-                        // The field says it.
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
-                }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                BasicText(
+                    placeholder,
+                    // Keeps its place while something is typed, so the field's height doesn't change under the finger.
+                    style = Celestial.type.body.copy(
+                        color = if (typed.value.text.isEmpty()) colors.inkMuted else Color.Transparent,
+                    ),
+                    // The field says it.
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
                 BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
+                    value = typed.value,
+                    onValueChange = { typed.type(it, onQueryChange) },
                     singleLine = true,
                     textStyle = Celestial.type.body.copy(color = colors.ink),
                     cursorBrush = SolidColor(colors.accent),
@@ -71,6 +84,32 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: Str
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },
                 )
             }
+        }
+    }
+}
+
+/** The text in a field, and what of it the screen's state has yet to answer. */
+private class TypedText(query: String) {
+    var value by mutableStateOf(TextFieldValue(query, TextRange(query.length)))
+        private set
+    private val unanswered = mutableListOf<String>()
+
+    fun type(new: TextFieldValue, tell: (String) -> Unit) {
+        val changed = new.text != value.text
+        value = new
+        if (!changed) return
+        unanswered += new.text
+        tell(new.text)
+    }
+
+    /** The state now holds [query]: something typed here a moment ago, or a text set from elsewhere, which shows. */
+    fun answered(query: String) {
+        val at = unanswered.indexOf(query)
+        if (at >= 0) {
+            unanswered.subList(0, at + 1).clear()
+        } else if (query != value.text) {
+            unanswered.clear()
+            value = TextFieldValue(query, TextRange(query.length))
         }
     }
 }

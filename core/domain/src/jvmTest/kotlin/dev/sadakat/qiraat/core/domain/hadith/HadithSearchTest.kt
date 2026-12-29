@@ -50,6 +50,10 @@ class HadithSearchTest {
         assertEquals(listOf(6), HadithSearch.find(names, "aishah jibril").map { it.id })
         assertEquals(listOf(6), HadithSearch.find(names, "Jibrīl").map { it.id })
         assertEquals(listOf(7), HadithSearch.find(names, "ramadan madinah").map { it.id })
+
+        val half = listOf(HadithTitle(3565, "\u02BF\u0100\u02BEishah"), HadithTitle(8297, "Rab\u012B\u02BFah"))
+        assertEquals(listOf(3565), HadithSearch.find(half, "aishah").map { it.id })
+        assertEquals(listOf(8297), HadithSearch.find(half, "rabiah").map { it.id })
     }
 
     @Test
