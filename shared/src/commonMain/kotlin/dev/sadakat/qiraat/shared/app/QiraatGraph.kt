@@ -5,6 +5,7 @@ import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.Speakers
 import dev.sadakat.qiraat.core.domain.player.WordAudio
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
+import dev.sadakat.qiraat.core.domain.repository.HadithLibrary
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
@@ -40,6 +41,12 @@ interface QiraatGraph {
      * knowledge has approved it (issue 195).
      */
     val offersStories: Boolean get() = false
+
+    /**
+     * The hadith; null where the section isn't offered. In test builds only, until the owner has decided on it and it
+     * is reviewed (issue 198).
+     */
+    val hadith: HadithLibrary? get() = null
 
     /** Says a single tapped word. */
     val wordAudio: WordAudio

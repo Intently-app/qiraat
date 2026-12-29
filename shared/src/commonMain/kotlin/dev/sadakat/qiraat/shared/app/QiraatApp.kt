@@ -103,6 +103,9 @@ private fun AppNavigation(
         openSaved = { navController.navigate(SavedRoute) { launchSingleTop = true } },
         openHifz = { navController.navigate(HifzRoute) { launchSingleTop = true } },
         openStory = { story -> navController.navigate(StoryRoute(story.name)) { launchSingleTop = true } },
+        openHadith = { navController.navigate(HadithRoute) { launchSingleTop = true } },
+        openHadithTopic = { topic -> navController.navigate(HadithTopicRoute(topic)) },
+        openHadithReader = { id -> navController.navigate(HadithReaderRoute(id)) { launchSingleTop = true } },
         back = { navController.popBackStack() },
     )
     Box(modifier.fillMaxSize().testTag("app")) {
@@ -123,6 +126,7 @@ private fun AppNavigation(
             }
             composable<SavedRoute> { SavedDestination(graph, navigation) }
             composable<HifzRoute> { HifzDestination(graph, navigation) }
+            hadithDestinations(graph, platform, navigation)
             composable<StoryRoute> { entry ->
                 StoryDestination(graph, platform, Story.valueOf(entry.toRoute<StoryRoute>().story), navigation)
             }

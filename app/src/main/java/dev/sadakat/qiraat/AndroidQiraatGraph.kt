@@ -6,6 +6,7 @@ import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.Speakers
 import dev.sadakat.qiraat.core.domain.player.WordAudio
 import dev.sadakat.qiraat.core.domain.repository.AudioTimings
+import dev.sadakat.qiraat.core.domain.repository.HadithLibrary
 import dev.sadakat.qiraat.core.domain.repository.ListeningHistory
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
@@ -24,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import java.time.LocalDate
 import java.util.Optional
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 
 /** The shared UI's ports on the phone: what Hilt provides, handed over as one graph. */
@@ -44,10 +46,13 @@ class AndroidQiraatGraph @Inject constructor(
     override val tafsir: Tafsir,
     override val watch: WatchConnection,
     casting: Optional<Casting>,
+    hadithLibrary: Provider<HadithLibrary>,
 ) : QiraatGraph {
     override val speakers: Speakers? = casting.map { it.speakers }.orElse(null)
 
     override val offersStories: Boolean = BuildConfig.DEBUG
+
+    override val hadith: HadithLibrary? = if (BuildConfig.DEBUG) hadithLibrary.get() else null
 
     override val khatmListening = KhatmListening(player, CoroutineScope(SupervisorJob() + Dispatchers.Main))
 

@@ -30,6 +30,18 @@ data object HifzRoute
 @Serializable
 data class StoryRoute(val story: String)
 
+/** The hadith's front page: today's, the topics and the search. */
+@Serializable
+data object HadithRoute
+
+/** One topic of hadith, by its number at the source. */
+@Serializable
+data class HadithTopicRoute(val topic: Int)
+
+/** One hadith, by its number at the source. */
+@Serializable
+data class HadithReaderRoute(val id: Int)
+
 /** The passages saved from Reels. */
 @Serializable
 data object SavedRoute

@@ -34,6 +34,7 @@ import dev.sadakat.qiraat.shared.presentation.hifz.HifzSessionActions
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzSessionScreen
 import dev.sadakat.qiraat.shared.presentation.home.HomeTab
 import dev.sadakat.qiraat.shared.presentation.home.HomeTabActions
+import dev.sadakat.qiraat.shared.presentation.home.LearnActions
 import dev.sadakat.qiraat.shared.presentation.home.QuranTab
 import dev.sadakat.qiraat.shared.presentation.home.QuranTabActions
 import dev.sadakat.qiraat.shared.presentation.khatm.KhatmActions
@@ -88,6 +89,9 @@ internal class Navigation(
     val openSaved: () -> Unit,
     val openHifz: () -> Unit,
     val openStory: (Story) -> Unit,
+    val openHadith: () -> Unit,
+    val openHadithTopic: (topic: Int) -> Unit,
+    val openHadithReader: (id: Int) -> Unit,
     val back: () -> Unit,
 )
 
@@ -153,6 +157,7 @@ internal fun TabsDestination(
                 khatm = khatm,
                 hifz = hifz,
                 story = Story.YUNUS.takeIf { graph.offersStories },
+                offersHadith = graph.hadith != null,
                 playing = player.nowPlaying?.isPlaying == true,
                 actions = HomeTabActions(
                     navigation.openReader,
@@ -160,7 +165,7 @@ internal fun TabsDestination(
                     navigation.openProgress,
                     KhatmActions(onOpenPlan = { planning = true }, onPlayPause = khatmViewModel::playPause),
                     HifzActions(onOpenPlan = { memorising = true }, onOpenSession = navigation.openHifz),
-                    onOpenStory = navigation.openStory,
+                    learn = LearnActions(navigation.openStory, navigation.openHadith),
                 ),
                 contentPadding = padding,
             )

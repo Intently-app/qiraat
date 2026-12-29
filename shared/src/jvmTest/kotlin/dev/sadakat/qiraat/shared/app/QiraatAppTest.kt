@@ -53,6 +53,7 @@ import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.core.domain.repository.TafsirLanguage
 import dev.sadakat.qiraat.core.domain.translation.TranslatedQuranText
 import dev.sadakat.qiraat.core.testing.FakeAudioTimings
+import dev.sadakat.qiraat.core.testing.FakeHadithLibrary
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
 import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
@@ -118,6 +119,7 @@ class QiraatAppTest {
         override val player = FakeQuranPlayer()
         override var speakers: FakeSpeakers? = null
         override var offersStories = false
+        override var hadith: FakeHadithLibrary? = null
         override val wordAudio = FakeWordAudio()
         override val khatmListening = KhatmListening(player, CoroutineScope(Dispatchers.Main))
         override val history = FakeListeningHistory()
@@ -331,9 +333,34 @@ class QiraatAppTest {
     }
 
     @Test
-    fun `no story is offered where stories are not`() = app(TestGraph()) {
+    fun `the hadith open from Home, by topic and by search, and go back the way they came`() {
+        val graph = TestGraph().apply { hadith = FakeHadithLibrary() }
+        app(graph) {
+            onNodeWithTag("home_list").performScrollToNode(hasTestTag("hadith_card"))
+            settle()
+            tap(onNodeWithTag("hadith_card"))
+            onNodeWithTag("hadith_today").assertExists()
+            tap(onNodeWithTag("hadith_topic_5"))
+            settle()
+            tap(onNodeWithTag("hadith_topic_51"))
+            settle()
+            onNodeWithText("Narrower topic").assertExists()
+            tap(onNodeWithTag("hadith_13"))
+            settle()
+            onNodeWithText("Meaning 13").assertExists()
+            repeat(3) {
+                tap(onNodeWithContentDescription("Back"))
+                settle()
+            }
+            onNodeWithTag("hadith_today").assertExists()
+        }
+    }
+
+    @Test
+    fun `neither stories nor hadith are offered where they are not`() = app(TestGraph()) {
         onNodeWithTag("home_list").assertExists()
         onNodeWithTag("story_card").assertDoesNotExist()
+        onNodeWithTag("hadith_card").assertDoesNotExist()
     }
 
     @Test
