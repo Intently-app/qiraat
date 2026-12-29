@@ -290,6 +290,7 @@ class QiraatAppTest {
         val saved = graph.savedPassages.saved.value.single().passage
         assertEquals(passage.surah to passage.fromAyah, saved.surah to saved.from)
         assertTrue(platform.images.single().isNotEmpty())
+        assertTrue(platform.shared.single().contains("\n(Muhiuddin Khan)\n"))
         // Leaving Reels stopped its passage (and gave the player back the user's place).
         assertTrue(graph.player.stopCalls >= 1)
     }
@@ -487,7 +488,7 @@ class QiraatAppTest {
     }
 
     @Test
-    fun `a chosen translation that isn't here names nobody, and is read as soon as it is`() {
+    fun `a chosen translation that isn't here leaves the built-in one its name, and is read as soon as it is`() {
         val graph = TestGraph()
         val platform = TestPlatform()
         val urdu = TranslationPacks.all.first()
@@ -497,7 +498,7 @@ class QiraatAppTest {
             openSurahOne()
             longPress("ayah_2")
             tap(onNodeWithText("Share"))
-            assertFalse(platform.shared.single().contains("QuranEnc"))
+            assertTrue(platform.shared.single().contains("\n(Muhiuddin Khan)\n"))
             graph.translations.finish(urdu)
             settle()
             onNodeWithText("${urdu.key} 2").assertExists()

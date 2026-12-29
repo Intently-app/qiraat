@@ -231,7 +231,7 @@ private fun Ayah(state: PlayerUiState, pointer: WordPointer, modifier: Modifier 
                         modifier = inView,
                     )
                 }
-                TranslationCredit(state.translationSource, textAlign = TextAlign.Center)
+                TranslationCredit(state.translationSource?.credit, textAlign = TextAlign.Center)
             }
         }
     }

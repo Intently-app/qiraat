@@ -471,6 +471,7 @@ class SurahReaderViewModelTest {
             assertEquals(1, actions.ayah)
             assertEquals(TestQuran.ayahs(2)[0].arabic, actions.arabic)
             assertEquals(TestQuran.ayahs(2)[0].bangla, actions.translation) // the mode's translation
+            assertEquals("Muhiuddin Khan", actions.credit)
             // English while word by word is off
             assertEquals(listOf("an ayah", "two one"), actions.words.map { it.meaning })
             assertEquals(2 to WordByWord.ENGLISH, wordMeanings.requested.last())

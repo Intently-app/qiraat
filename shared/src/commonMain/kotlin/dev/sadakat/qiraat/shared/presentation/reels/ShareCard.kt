@@ -43,6 +43,7 @@ import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
 import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
+import dev.sadakat.qiraat.shared.presentation.translation.credit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.presentation.translation.source
 import dev.sadakat.qiraat.shared.resources.Res
@@ -119,7 +120,7 @@ fun ShareCard(passage: ReelPassage, text: PassageText, translation: Track?, modi
                     onTextLayout = { if (it.hasVisualOverflow) hasRoom = false },
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 )
-                TranslationCredit(source, textAlign = TextAlign.Center)
+                TranslationCredit(translation?.let(text.ayahs::credit), textAlign = TextAlign.Center)
             }
             Eyebrow(
                 stringResource(

@@ -51,6 +51,13 @@ data class Ayah(
 
     /** The meaning to read in [mode]: as [translation], and English beside the Arabic alone. */
     fun meaning(mode: RecitationMode): String = translation(mode.translation ?: Track.ENGLISH).orEmpty()
+
+    /** Who the [translation] beside [track]'s recitation is by; null where there is none. */
+    fun credit(track: Track): String? = chosen?.source?.credit ?: when (track.language) {
+        Language.ENGLISH -> "Saheeh International"
+        Language.BANGLA -> "Muhiuddin Khan"
+        Language.ARABIC -> null
+    }
 }
 
 /** An ayah's [text] in a translation, as published, whose it is, and the translator's [footnotes] to it. */

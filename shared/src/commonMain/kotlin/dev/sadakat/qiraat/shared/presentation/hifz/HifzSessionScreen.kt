@@ -191,7 +191,7 @@ private fun Ayah(ayah: HifzAyahUi, state: HifzSessionUiState, pointer: WordPoint
                             textAlign = TextAlign.Center,
                         ),
                     )
-                    TranslationCredit(ayah.source, textAlign = TextAlign.Center)
+                    TranslationCredit(ayah.source?.credit, textAlign = TextAlign.Center)
                 }
             }
         }

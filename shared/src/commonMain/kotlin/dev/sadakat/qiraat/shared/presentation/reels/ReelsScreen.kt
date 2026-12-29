@@ -445,7 +445,7 @@ private fun AyahLines(
                     modifier = inView,
                 )
             }
-            TranslationCredit(ayah.chosen?.source, textAlign = TextAlign.Center)
+            TranslationCredit(ayah.chosen?.source?.credit, textAlign = TextAlign.Center)
         }
     }
 }

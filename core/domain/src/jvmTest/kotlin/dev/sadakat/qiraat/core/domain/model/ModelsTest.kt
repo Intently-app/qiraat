@@ -17,6 +17,21 @@ class ModelsTest {
     }
 
     @Test
+    fun `a translation is credited to who it is by, the built-in ones too`() {
+        for (track in Track.entries) {
+            val by = when (track.language) {
+                Language.ARABIC -> null
+                Language.ENGLISH -> "Saheeh International"
+                Language.BANGLA -> "Muhiuddin Khan"
+            }
+            assertEquals(by, ayah.credit(track))
+        }
+        val source = TranslationSource(TranslationPacks.all.first(), "1.1.3")
+        val chosen = ayah.copy(chosen = TranslatedAyah("ur", source))
+        for (track in Track.entries) assertEquals("Muhammad Junagarhi, QuranEnc.com, 1.1.3", chosen.credit(track))
+    }
+
+    @Test
     fun `a surah numbers its ayahs globally`() {
         val surah = Surah(2, "البقرة", "Al-Baqara", "The Cow", 286, Revelation.MEDINAN)
         assertEquals(262, surah.globalAyah(255))
