@@ -20,6 +20,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.presentation.components.ClearOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -74,6 +75,13 @@ class FollowAlongState(following: Boolean = true) {
     /** Whether the list goes along with [ayah], the one being recited. */
     internal fun follows(ayah: Int): Boolean = following && ayah != left
 
+    /** Follows the recited ayah again where the tapped one doesn't begin, as without a network. */
+    internal suspend fun waitForTapped() = snapshotFlow { left }.collectLatest {
+        if (it == null) return@collectLatest
+        delay(BEGINS_WITHIN_MS)
+        left = null
+    }
+
     /** To begin with [playing]; what was kept of another ayah is over. */
     internal fun begin(playing: Int?) {
         if (voiced?.ayah != playing) voiced = null
@@ -89,6 +97,9 @@ class FollowAlongState(following: Boolean = true) {
     }
 
     companion object {
+        /** How long a tapped ayah may take to load, before it counts as not coming. */
+        private const val BEGINS_WITHIN_MS = 5_000L
+
         /** Someone who scrolled away is still reading there after a look at the player. */
         val Saver: Saver<FollowAlongState, Boolean> = Saver(save = { it.following }, restore = ::FollowAlongState)
     }
@@ -158,6 +169,7 @@ internal fun rememberFollowAlongState(
     val currentEnabled by rememberUpdatedState(enabled)
     val currentClear by rememberUpdatedState(clear)
     val glide = !Celestial.reduceMotion
+    LaunchedEffect(state) { state.waitForTapped() }
     LaunchedEffect(playingAyah, headerCount, held) {
         state.begin(playingAyah)
         val ayah = playingAyah ?: return@LaunchedEffect

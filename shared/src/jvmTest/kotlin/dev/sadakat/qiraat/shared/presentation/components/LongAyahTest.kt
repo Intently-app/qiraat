@@ -3,6 +3,7 @@ package dev.sadakat.qiraat.shared.presentation.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,7 @@ import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.reels.ReelPassage
 import dev.sadakat.qiraat.shared.designsystem.Celestial
+import dev.sadakat.qiraat.shared.designsystem.CelestialTheme
 import dev.sadakat.qiraat.shared.designsystem.captureGolden
 import dev.sadakat.qiraat.shared.designsystem.onSmallPhone
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzAyahUi
@@ -48,6 +50,7 @@ import dev.sadakat.qiraat.shared.presentation.reels.ReelPlayback
 import dev.sadakat.qiraat.shared.presentation.reels.ReelsActions
 import dev.sadakat.qiraat.shared.presentation.reels.ReelsScreen
 import dev.sadakat.qiraat.shared.presentation.reels.ReelsUiState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -84,6 +87,58 @@ class LongAyahTest {
             assertInSight(words[word], "word $word")
             assertInSight(words[minOf(word + 1, words.lastIndex)], "the word after $word")
         }
+    }
+
+    /** Little further than where the meaning begins, the text ends: what runs past stays there. */
+    @Test
+    fun `a glide over the whole ayah ends where the meaning begins`() {
+        for (place in listOf(360.dp, 392.dp, 420.dp)) {
+            pointer = WordPointer.Reciting(0)
+            onSmallPhone(
+                night = true,
+                density = 1f,
+                content = {
+                    CelestialTheme(night = true, reduceMotion = false, clock = { 0f }) {
+                        FollowRecitation(Celestial.quran.display) { followed ->
+                            Column(Modifier.height(place).then(followed.scrolling)) {
+                                RecitedArabicText(
+                                    LongAyah.ayah.arabic,
+                                    pointer,
+                                    Celestial.quran.display,
+                                    keepCurrentLineInView = true,
+                                )
+                                InViewWhile(read = pointer == WordPointer.Translating) {
+                                    BasicText(LongAyah.ayah.english, it.height(place - 10.dp))
+                                }
+                            }
+                        }
+                    }
+                },
+            ) { assertMeaningFromItsBeginning() }
+        }
+    }
+
+    /** As when the player is opened while the meaning is being read. */
+    @Test
+    fun `the player goes to a meaning far down, also with the largest text`() {
+        for (textSize in listOf(1f, 1.3f)) {
+            pointer = WordPointer.Reciting(0)
+            onSmallPhone(night = true, content = { Player() }, density = 0.5f, textSize = textSize) {
+                assertMeaningFromItsBeginning()
+            }
+        }
+    }
+
+    private fun ComposeUiTest.assertMeaningFromItsBeginning() {
+        waitForIdle()
+        pointer = WordPointer.Translating
+        waitForIdle()
+        val isMeaning = isText(LongAyah.ayah.english)
+        val box = onAllNodes(scrolls and hasAnyDescendant(isMeaning), useUnmergedTree = true)
+            .fetchSemanticsNodes().minBy { it.size.height }
+        val meaning = onNode(isMeaning, useUnmergedTree = true).fetchSemanticsNode()
+        val down = (meaning.positionInRoot.y - box.positionInRoot.y) / box.layoutInfo.density.density
+        assertEquals("down the box, in dp", EDGE_FADE.value, down, 2f)
     }
 
     @Test
@@ -174,11 +229,7 @@ class LongAyahTest {
 
     /** The line with [word] is wholly in the box it scrolls in, with room for the marks below it. */
     private fun ComposeUiTest.assertInSight(word: IntRange, what: String) {
-        val isAyah = SemanticsMatcher("the ayah") { node ->
-            node.config.getOrElseNullable(SemanticsProperties.Text) { null }?.any { it.text == LongAyah.ayah.arabic } ==
-                true
-        }
-        val scrolls = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        val isAyah = isText(LongAyah.ayah.arabic)
         val text = onNode(isAyah, useUnmergedTree = true).fetchSemanticsNode()
         val box = onAllNodes(scrolls and hasAnyDescendant(isAyah), useUnmergedTree = true)
             .fetchSemanticsNodes().minBy { it.size.height }.boundsInRoot
@@ -190,6 +241,12 @@ class LongAyahTest {
         val marks = MARKS_BELOW_EM * layout.layoutInput.style.fontSize.value * layout.layoutInput.density.density
         val bottom = text.positionInRoot.y + layout.getLineBottom(line) + marks
         assertTrue("$what: $top..$bottom in $box", top >= box.top && bottom <= box.bottom)
+    }
+
+    private val scrolls = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+
+    private fun isText(text: String) = SemanticsMatcher("has the text") { node ->
+        node.config.getOrElseNullable(SemanticsProperties.Text) { null }?.any { it.text == text } == true
     }
 
     private companion object {

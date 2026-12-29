@@ -78,7 +78,6 @@ import dev.sadakat.qiraat.shared.presentation.components.ArchesStrength
 import dev.sadakat.qiraat.shared.presentation.components.InViewWhile
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
-import dev.sadakat.qiraat.shared.presentation.components.keepsInViewItself
 import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.components.rememberClearOf
 import dev.sadakat.qiraat.shared.presentation.components.rememberFollowedText
@@ -369,12 +368,11 @@ private fun Lyrics(
         if (reduceMotion) scroll.scrollTo(target) else scroll.animateScrollTo(target)
     }
     // Follows the recitation by itself; a swipe always belongs to the feed, never to the text.
-    val followed = rememberFollowedText(scroll, byHand = false)
+    val followed = rememberFollowedText(scroll) { voiced = it }
     Column(
         modifier
             .fillMaxSize()
             .then(followed.scrolling)
-            .keepsInViewItself { voiced = it }
             .padding(horizontal = Celestial.spacing.gutter, vertical = Celestial.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Celestial.spacing.xl, Alignment.CenterVertically),
     ) {

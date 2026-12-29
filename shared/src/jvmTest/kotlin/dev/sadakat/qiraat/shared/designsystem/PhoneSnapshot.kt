@@ -58,13 +58,14 @@ internal fun onSmallPhone(
     night: Boolean,
     content: @Composable () -> Unit,
     density: Float = PHONE_DENSITY,
+    textSize: Float = 1f,
     test: ComposeUiTest.() -> Unit,
 ) = runDesktopComposeUiTest(
     width = (SMALL_WIDTH_DP * density).toInt(),
     height = (SMALL_HEIGHT_DP * density).toInt(),
 ) {
     setContent {
-        CompositionLocalProvider(LocalDensity provides Density(density)) {
+        CompositionLocalProvider(LocalDensity provides Density(density, textSize)) {
             CelestialTheme(night = night, reduceMotion = true, clock = { GOLDEN_SECONDS }, content = content)
         }
     }

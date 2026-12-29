@@ -126,6 +126,18 @@ class FollowLongAyahTest {
         }
 
     @Test
+    fun `a tapped ayah that never begins gives way to the recited one again`() = reader(density = 0.5f) {
+        recite(0)
+        onNodeWithTag("ayah_1").performTouchInput { click(Offset(centerX, height - 4f)) }
+        recite(words.lastIndex)
+        val covered = lineOf(words.lastIndex).endInclusive > with(screen) { (SCREEN - PLAYER).toPx() }
+        assertTrue("it waits for the tapped one", covered)
+        mainClock.advanceTimeBy(A_WHILE_MS)
+        waitForIdle()
+        assertClear(lineOf(words.lastIndex), "followed again")
+    }
+
+    @Test
     fun `what is out of the clear goes to the reading line, or higher if it has to`() {
         val clear = ClearOf(edge = 20f, marks = 10f, ahead = 50f)
         val height = 400f
@@ -183,6 +195,9 @@ class FollowLongAyahTest {
         const val MIDDLE = 48
 
         const val HOLD_MS = 300L
+
+        /** Longer than a tapped ayah may take to begin. */
+        const val A_WHILE_MS = 6_000L
 
         /** The small phone's height, and what covers it: the bar at the top and the mini player. */
         val SCREEN = 640.dp
