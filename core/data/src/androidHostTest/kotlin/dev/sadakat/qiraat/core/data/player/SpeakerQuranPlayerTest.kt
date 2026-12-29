@@ -23,6 +23,7 @@ import dev.sadakat.qiraat.core.testing.FakeAudioTimings
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
+import dev.sadakat.qiraat.core.testing.SlowQuranSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -155,6 +156,35 @@ class SpeakerQuranPlayerTest {
         player.stop()
         assertEquals(0, remote.mediaItemCount)
         assertNull(player.nowPlaying.value)
+    }
+
+    @Test
+    fun `play goes before the last place being restored, and so does another surah`() {
+        settings.lastPosition.value = LastPosition(AyahRef(2, 255), RecitationMode.ARABIC_ONLY)
+        val slow = SlowQuranSettings(settings)
+        val player = SpeakerQuranPlayer(
+            remote,
+            FakeQuranText(),
+            slow,
+            FakeAudioTimings(),
+            FakeListeningHistory(),
+            scope,
+            clock = { now },
+        )
+        player.restoreLast(playWhenReady = false)
+        shadowOf(Looper.getMainLooper()).idle()
+        player.restoreLast(playWhenReady = true)
+        slow.ready.complete(Unit)
+        runMainLooperUntil { player.nowPlaying.value?.ayah == 255 }
+        assertTrue("play was asked for", remote.playWhenReady)
+
+        player.stop()
+        player.restoreLast(playWhenReady = false)
+        player.play(112, 1, RecitationMode.ARABIC_ONLY)
+        runMainLooperUntil { player.nowPlaying.value != null }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("the later wish", 112, player.nowPlaying.value?.surah)
+        assertTrue(remote.playWhenReady)
     }
 
     @Test
