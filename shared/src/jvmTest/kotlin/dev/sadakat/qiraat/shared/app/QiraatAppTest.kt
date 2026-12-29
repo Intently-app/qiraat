@@ -30,8 +30,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
+import androidx.navigation.NavGraph
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import dev.sadakat.qiraat.core.domain.audio.WordTimings
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.model.ArabicWords
@@ -330,6 +335,31 @@ class QiraatAppTest {
         assertFalse(platform.barsForNight)
         assertEquals(listOf(139, 140, 141, 142, 87), graph.player.playPassageCalls.map { it.fromAyah }.take(5))
         assertTrue(graph.player.stopCalls >= 1)
+    }
+
+    /** A page that is there can be opened by a link from another app, also when nothing in this one leads to it. */
+    @Test
+    fun `the stories and the hadith have no page where they aren't offered`() {
+        assertEquals(listOf(false, false), pagesOfStoryAndHadith(TestGraph()))
+        assertEquals(listOf(true, false), pagesOfStoryAndHadith(TestGraph().apply { offersStories = true }))
+        assertEquals(listOf(false, true), pagesOfStoryAndHadith(TestGraph().apply { hadith = FakeHadithLibrary() }))
+    }
+
+    private fun pagesOfStoryAndHadith(graph: TestGraph): List<Boolean> {
+        val nowhere = Navigation({ _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        lateinit var pages: NavGraph
+        runDesktopComposeUiTest {
+            setContent {
+                val navController = rememberNavController()
+                NavHost(navController, startDestination = TabsRoute) {
+                    composable<TabsRoute> {}
+                    hadithDestinations(graph, TestPlatform(), nowhere)
+                    storyDestinations(graph, TestPlatform(), nowhere)
+                }
+                pages = navController.graph
+            }
+        }
+        return listOf(pages.findNode<StoryRoute>() != null, pages.findNode<HadithRoute>() != null)
     }
 
     @Test
