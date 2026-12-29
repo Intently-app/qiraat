@@ -80,6 +80,9 @@ Few features, each one made for listening:
   that reciter's word pointer); the watch follows the phone's choice.
 - **Play on a speaker or TV** (Android, debug builds until tried on a real one) — Google Cast, from the full
   player: the surah goes on where it was, with repeat, speed and the sleep timer, and comes back to the phone.
+- **Stories of the prophets** (debug builds, until a person with the knowledge has approved the first one) — Yunus,
+  peace be upon him, in eight scenes: each scene's ayahs recited under a drawn picture, three of which answer a
+  touch. The ayahs alone tell it, and no picture shows a person.
 - **Mini player and full player** — the mini player floats over the tabs and shows what plays and
   how far through the surah; tap it for the full-screen player, centred on the ayah, with the voice
   arches as a soft glow behind it: the ayah large with the word pointer (and, word by word, the

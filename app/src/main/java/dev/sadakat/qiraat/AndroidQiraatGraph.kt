@@ -47,6 +47,8 @@ class AndroidQiraatGraph @Inject constructor(
 ) : QiraatGraph {
     override val speakers: Speakers? = casting.map { it.speakers }.orElse(null)
 
+    override val offersStories: Boolean = BuildConfig.DEBUG
+
     override val khatmListening = KhatmListening(player, CoroutineScope(SupervisorJob() + Dispatchers.Main))
 
     override fun now(): Long = System.currentTimeMillis()

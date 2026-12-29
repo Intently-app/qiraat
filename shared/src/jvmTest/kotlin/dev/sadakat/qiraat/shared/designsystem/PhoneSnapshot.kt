@@ -3,6 +3,7 @@ package dev.sadakat.qiraat.shared.designsystem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.onRoot
@@ -16,6 +17,9 @@ import io.github.takahirom.roborazzi.captureRoboImage
 private const val PHONE_WIDTH_DP = 412
 private const val PHONE_HEIGHT_DP = 892
 private const val PHONE_DENSITY = 2f
+
+private const val SMALL_WIDTH_DP = 360
+private const val SMALL_HEIGHT_DP = 640
 
 /** The moment of the sky's motion goldens are drawn at: stars mid-twinkle, the arches mid-ripple. */
 internal const val GOLDEN_SECONDS = 3.2f
@@ -44,6 +48,21 @@ internal fun phoneSnapshot(
     }
     onRoot().captureGolden(name)
 }
+
+/** Runs [test] on a small phone, where a tall text and a picture have the least room. Clock and motion stand still. */
+@OptIn(ExperimentalTestApi::class)
+internal fun onSmallPhone(night: Boolean, content: @Composable () -> Unit, test: ComposeUiTest.() -> Unit) =
+    runDesktopComposeUiTest(
+        width = (SMALL_WIDTH_DP * PHONE_DENSITY).toInt(),
+        height = (SMALL_HEIGHT_DP * PHONE_DENSITY).toInt(),
+    ) {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(PHONE_DENSITY)) {
+                CelestialTheme(night = night, reduceMotion = true, clock = { GOLDEN_SECONDS }, content = content)
+            }
+        }
+        test()
+    }
 
 /**
  * Compares this with the golden `name.png`, or records it. Goldens are recorded on a Mac, which draws

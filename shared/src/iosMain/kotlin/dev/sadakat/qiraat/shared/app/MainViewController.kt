@@ -19,7 +19,7 @@ fun MainViewController(): UIViewController = ComposeUIViewController {
     val graph = remember { IosQiraatGraph() }
     val platform = remember { IosQiraatPlatform() }
     val prefs by graph.settings.readingPrefs.collectAsStateWithLifecycle(null)
-    val style = prefs?.themeMode?.interfaceStyle()
+    val style = prefs?.themeMode?.let { if (platform.barsForNight) ThemeMode.DARK else it }?.interfaceStyle()
     // Until the settings arrive the window keeps the phone's own appearance.
     LaunchedEffect(style) { if (style != null) platform.applyInterfaceStyle(style) }
     QiraatApp(graph = graph, platform = platform)

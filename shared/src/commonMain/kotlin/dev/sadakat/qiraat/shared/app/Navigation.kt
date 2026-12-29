@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sadakat.qiraat.core.domain.player.QuranWord
 import dev.sadakat.qiraat.core.domain.player.Speakers
+import dev.sadakat.qiraat.core.domain.stories.Story
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.kit.Toast
 import dev.sadakat.qiraat.shared.presentation.components.countedText
@@ -86,6 +87,7 @@ internal class Navigation(
     val openAbout: () -> Unit,
     val openSaved: () -> Unit,
     val openHifz: () -> Unit,
+    val openStory: (Story) -> Unit,
     val back: () -> Unit,
 )
 
@@ -150,6 +152,7 @@ internal fun TabsDestination(
                 progress = progress,
                 khatm = khatm,
                 hifz = hifz,
+                story = Story.YUNUS.takeIf { graph.offersStories },
                 playing = player.nowPlaying?.isPlaying == true,
                 actions = HomeTabActions(
                     navigation.openReader,
@@ -157,6 +160,7 @@ internal fun TabsDestination(
                     navigation.openProgress,
                     KhatmActions(onOpenPlan = { planning = true }, onPlayPause = khatmViewModel::playPause),
                     HifzActions(onOpenPlan = { memorising = true }, onOpenSession = navigation.openHifz),
+                    onOpenStory = navigation.openStory,
                 ),
                 contentPadding = padding,
             )

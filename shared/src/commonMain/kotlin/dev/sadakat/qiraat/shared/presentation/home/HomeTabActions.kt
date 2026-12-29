@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.shared.presentation.home
 
+import dev.sadakat.qiraat.core.domain.stories.Story
 import dev.sadakat.qiraat.shared.presentation.hifz.HifzActions
 import dev.sadakat.qiraat.shared.presentation.khatm.KhatmActions
 
@@ -10,4 +11,5 @@ class HomeTabActions(
     val onOpenProgress: () -> Unit,
     val khatm: KhatmActions = KhatmActions(),
     val hifz: HifzActions = HifzActions(),
+    val onOpenStory: (Story) -> Unit = {},
 )

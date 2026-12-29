@@ -105,6 +105,13 @@ fun CelestialTheme(
     )
 }
 
+/** [content] at night, whatever the theme around it: for a screen that brings a night of its own. */
+@Composable
+fun NightTheme(content: @Composable () -> Unit) {
+    val night = LocalCelestialTokens.current.copy(colors = CelestialPalette.night)
+    CompositionLocalProvider(LocalCelestialTokens provides night, content = content)
+}
+
 @Composable
 private fun rememberFrameClock(running: Boolean): CelestialClock {
     val seconds = remember { mutableFloatStateOf(0f) }

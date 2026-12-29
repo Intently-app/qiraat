@@ -117,6 +117,7 @@ class QiraatAppTest {
         override val downloads = FakeSurahDownloads()
         override val player = FakeQuranPlayer()
         override var speakers: FakeSpeakers? = null
+        override var offersStories = false
         override val wordAudio = FakeWordAudio()
         override val khatmListening = KhatmListening(player, CoroutineScope(Dispatchers.Main))
         override val history = FakeListeningHistory()
@@ -139,9 +140,14 @@ class QiraatAppTest {
         val shared = mutableListOf<String>()
         val images = mutableListOf<ByteArray>()
         var ratingRequests = 0
+        var barsForNight = false
         val openings = Channel<AppOpening>(Channel.CONFLATED)
         override fun shareText(text: String) {
             shared += text
+        }
+
+        override fun keepBarsForNight(on: Boolean) {
+            barsForNight = on
         }
 
         override fun askForRating() {
@@ -294,6 +300,40 @@ class QiraatAppTest {
             onNodeWithTag("player").assertExists()
         }
         assertTrue(graph.player.playCalls.isNotEmpty())
+    }
+
+    @Test
+    fun `a prophet's story opens from Home, goes scene by scene, leads to the Quran and closes`() {
+        val graph = TestGraph().apply { offersStories = true }
+        val platform = TestPlatform()
+        app(graph, platform) {
+            onNodeWithTag("home_list").performScrollToNode(hasTestTag("story_card"))
+            settle()
+            tap(onNodeWithTag("story_card"))
+            onNodeWithTag("story").assertExists()
+            assertTrue(platform.barsForNight)
+            onNodeWithTag("story_back").assertDoesNotExist()
+            repeat(4) { tap(onNodeWithTag("story_next")) }
+            repeat(3) { press(onNodeWithTag("story_touch")) }
+            onNodeWithTag("story_touch").assertDoesNotExist()
+
+            tap(onNodeWithTag("story_read"))
+            onNodeWithTag("reader").assertExists()
+            tap(onNodeWithContentDescription("Back"))
+            settle()
+            tap(onNodeWithContentDescription("Close the story"))
+            settle()
+            onNodeWithTag("tab_bar").assertExists()
+        }
+        assertFalse(platform.barsForNight)
+        assertEquals(listOf(139, 140, 141, 142, 87), graph.player.playPassageCalls.map { it.fromAyah }.take(5))
+        assertTrue(graph.player.stopCalls >= 1)
+    }
+
+    @Test
+    fun `no story is offered where stories are not`() = app(TestGraph()) {
+        onNodeWithTag("home_list").assertExists()
+        onNodeWithTag("story_card").assertDoesNotExist()
     }
 
     @Test

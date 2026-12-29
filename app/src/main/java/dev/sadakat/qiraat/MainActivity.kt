@@ -18,6 +18,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.semantics
@@ -78,6 +80,13 @@ class MainActivity :
 
     override val versionName: String = BuildConfig.VERSION_NAME
 
+    /** A screen that is night whatever the theme is open. */
+    private var barsForNight by mutableStateOf(false)
+
+    override fun keepBarsForNight(on: Boolean) {
+        barsForNight = on
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val settings = graph.settings
@@ -97,8 +106,8 @@ class MainActivity :
             val current by settings.readingPrefs.collectAsStateWithLifecycle(null)
             val night = current?.themeMode?.isNight(isSystemInDarkTheme())
             // Until the settings arrive the window keeps what onCreate painted.
-            DisposableEffect(night) {
-                if (night != null) paintWindow(night)
+            DisposableEffect(night, barsForNight) {
+                if (night != null) paintWindow(night || barsForNight)
                 onDispose {}
             }
             QiraatApp(

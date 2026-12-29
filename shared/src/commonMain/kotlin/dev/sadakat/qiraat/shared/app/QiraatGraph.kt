@@ -35,6 +35,12 @@ interface QiraatGraph {
     /** Speakers and TVs to play on; null where the app can't. */
     val speakers: Speakers? get() = null
 
+    /**
+     * Whether the prophets' stories are offered. In test builds only: no story is released before a person with the
+     * knowledge has approved it (issue 195).
+     */
+    val offersStories: Boolean get() = false
+
     /** Says a single tapped word. */
     val wordAudio: WordAudio
 
@@ -81,6 +87,9 @@ interface QiraatPlatform {
      * nothing about it, so nothing may depend on it.
      */
     fun askForRating() {}
+
+    /** While [on], the system's bars suit a night screen, whatever the theme. */
+    fun keepBarsForNight(on: Boolean) {}
 
     /**
      * Whether Qira'at has a watch app here (Wear OS, on Android). Where it hasn't (iOS), the UI offers no

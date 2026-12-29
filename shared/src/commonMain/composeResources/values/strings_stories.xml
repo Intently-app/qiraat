@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The prophets' stories, told by the ayahs. In test builds only, until the first one is reviewed. -->
+    <string name="stories_title">Stories of the prophets</string>
+    <string name="stories_offer">Told by the ayahs, in %1$d scenes</string>
+    <string name="stories_unreviewed">Test build: this story is waiting to be reviewed.</string>
+    <string name="story_yunus">Yunus</string>
+    <string name="story_scene">Scene %1$d of %2$d</string>
+    <string name="story_reference">%1$s %2$d:%3$s</string>
+    <string name="story_close">Close the story</string>
+    <string name="story_read">Read in the Quran</string>
+    <string name="story_play">Play</string>
+    <string name="story_pause">Pause</string>
+    <string name="story_back">Back</string>
+    <string name="story_next">Next</string>
+    <string name="story_again">Start over</string>
+    <string name="story_touch_dark">Go deeper</string>
+    <string name="story_touch_vine">Let it grow</string>
+    <string name="story_touch_town">Light the windows</string>
+    <!-- What each picture shows, for a screen reader. -->
+    <string name="story_picture_shore">The sun low over a calm sea</string>
+    <string name="story_picture_ship">A laden ship at sea, at night</string>
+    <string name="story_picture_storm">The ship among high waves, in a storm</string>
+    <string name="story_picture_deep">A great fish, deep in the sea</string>
+    <string name="story_picture_dark">Darkness: the night, the sea, the fish, and then light from above</string>
+    <string name="story_picture_rise">Light falling into the water from above</string>
+    <string name="story_picture_vine">A gourd vine growing on a bare shore</string>
+    <string name="story_picture_town">A town at night, its windows lighting up</string>
+</resources>
