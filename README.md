@@ -252,7 +252,7 @@ python3 scripts/build_logo.py --preview /tmp   # also writes /tmp/preview.png: e
 
 ## Build and run
 
-Requirements: Android SDK (compileSdk 37, targetSdk 36), minSdk 26. AGP 9 with built-in Kotlin,
+Requirements: Android SDK (compileSdk 37.1, targetSdk 36), minSdk 26. AGP 9 with built-in Kotlin,
 JVM target 17. The Gradle daemon runs on JDK 21 (`gradle/gradle-daemon-jvm.properties`; Gradle
 provisions it if missing).
 
