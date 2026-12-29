@@ -568,6 +568,8 @@ class QiraatAppTest {
             settle()
             settle()
             onNodeWithText("Al-Faatiha").assertDoesNotExist()
+            // By its meaning: the bar that plays shows "Al-Baqara" as well.
+            onNodeWithText("The Cow", substring = true).assertExists()
             onNodeWithTag("turn_to_reciting").assertDoesNotExist()
             tap(onNodeWithContentDescription("Back"))
             settle()
