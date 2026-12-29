@@ -677,6 +677,21 @@ class QiraatAppTest {
     }
 
     @Test
+    fun `the reader names who the built-in translation is by, and nobody where none is shown`() {
+        val graph = TestGraph()
+        app(graph) {
+            openSurahOne()
+            onNodeWithText("Muhiuddin Khan").assertExists()
+            graph.settings.mode.value = RecitationMode.ARABIC_ONLY // It shows the English.
+            settle()
+            onNodeWithText("Saheeh International").assertExists()
+            graph.settings.readingPrefs.value = graph.settings.readingPrefs.value.copy(showTranslation = false)
+            settle()
+            onNodeWithText("Saheeh International").assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun `a tapped word is said without playing the ayah`() {
         val graph = TestGraph()
         graph.timings.words = mapOf(1 to mapOf(1 to WordTimings(intArrayOf(0, 500))))
