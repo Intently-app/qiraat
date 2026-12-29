@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
+import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -74,16 +75,41 @@ internal fun onSmallPhone(
 
 /**
  * Compares this with the golden `name.png`, or records it. Goldens are recorded on a Mac, which draws
- * letters as an iPhone does and slightly bolder than Linux: up to 8.2 % of a page full of text differs there
+ * letters as an iPhone does and slightly bolder than Linux: up to 8.8 % of a page full of text differs there
  * (issues 91 and 187). So the Mac is the judge, at 0.1 %: a missing button is about 5 %, a letter off its
  * place 0.2 %. Linux only catches a screen that is broken as a whole.
  */
 @OptIn(ExperimentalRoborazziApi::class)
-internal fun SemanticsNodeInteraction.captureGolden(name: String) = captureRoboImage(
-    filePath = "src/jvmTest/screenshots/$name.png",
-    roborazziOptions = RoborazziOptions(
-        compareOptions = RoborazziOptions.CompareOptions(changeThreshold = if (onMac) 0.001f else 0.1f),
-    ),
-)
+internal fun SemanticsNodeInteraction.captureGolden(name: String) {
+    val allowed = if (onMac) 0.001f else 0.1f
+    var different = 0f
+    val options = RoborazziOptions.CompareOptions(
+        imageComparator = SimpleImageComparator(maxDistance = if (onMac) MAC_SAME_COLOR else LINUX_SAME_COLOR),
+        resultValidator = {
+            different = it.pixelDifferences.toFloat() / it.pixelCount
+            different <= allowed
+        },
+    )
+    try {
+        captureRoboImage(
+            "src/jvmTest/screenshots/$name.png",
+            roborazziOptions = RoborazziOptions(compareOptions = options),
+        )
+    } catch (changed: AssertionError) {
+        throw AssertionError(
+            "$name: ${different * 100} % of it is drawn differently, ${allowed * 100} % may be",
+            changed,
+        )
+    }
+}
 
 private val onMac = System.getProperty("os.name").startsWith("Mac")
+
+/** How far two colours may be apart and count as the same: about one step of 255, Roborazzi's own measure. */
+private const val MAC_SAME_COLOR = 0.007f
+
+/**
+ * Five steps of 255, which no eye sees. Linux rounds a dark gradient otherwise than the Mac: 17.5 % of the
+ * pixels in a scene of the story differ by a step or two, and 1.5 % by more than this (issue 227).
+ */
+private const val LINUX_SAME_COLOR = 0.02f

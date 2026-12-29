@@ -102,8 +102,9 @@ in `<module>/src/test/screenshots/`, verified on every test run (`roborazzi.test
   compare images under `<module>/build/outputs/roborazzi/`.
 
 Small anti-aliasing differences are tolerated (1 %; 0.1 % for the phone's goldens). Record the phone's goldens
-on a Mac: it draws letters slightly bolder than Linux, so Linux compares them with 10 % (`captureGolden`) and
-misses even a missing button. The Mac's run is the one that counts. Don't commit phone goldens
+on a Mac: it draws letters slightly bolder than Linux and rounds dark gradients differently, so Linux compares
+them with 10 % and overlooks steps of colour no eye sees (`captureGolden`). It misses even a missing button: the
+Mac's run is the one that counts. Don't commit phone goldens
 from the CI workflow's **record** run, which draws them on Linux.
 
 ## Pre-commit hook
