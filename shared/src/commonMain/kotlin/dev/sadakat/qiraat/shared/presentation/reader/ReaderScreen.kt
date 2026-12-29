@@ -60,6 +60,7 @@ import dev.sadakat.qiraat.core.domain.model.Ayah
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Revelation
+import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.repository.SurahDownloadState
 import dev.sadakat.qiraat.shared.designsystem.Celestial
@@ -83,8 +84,8 @@ import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.components.lowNameRoom
 import dev.sadakat.qiraat.shared.presentation.components.rememberClearOf
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
+import dev.sadakat.qiraat.shared.presentation.translation.credit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
-import dev.sadakat.qiraat.shared.presentation.translation.source
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.ayah_cd_number
 import dev.sadakat.qiraat.shared.resources.ayah_heard_short
@@ -343,7 +344,7 @@ private fun ReaderHeader(state: SurahReaderUiState, actions: ReaderActions) {
             modifier = Modifier.fillMaxWidth(),
         )
         if (state.showTranslation) {
-            state.ayahs.source?.let {
+            state.ayahs.credit(state.mode.translation ?: Track.ENGLISH)?.let {
                 Spacer(Modifier.height(Celestial.spacing.md))
                 TranslationCredit(it, textAlign = TextAlign.Center)
             }

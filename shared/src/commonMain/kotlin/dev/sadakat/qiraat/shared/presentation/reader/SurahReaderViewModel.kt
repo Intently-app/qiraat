@@ -12,6 +12,7 @@ import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Surah
 import dev.sadakat.qiraat.core.domain.model.SurahListening
 import dev.sadakat.qiraat.core.domain.model.TajweedMark
+import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import dev.sadakat.qiraat.core.domain.model.Voices
 import dev.sadakat.qiraat.core.domain.model.WordByWord
@@ -63,6 +64,8 @@ data class AyahActionsUi(
     val translation: String?,
     /** Whose the translation is, where it was chosen; null for the recitation's own. */
     val source: TranslationSource? = null,
+    /** Who the translation is by, chosen or the recitation's own; null if the ayah has none. */
+    val credit: String? = null,
     /** The translator's notes to it, where the chosen translation has some. */
     val footnotes: String? = null,
     /** Its letters' colours, while tajweed colours are on. */
@@ -308,6 +311,7 @@ class SurahReaderViewModel(
             arabic = ayah.arabic,
             translation = ayah.meaning(actions.mode),
             source = ayah.chosen?.source,
+            credit = ayah.credit(actions.mode.translation ?: Track.ENGLISH),
             footnotes = ayah.chosen?.footnotes,
             words = ArabicWords.ranges(ayah.arabic).mapIndexed { index, range ->
                 GlossaryWord(ayah.arabic.substring(range), meanings.getOrNull(index))

@@ -76,7 +76,7 @@ fun AyahActionsSheet(
     val colors = Celestial.colors
     val clipboard = LocalClipboardManager.current
     val reference = stringResource(Res.string.ayah_share_reference, surah.nameEnglish, surah.number, ayah.ayah)
-    val shareText = ayahShareText(ayah.arabic, ayah.translation, reference, ayah.source?.credit)
+    val shareText = ayahShareText(ayah.arabic, ayah.translation, reference, ayah.credit)
     CelestialSheet(onDismiss = actions.onDismissAyahActions, modifier = modifier) {
         Eyebrow(stringResource(Res.string.ayah_actions_title, surah.nameEnglish, surah.number, ayah.ayah))
         Spacer(Modifier.height(Celestial.spacing.md))
@@ -104,7 +104,7 @@ fun AyahActionsSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        ayah.source?.let {
+        ayah.credit?.let {
             Spacer(Modifier.height(Celestial.spacing.xs))
             TranslationCredit(it)
         }

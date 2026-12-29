@@ -43,6 +43,7 @@ import dev.sadakat.qiraat.shared.designsystem.effects.CelestialSky
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
 import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
+import dev.sadakat.qiraat.shared.presentation.translation.credit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.presentation.translation.source
 import dev.sadakat.qiraat.shared.resources.Res
@@ -57,7 +58,8 @@ internal expect fun ImageBitmap.toPng(): ByteArray
  * Arabic in the app's Quran script (from the bundled text, never retyped) with each ayah's end
  * marked, its translation, where it is in the Quran, and the app's name, small. The Arabic and the
  * translation shrink to fit, so a long passage keeps its reference on the card. Neither is ever cut short:
- * where the translation has no room to be whole, the card is the Arabic's alone.
+ * where the translation has no room to be whole, the arches make some, and where that isn't enough the card is
+ * the Arabic's alone.
  */
 @Composable
 fun ShareCard(passage: ReelPassage, text: PassageText, translation: Track?, modifier: Modifier = Modifier) {
@@ -65,6 +67,9 @@ fun ShareCard(passage: ReelPassage, text: PassageText, translation: Track?, modi
     val arabic = text.ayahs.joinToString(" ") { "${it.arabic} ﴿${arabicDigits(it.number)}﴾" }
     // A very long passage gives the card to its Arabic: the translation still goes with the shared text.
     var hasRoom by remember(passage) { mutableStateOf(arabic.length <= ROOM_FOR_TRANSLATION) }
+    var tight by remember(passage) { mutableStateOf(false) }
+    // As this composition has them: one layout may report twice before the next one.
+    val archesAreSmall = tight && hasRoom
     val source = text.ayahs.source
     val meaning = translation?.takeIf { hasRoom }
         ?.let { track -> text.ayahs.mapNotNull { it.translation(track) }.joinToString(" ") }
@@ -78,7 +83,7 @@ fun ShareCard(passage: ReelPassage, text: PassageText, translation: Track?, modi
             VoiceArches(
                 motion = { ArchesMotion(time = 0f, energy = 0.5f) },
                 colors = colors.arches,
-                modifier = Modifier.size(120.dp),
+                modifier = Modifier.size(if (archesAreSmall) ARCHES_SMALL else ARCHES),
             )
             val arabicStyle = Celestial.quran.title.copy(
                 color = colors.arabic,
@@ -116,10 +121,14 @@ fun ShareCard(passage: ReelPassage, text: PassageText, translation: Track?, modi
                     meaning,
                     style = meaningStyle,
                     autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = meaningStyle.fontSize),
-                    onTextLayout = { if (it.hasVisualOverflow) hasRoom = false },
+                    onTextLayout = {
+                        if (it.hasVisualOverflow) {
+                            if (archesAreSmall) hasRoom = false else tight = true
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 )
-                TranslationCredit(source, textAlign = TextAlign.Center)
+                TranslationCredit(translation?.let(text.ayahs::credit), textAlign = TextAlign.Center)
             }
             Eyebrow(
                 stringResource(
@@ -139,6 +148,11 @@ internal fun arabicDigits(n: Int): String = n.toString().map { '\u0660' + (it - 
 
 /** The most height the Arabic takes when a translation stands under it; the translation has the rest. */
 private val ARABIC_MAX = 210.dp
+
+private val ARCHES = 120.dp
+
+/** Beside a long translation: they give it more than the line that names its translator takes. */
+private val ARCHES_SMALL = 72.dp
 
 /** Past this much Arabic (marks included) the card leaves the translation to the shared text. */
 private const val ROOM_FOR_TRANSLATION = 520
@@ -163,14 +177,14 @@ internal fun CaptureOffScreen(onCapture: (ImageBitmap) -> Unit, content: @Compos
         ) { content() }
     }
     LaunchedEffect(layer) {
-        // The first frame lays the card out, a second does so without a translation that had no room, and the
-        // last has it whole.
+        // The first frame lays the card out, a second with small arches where the translation had no room, a
+        // third without it where that wasn't enough, and the last has the card whole.
         repeat(FRAMES_TO_SETTLE) { withFrameNanos { } }
         captured(layer.toImageBitmap())
     }
 }
 
-private const val FRAMES_TO_SETTLE = 3
+private const val FRAMES_TO_SETTLE = 4
 private const val SHARE_DENSITY = 3f
 private const val SHARE_WIDTH_DP = 360
 private const val SHARE_HEIGHT_DP = 640
