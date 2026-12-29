@@ -45,7 +45,7 @@ elif args[:2] == ["pr", "merge"]:
     json.dump(pr, open(room + "/pr.json", "w"))
     sys.exit(1 if other else 0)
 elif args[:2] == ["run", "list"]:
-    print(json.dumps(pr["_runs"]))
+    print(pr.get("_odd_runs", json.dumps(pr["_runs"])))
 elif args[:2] == ["pr", "view"]:
     print(json.dumps(pr))
 elif args[:2] == ["issue", "view"]:
@@ -232,6 +232,18 @@ class GateTest(unittest.TestCase):
         self.assertEqual(0, self.gate())
         self.assertIn("NOTE  GitHub's check on main is red", self.output)
         self.assertIn(f"NOTE  GitHub has no check for main's newest commit, {self.main[:7]}.\n", self.output)
+
+    def test_a_cancelled_check_of_mains_newest_commit_is_none(self):
+        self.pr["_runs"] = [self.run_on(self.main, "cancelled"), self.run_on("0" * 40)]
+        self.assertEqual(0, self.gate())
+        self.assertIn(f"NOTE  GitHub has no check for main's newest commit, {self.main[:7]}.\n", self.output)
+
+    def test_an_odd_answer_about_githubs_check_stops_nothing(self):
+        for answer in ("", "null", '{"message": "Not Found"}', "<html>", '[{"headSha": "0', "[1, 2]"):
+            with self.subTest(answer):
+                self.pr["_odd_runs"] = answer
+                self.assertEqual(0, self.gate("--dry-run"))
+                self.assertIn("NOTE  GitHub's check on main couldn't be read.\n", self.output)
 
     def test_githubs_check_on_main_that_cant_be_read_is_noted(self):
         self.pr["_offline"] = {"run list": [9, "HTTP 502: Bad Gateway"]}

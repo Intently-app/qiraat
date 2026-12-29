@@ -162,17 +162,17 @@ git -C "$TMP/wt" -c user.name=local-ci -c user.email=local-ci@localhost -c core.
   merge -q --no-ff -m "Test merge of #$PR" "$TESTED" >/dev/null 2>&1 || die "conflicts with main: rebase the branch"
 
 # GitHub checks main by itself after each merge. That says nothing about this PR, so it never stops the gate, but
-# somebody has to notice. A run of a fork's branch that is called main doesn't count.
+# somebody has to notice. A run that was cancelled doesn't count, nor one of a fork's branch that is called main.
 github_on_main() {
   local runs
   runs=$(WAITS='' net gh run list -R "$REPO" --workflow ci.yml --branch main --limit 20 \
-    --json headSha,event,status,conclusion,url 2>/dev/null) || { echo "GitHub's check on main couldn't be read."; return; }
-  jq -r --arg base "$BASE" '
-    map(select(.event != "pull_request"))
-    | (map(select(.status == "completed" and .conclusion != "cancelled")) | first) as $last
+    --json headSha,event,status,conclusion,url 2>/dev/null) || runs=
+  jq -rn --arg base "$BASE" '
+    input | map(select(.event != "pull_request" and .conclusion != "cancelled"))
+    | (map(select(.status == "completed")) | first) as $last
     | (if $last and $last.conclusion != "success" then "GitHub\u0027s check on main is red: \($last.url)" else empty end),
       (if any(.headSha == $base) then empty else "GitHub has no check for main\u0027s newest commit, \($base[0:7])." end)
-  ' <<<"$runs"
+  ' <<<"$runs" 2>/dev/null || echo "GitHub's check on main couldn't be read."
 }
 NOTES=$(github_on_main)
 [ -z "$NOTES" ] || printf 'NOTE  %s\n' "${NOTES//$'\n'/$'\n'NOTE  }"
