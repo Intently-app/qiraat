@@ -274,6 +274,41 @@ class ReelsViewModelTest {
     }
 
     @Test
+    fun `back from a pause page the passage plays on, or again if it had ended`() = runTest {
+        storeOrderedRound()
+        val viewModel = viewModel()
+        viewModel.onShown()
+        runCurrent()
+        viewModel.onSettled(PAUSE_AT - 1)
+        runCurrent()
+
+        viewModel.onSettled(PAUSE_AT)
+        viewModel.onSettled(PAUSE_AT - 1)
+        runCurrent()
+        assertEquals(true, player.nowPlaying.value?.isPlaying)
+        assertEquals("from where it was", 2, player.playPassageCalls.size)
+
+        player.finishPassage(passages[PAUSE_AT - 1].to)
+        viewModel.onSettled(PAUSE_AT)
+        viewModel.onSettled(PAUSE_AT - 1)
+        runCurrent()
+        assertEquals("from its beginning", 3, player.playPassageCalls.size)
+    }
+
+    @Test
+    fun `paused by a tap it stays paused while the page stays`() = runTest {
+        storeOrderedRound()
+        val viewModel = viewModel()
+        viewModel.onShown()
+        runCurrent()
+        viewModel.togglePlay()
+
+        viewModel.onSettled(0)
+        runCurrent()
+        assertEquals(false, player.nowPlaying.value?.isPlaying)
+    }
+
+    @Test
     fun `what is on its way does not begin on a pause page`() = runTest {
         storeOrderedRound()
         val slow = SlowMode()
