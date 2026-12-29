@@ -563,10 +563,11 @@ class QiraatAppTest {
         app(graph) {
             openSurahOne()
             tap(onNodeWithTag("ayah_1"))
+            onAllNodesWithText("Al-Faatiha").onLast().assertExists()
             graph.player.playOn()
             settle()
             settle()
-            onNodeWithText("Al-Fatiha").assertDoesNotExist()
+            onNodeWithText("Al-Faatiha").assertDoesNotExist()
             onNodeWithTag("turn_to_reciting").assertDoesNotExist()
             tap(onNodeWithContentDescription("Back"))
             settle()
