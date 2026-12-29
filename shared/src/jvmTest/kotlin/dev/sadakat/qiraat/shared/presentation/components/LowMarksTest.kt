@@ -132,8 +132,8 @@ class LowMarksTest {
         const val LARGEST_TEXT = 1.3f
         const val LARGEST_ARABIC = 1.75f
 
-        /** Drawn this much larger, to measure parts of a pixel. */
-        const val FINE = 4f
+        /** Drawn this much larger, to measure parts of a pixel: Linux and the Mac round a whole one differently. */
+        const val FINE = 16f
         const val ALPHA = 24
         const val FAINT = 60
     }

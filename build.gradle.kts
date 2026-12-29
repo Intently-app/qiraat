@@ -4,6 +4,7 @@ import io.gitlab.arturbosch.detekt.extensions.DetektExtension
 import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 import kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension
 import kotlinx.kover.gradle.plugin.dsl.KoverReportFiltersConfig
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import java.util.Properties
 
 plugins {
@@ -131,6 +132,8 @@ subprojects {
     // through jdk.internal.access, which java.base doesn't export to the classpath by default.
     tasks.withType<Test>().configureEach {
         jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")
+        // A failure says in the log what was wrong: on GitHub the log is all there is at first.
+        testLogging.exceptionFormat = TestExceptionFormat.FULL
         if (project.path in robolectricModules) {
             jvmArgumentProviders.add(RobolectricOffline(robolectricAndroid))
         }
