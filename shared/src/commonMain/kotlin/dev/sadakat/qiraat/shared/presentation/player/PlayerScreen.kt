@@ -21,11 +21,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,6 +57,8 @@ import dev.sadakat.qiraat.shared.designsystem.kit.GlyphButton
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.presentation.components.ArchesBehindText
 import dev.sadakat.qiraat.shared.presentation.components.ArchesStrength
+import dev.sadakat.qiraat.shared.presentation.components.FollowRecitation
+import dev.sadakat.qiraat.shared.presentation.components.InViewWhile
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.components.rememberWordPulse
@@ -180,49 +182,57 @@ fun PlayerScreen(
 @Composable
 private fun Ayah(state: PlayerUiState, pointer: WordPointer, modifier: Modifier = Modifier) {
     val colors = Celestial.colors
-    Column(
-        modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Celestial.spacing.gutter, vertical = Celestial.spacing.xl),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        val arabic = state.ayahArabic ?: stringResource(Res.string.reader_basmala)
-        RecitedArabicText(
-            text = arabic,
-            pointer = pointer,
-            style = Celestial.quran.display,
-            textAlign = TextAlign.Center,
-            keepCurrentLineInView = true,
-            modifier = Modifier.fillMaxWidth().testTag("player_ayah"),
-        )
-        val word = (pointer as? WordPointer.Reciting)?.word
-        val meaning = word?.let { state.ayahMeanings.getOrNull(it) }
-        val isLast = meaning == null && state.ayahTranslation == null
-        Spacer(
-            Modifier.height(
-                lowMarksRoom(Celestial.quran.display, given = if (isLast) Celestial.spacing.xl else 0.dp),
-            ),
-        )
-        if (meaning != null) {
-            // Dense glass: the arches shine through a thin pane.
-            GlassSurface(radius = Celestial.shapes.control, strong = true) {
-                BasicText(
-                    meaning,
-                    style = Celestial.type.title.copy(color = colors.wordMeaning),
-                    modifier = Modifier.padding(horizontal = Celestial.spacing.lg, vertical = Celestial.spacing.sm),
-                )
-            }
-        }
-        state.ayahTranslation?.let {
-            if (meaning != null) Spacer(Modifier.height(Celestial.spacing.lg))
-            BasicText(
-                it,
-                style = Celestial.type.body.forTranslation(state.translationSource)
-                    .copy(color = colors.ink, textAlign = TextAlign.Center),
+    // Its own for each ayah: every one starts at the top.
+    val scroll = key(state.nowPlaying?.surah, state.nowPlaying?.ayah) { rememberScrollState() }
+    FollowRecitation(Celestial.quran.display, scroll = scroll) { followed ->
+        Column(
+            modifier
+                .fillMaxWidth()
+                .then(followed.scrolling)
+                .padding(horizontal = Celestial.spacing.gutter, vertical = Celestial.spacing.xl),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val arabic = state.ayahArabic ?: stringResource(Res.string.reader_basmala)
+            RecitedArabicText(
+                text = arabic,
+                pointer = pointer,
+                style = Celestial.quran.display,
+                textAlign = TextAlign.Center,
+                keepCurrentLineInView = true,
+                modifier = Modifier.fillMaxWidth().testTag("player_ayah"),
+                topEdge = followed.topEdge,
             )
-            TranslationCredit(state.translationSource, textAlign = TextAlign.Center)
+            val word = (pointer as? WordPointer.Reciting)?.word
+            val meaning = word?.let { state.ayahMeanings.getOrNull(it) }
+            val isLast = meaning == null && state.ayahTranslation == null
+            Spacer(
+                Modifier.height(
+                    lowMarksRoom(Celestial.quran.display, given = if (isLast) Celestial.spacing.xl else 0.dp),
+                ),
+            )
+            if (meaning != null) {
+                // Dense glass: the arches shine through a thin pane.
+                GlassSurface(radius = Celestial.shapes.control, strong = true) {
+                    BasicText(
+                        meaning,
+                        style = Celestial.type.title.copy(color = colors.wordMeaning),
+                        modifier = Modifier.padding(horizontal = Celestial.spacing.lg, vertical = Celestial.spacing.sm),
+                    )
+                }
+            }
+            state.ayahTranslation?.let {
+                if (meaning != null) Spacer(Modifier.height(Celestial.spacing.lg))
+                InViewWhile(read = pointer == WordPointer.Translating) { inView ->
+                    BasicText(
+                        it,
+                        style = Celestial.type.body.forTranslation(state.translationSource)
+                            .copy(color = colors.ink, textAlign = TextAlign.Center),
+                        modifier = inView,
+                    )
+                }
+                TranslationCredit(state.translationSource, textAlign = TextAlign.Center)
+            }
         }
     }
 }

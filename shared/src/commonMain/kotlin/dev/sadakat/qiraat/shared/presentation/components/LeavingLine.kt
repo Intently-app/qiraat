@@ -7,9 +7,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.TextUnit
 import kotlin.math.roundToInt
 
 /** The line that is leaving at the top edge, from [start] to [end], and how much of its ink it has left. */
@@ -24,6 +27,17 @@ internal class LeavingEdge(private val edge: (() -> Float)?) {
 
     fun line(layout: TextLayoutResult?, recited: Int?): LeavingLine? =
         if (edge == null || layout == null) null else leavingLine(layout, edge() - top, recited)
+
+    /** For a word over its meaning, in letters of [size]: both fade as one, [except] while it is recited. */
+    fun fading(size: TextUnit, except: Boolean): Modifier = if (edge == null) {
+        Modifier
+    } else {
+        Modifier.graphicsLayer {
+            // What reaches out of the word's own box, as marks do, is not cut off.
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+            alpha = if (except) 1f else ((top - edge()) / (LEAVING_EM * size.toPx())).coerceIn(0f, 1f)
+        }
+    }
 }
 
 @Composable

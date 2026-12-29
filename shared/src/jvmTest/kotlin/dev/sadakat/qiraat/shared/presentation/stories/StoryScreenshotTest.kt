@@ -25,6 +25,7 @@ import dev.sadakat.qiraat.shared.designsystem.CelestialTheme
 import dev.sadakat.qiraat.shared.designsystem.captureGolden
 import dev.sadakat.qiraat.shared.designsystem.onSmallPhone
 import dev.sadakat.qiraat.shared.designsystem.phoneSnapshot
+import dev.sadakat.qiraat.shared.presentation.components.ClearOf
 import dev.sadakat.qiraat.shared.presentation.reels.PassageText
 import dev.sadakat.qiraat.shared.presentation.reels.ReelPlayback
 import org.junit.Assert.assertEquals

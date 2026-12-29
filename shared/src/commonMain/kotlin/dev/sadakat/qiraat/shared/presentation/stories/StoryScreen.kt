@@ -3,12 +3,9 @@ package dev.sadakat.qiraat.shared.presentation.stories
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,33 +20,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -73,6 +58,8 @@ import dev.sadakat.qiraat.shared.designsystem.kit.GlyphButton
 import dev.sadakat.qiraat.shared.designsystem.kit.PrimaryButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
+import dev.sadakat.qiraat.shared.presentation.components.FollowRecitation
+import dev.sadakat.qiraat.shared.presentation.components.InViewWhile
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.reels.ayahRange
@@ -110,7 +97,6 @@ private const val PICTURE_SHARE = 0.7f
 private const val TEXT_SHARE = 0.36f
 private const val GROUND = 0.88f
 private val GROUND_FADE = 40.dp
-private val EDGE_FADE = 36.dp
 private const val LONG_SCENE_CHARS = 90
 private const val CROSSFADE_MS = 700
 
@@ -290,25 +276,17 @@ private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, mo
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Celestial.spacing.md),
     ) {
-        val lowMarks = lowMarksRoom(Celestial.quran.display)
-        val clearOfTheFade = with(LocalDensity.current) {
-            remember(this, lowMarks) { ClearOf(EDGE_FADE.toPx(), lowMarks.toPx()) }
-        }
-        var top by remember { mutableFloatStateOf(0f) }
-        val faded = with(LocalDensity.current) { EDGE_FADE.toPx() } / 3
-        CompositionLocalProvider(LocalBringIntoViewSpec provides clearOfTheFade) {
+        FollowRecitation(Celestial.quran.display, linesAhead = 0, scroll) { followed ->
             Column(
                 Modifier
-                    .onGloballyPositioned { top = it.positionInRoot().y }
                     .heightIn(max = tallest)
-                    .fadeWhereMore(scroll)
-                    .verticalScroll(scroll)
+                    .then(followed.scrolling)
                     .padding(top = GROUND_FADE),
                 verticalArrangement = Arrangement.spacedBy(Celestial.spacing.lg),
             ) {
                 for (ayah in text.ayahs) {
                     val voice = if (state.playback?.ayah == ayah.number) pointer else WordPointer.Off
-                    SceneAyah(ayah, voice, state.translation?.let(ayah::translation), topEdge = { top + faded })
+                    SceneAyah(ayah, voice, state.translation?.let(ayah::translation), followed.topEdge)
                 }
             }
         }
@@ -339,51 +317,16 @@ private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?, to
         // Else a meaning would run into the marks, and the scrolling box would cut them off where none follows.
         Spacer(Modifier.height(lowMarksRoom(Celestial.quran.display)))
         if (translation != null) {
-            val requester = remember { BringIntoViewRequester() }
-            LaunchedEffect(pointer) { if (pointer == WordPointer.Translating) requester.bringIntoView() }
-            BasicText(
-                translation,
-                style = Celestial.type.body.copy(color = Celestial.colors.ink, textAlign = TextAlign.Center),
-                modifier = Modifier.bringIntoViewRequester(requester),
-            )
+            InViewWhile(read = pointer == WordPointer.Translating) {
+                BasicText(
+                    translation,
+                    style = Celestial.type.body.copy(color = Celestial.colors.ink, textAlign = TextAlign.Center),
+                    modifier = it,
+                )
+            }
         }
     }
 }
-
-/**
- * Brings what is recited or read aloud fully out of the faded [edge]s, with the [marks] that hang below it; from its
- * beginning, if it is too tall.
- */
-@OptIn(ExperimentalFoundationApi::class)
-internal class ClearOf(private val edge: Float, private val marks: Float) : BringIntoViewSpec {
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val above = offset - edge
-        val below = offset + size + marks + edge - containerSize
-        return when {
-            above < 0f || size + marks + 2 * edge > containerSize -> above
-            below > 0f -> below
-            else -> 0f
-        }
-    }
-}
-
-/** Fades the top or bottom edge that [scroll] can still move past; a text that fits is left as it is. */
-private fun Modifier.fadeWhereMore(scroll: ScrollState): Modifier = this
-    .graphicsLayer {
-        compositingStrategy = if (scroll.maxValue > 0) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-    }
-    .drawWithContent {
-        drawContent()
-        val edge = EDGE_FADE.toPx()
-        val clearToSolid = listOf(Color.Transparent, Color.Black)
-        if (scroll.canScrollBackward) {
-            drawRect(Brush.verticalGradient(clearToSolid, 0f, edge), blendMode = BlendMode.DstIn)
-        }
-        if (scroll.canScrollForward) {
-            val bottom = Brush.verticalGradient(clearToSolid.reversed(), size.height - edge, size.height)
-            drawRect(bottom, blendMode = BlendMode.DstIn)
-        }
-    }
 
 /** Back, pause and next. */
 @Composable

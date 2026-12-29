@@ -291,7 +291,8 @@ private fun onlyWord(text: String, range: IntRange): AnnotatedString = buildAnno
  * An ayah's Arabic word by word, each word over its meaning, flowing right to left, lit by the
  * word pointer as [RecitedArabicText] is. [meanings] holds one meaning per word of [text] as
  * [ArabicWords] splits it. Rows start at the right edge, or are [centred]. With [taps] a tap on a
- * word reports its index; one beside the words is left to the parent. [tajweed] colours letters as there.
+ * word reports its index; one beside the words is left to the parent. [tajweed] colours letters as there, and with
+ * [keepCurrentLineInView] and [topEdge] its rows follow the recitation and leave as the lines do there.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -304,6 +305,8 @@ fun WordByWordText(
     centred: Boolean = false,
     taps: WordTaps? = null,
     tajweed: List<TajweedMark> = emptyList(),
+    keepCurrentLineInView: Boolean = false,
+    topEdge: (() -> Float)? = null,
 ) {
     val ink = pointerInk()
     val meaningInk = Celestial.colors.wordMeaning
@@ -328,47 +331,52 @@ fun WordByWordText(
                 val dimmed =
                     pointer == WordPointer.Translating || (pointer is WordPointer.Reciting && index > pointer.word)
                 var baseline by remember { mutableFloatStateOf(0f) }
-                Column(
-                    Modifier
-                        .drawBehind { if (isCurrent) drawWordPill(word, style, baseline, ink.pill) }
-                        .padding(horizontal = Celestial.spacing.xs, vertical = WORD_PADDING)
-                        .then(
-                            if (taps == null) {
-                                Modifier
-                            } else {
-                                Modifier.wordTaps(index, taps) { index }.semantics(mergeDescendants = true) {
-                                    onClick {
-                                        taps.onWord(index)
-                                        true
-                                    }
-                                }
+                val edge = rememberLeavingEdge(topEdge)
+                InViewWhile(read = keepCurrentLineInView && isCurrent && pointer is WordPointer.Reciting) { inView ->
+                    Column(
+                        inView
+                            .then(edge.modifier)
+                            .then(edge.fading(style.fontSize, except = isCurrent))
+                            .drawBehind { if (isCurrent) drawWordPill(word, style, baseline, ink.pill) }
+                            .padding(horizontal = Celestial.spacing.xs, vertical = WORD_PADDING)
+                            .then(if (taps == null) Modifier else Modifier.tapsOn(index, taps)),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        WordOverMeaning(
+                            word = word,
+                            // None on the pill.
+                            tints = if (isCurrent) emptyList() else ink.tints(marks, isUpcoming = dimmed),
+                            meaning = meanings.getOrNull(index),
+                            style = style.copy(color = ink.word(isCurrent, dimmed)),
+                            meaningInk = when {
+                                isCurrent -> ink.current
+                                dimmed -> meaningInk.copy(alpha = ink.upcoming.alpha)
+                                else -> meaningInk
                             },
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    val wordInk = when {
-                        isCurrent -> ink.current
-                        dimmed -> ink.upcoming
-                        else -> ink.recited
+                            onWordLayout = { baseline = it.firstBaseline },
+                        )
                     }
-                    WordOverMeaning(
-                        word = word,
-                        // None on the pill.
-                        tints = if (isCurrent) emptyList() else ink.tints(marks, isUpcoming = dimmed),
-                        meaning = meanings.getOrNull(index),
-                        style = style.copy(color = wordInk),
-                        meaningInk = when {
-                            isCurrent -> ink.current
-                            dimmed -> meaningInk.copy(alpha = ink.upcoming.alpha)
-                            else -> meaningInk
-                        },
-                        onWordLayout = { baseline = it.firstBaseline },
-                    )
                 }
             }
         }
     }
 }
+
+private fun PointerInk.word(isCurrent: Boolean, dimmed: Boolean): Color = when {
+    isCurrent -> current
+    dimmed -> upcoming
+    else -> recited
+}
+
+/** For the word at [index]: by touch, and for a screen reader. */
+@Composable
+private fun Modifier.tapsOn(index: Int, taps: WordTaps): Modifier =
+    wordTaps(index, taps) { index }.semantics(mergeDescendants = true) {
+        onClick {
+            taps.onWord(index)
+            true
+        }
+    }
 
 /** The pill behind a [word] and its meaning; higher where a pause sign stands above the word's [baseline]. */
 private fun DrawScope.drawWordPill(word: String, style: TextStyle, baseline: Float, pill: Color) {

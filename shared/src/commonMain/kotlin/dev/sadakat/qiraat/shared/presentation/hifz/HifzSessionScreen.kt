@@ -18,8 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -43,6 +43,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.PrimaryButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.presentation.components.CenteredMessage
+import dev.sadakat.qiraat.shared.presentation.components.FollowRecitation
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
@@ -145,48 +146,53 @@ private fun Header(state: HifzSessionUiState, onClose: () -> Unit) {
 @Composable
 private fun Ayah(ayah: HifzAyahUi, state: HifzSessionUiState, pointer: WordPointer, modifier: Modifier = Modifier) {
     val colors = Celestial.colors
-    Column(
-        modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Celestial.spacing.gutter, vertical = Celestial.spacing.lg),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        BasicText(
-            stringResource(
-                when (state.phase) {
-                    HifzPhase.LISTEN -> Res.string.hifz_listen_prompt
-                    HifzPhase.RECITE -> Res.string.hifz_recite_prompt
-                    HifzPhase.CHECK -> Res.string.hifz_check_prompt
-                },
-            ),
-            style = Celestial.type.headline.copy(color = colors.ink, textAlign = TextAlign.Center),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        Spacer(Modifier.height(Celestial.spacing.xl))
-        if (state.phase == HifzPhase.RECITE) {
-            Cue(ayah, state.hinted)
-        } else {
-            RecitedArabicText(
-                ayah.arabic,
-                pointer,
-                Celestial.quran.title,
-                Modifier.fillMaxWidth().testTag("hifz_ayah"),
-                textAlign = TextAlign.Center,
-                keepCurrentLineInView = true,
+    // Its own for each ayah and each time it is heard: every one starts at the top.
+    val scroll = key(ayah, state.phase) { rememberScrollState() }
+    FollowRecitation(Celestial.quran.title, scroll = scroll) { followed ->
+        Column(
+            modifier
+                .fillMaxWidth()
+                .then(followed.scrolling)
+                .padding(horizontal = Celestial.spacing.gutter, vertical = Celestial.spacing.lg),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            BasicText(
+                stringResource(
+                    when (state.phase) {
+                        HifzPhase.LISTEN -> Res.string.hifz_listen_prompt
+                        HifzPhase.RECITE -> Res.string.hifz_recite_prompt
+                        HifzPhase.CHECK -> Res.string.hifz_check_prompt
+                    },
+                ),
+                style = Celestial.type.headline.copy(color = colors.ink, textAlign = TextAlign.Center),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            val given = if (ayah.translation == null) Celestial.spacing.lg else 0.dp
-            Spacer(Modifier.height(lowMarksRoom(Celestial.quran.title, given)))
-            if (ayah.translation != null) {
-                BasicText(
-                    ayah.translation,
-                    style = Celestial.type.body.forTranslation(ayah.source).copy(
-                        color = colors.inkMuted,
-                        textAlign = TextAlign.Center,
-                    ),
+            Spacer(Modifier.height(Celestial.spacing.xl))
+            if (state.phase == HifzPhase.RECITE) {
+                Cue(ayah, state.hinted)
+            } else {
+                RecitedArabicText(
+                    ayah.arabic,
+                    pointer,
+                    Celestial.quran.title,
+                    Modifier.fillMaxWidth().testTag("hifz_ayah"),
+                    textAlign = TextAlign.Center,
+                    keepCurrentLineInView = true,
+                    topEdge = followed.topEdge,
                 )
-                TranslationCredit(ayah.source, textAlign = TextAlign.Center)
+                val given = if (ayah.translation == null) Celestial.spacing.lg else 0.dp
+                Spacer(Modifier.height(lowMarksRoom(Celestial.quran.title, given)))
+                if (ayah.translation != null) {
+                    BasicText(
+                        ayah.translation,
+                        style = Celestial.type.body.forTranslation(ayah.source).copy(
+                            color = colors.inkMuted,
+                            textAlign = TextAlign.Center,
+                        ),
+                    )
+                    TranslationCredit(ayah.source, textAlign = TextAlign.Center)
+                }
             }
         }
     }
