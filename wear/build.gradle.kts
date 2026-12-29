@@ -12,7 +12,9 @@ val qiraatVersionCode = providers.gradleProperty("qiraat.versionCode").get().toI
 
 android {
     namespace = "dev.sadakat.qiraat.wear"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         // The id the app was published under as Qandeel. It never changes: a new id is a new

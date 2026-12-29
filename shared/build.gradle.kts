@@ -16,7 +16,9 @@ plugins {
 kotlin {
     android {
         namespace = "dev.sadakat.qiraat.shared"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 26
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)

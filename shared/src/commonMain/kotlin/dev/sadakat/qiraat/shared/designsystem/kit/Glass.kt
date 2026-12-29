@@ -13,10 +13,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 
@@ -52,12 +54,9 @@ fun GlassSurface(
                 if (shadow == Color.Transparent) {
                     Modifier
                 } else {
-                    Modifier.shadow(
-                        elevation = if (strong) STRONG_ELEVATION else CARD_ELEVATION,
-                        shape = shape,
-                        clip = false,
-                        ambientColor = shadow,
-                        spotColor = shadow,
+                    Modifier.dropShadow(
+                        shape,
+                        if (strong) paneShadow(shadow, STRONG_LIFT) else paneShadow(shadow, CARD_LIFT),
                     )
                 },
             )
@@ -75,5 +74,18 @@ fun GlassSurface(
 
 private val LocalOnGlass = staticCompositionLocalOf { false }
 
-private val CARD_ELEVATION = 6.dp
-private val STRONG_ELEVATION = 3.dp
+/**
+ * The shadow of a pane held [lift] over the sky. Drawn by the kit, not by the platform's elevation: that one changes
+ * with the pane's place on the screen, and from one platform and one Compose to the next.
+ */
+private fun paneShadow(color: Color, lift: Dp) = Shadow(
+    radius = lift * 2,
+    color = color,
+    offset = DpOffset(
+        0.dp,
+        lift / 2,
+    ),
+)
+
+private val CARD_LIFT = 6.dp
+private val STRONG_LIFT = 3.dp
