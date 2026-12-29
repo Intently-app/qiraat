@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -78,13 +79,13 @@ internal fun FollowRecitation(
     }
 }
 
-/** [ClearOf] the faded edges for Arabic in [style], with [linesAhead] of it. */
+/** [ClearOf] the faded edges, each [edge] tall, for Arabic in [style], with [linesAhead] of it. */
 @Composable
-internal fun rememberClearOf(style: TextStyle, linesAhead: Int): ClearOf {
+internal fun rememberClearOf(style: TextStyle, linesAhead: Int, edge: Dp = EDGE_FADE): ClearOf {
     val marks = lowMarksRoom(style)
     val density = LocalDensity.current
-    return remember(density, marks, style, linesAhead) {
-        with(density) { ClearOf(EDGE_FADE.toPx(), marks.toPx(), linesAhead * style.lineHeight.toPx()) }
+    return remember(density, marks, style, linesAhead, edge) {
+        with(density) { ClearOf(edge.toPx(), marks.toPx(), linesAhead * style.lineHeight.toPx()) }
     }
 }
 
@@ -141,6 +142,16 @@ internal class ClearOf(private val edge: Float, private val marks: Float, privat
             below > 0f -> below
             else -> 0f
         }
+    }
+
+    /**
+     * How far to scroll so that what is [voiced] in a view of [height] is clear: nothing if it is, else until it
+     * begins at [line], or as much higher as it takes to show all of it.
+     */
+    fun scrollOnto(line: Float, voiced: Rect, height: Float): Float {
+        if (calculateScrollDistance(voiced.top, voiced.height, height) == 0f) return 0f
+        val highest = height - edge - marks - voiced.height
+        return voiced.top - minOf(line, highest).coerceAtLeast(edge)
     }
 
     /** Where a text is scrolled to in a view of [height]: to [start], or as far on as shows [voiced] in it. */

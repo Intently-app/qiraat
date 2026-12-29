@@ -18,7 +18,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.model.ArabicWords
-import dev.sadakat.qiraat.core.domain.model.Ayah
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Revelation
@@ -51,7 +50,6 @@ import dev.sadakat.qiraat.shared.presentation.reels.ReelsScreen
 import dev.sadakat.qiraat.shared.presentation.reels.ReelsUiState
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /** An ayah taller than its place, on a small phone: Al-Baqara 2:187, as bundled. */
 @OptIn(ExperimentalTestApi::class)
@@ -67,7 +65,7 @@ class LongAyahTest {
             FollowRecitation(Celestial.quran.display) { followed ->
                 Column(Modifier.height(PLACE).then(followed.scrolling)) {
                     RecitedArabicText(
-                        ayah.arabic,
+                        LongAyah.ayah.arabic,
                         pointer,
                         Celestial.quran.display,
                         keepCurrentLineInView = true,
@@ -78,7 +76,7 @@ class LongAyahTest {
             }
         },
     ) {
-        val words = ArabicWords.ranges(ayah.arabic)
+        val words = ArabicWords.ranges(LongAyah.ayah.arabic)
         // Forward as it is recited, and back to the beginning for a repeat.
         for (word in words.indices + 0) {
             pointer = WordPointer.Reciting(word)
@@ -108,8 +106,8 @@ class LongAyahTest {
         PlayerUiState(
             NowPlaying(2, 187, Track.ARABIC, RecitationMode.ARABIC_ENGLISH, isPlaying = true, isBuffering = false),
             surahName = "Al-Baqara",
-            ayahArabic = ayah.arabic,
-            ayahTranslation = ayah.english,
+            ayahArabic = LongAyah.ayah.arabic,
+            ayahTranslation = LongAyah.ayah.english,
         ),
         pointer,
         { PlaybackProgress(0, 83_000, 1_420_000) },
@@ -120,7 +118,14 @@ class LongAyahTest {
     private fun Memorising() = HifzSessionScreen(
         HifzSessionUiState(
             isLoading = false,
-            ayah = HifzAyahUi(AyahRef(2, 187), "Al-Baqara", HifzKind.NEW, ayah.arabic, ayah.english, before = null),
+            ayah = HifzAyahUi(
+                AyahRef(2, 187),
+                "Al-Baqara",
+                HifzKind.NEW,
+                LongAyah.ayah.arabic,
+                LongAyah.ayah.english,
+                before = null,
+            ),
             phase = HifzPhase.LISTEN,
             number = 1,
             count = 3,
@@ -134,10 +139,14 @@ class LongAyahTest {
     private fun Reels(wordByWord: Boolean = false) {
         val passage = ReelPassage(2, 187, 187)
         val surah = Surah(2, "البَقَرَةِ", "Al-Baqara", "The Cow", 286, Revelation.MEDINAN)
-        val meanings = mapOf(187 to List(ArabicWords.ranges(ayah.arabic).size) { "word" }).takeIf { wordByWord }
+        val meanings = mapOf(
+            187 to List(ArabicWords.ranges(LongAyah.ayah.arabic).size) {
+                "word"
+            },
+        ).takeIf { wordByWord }
         val state = ReelsUiState(
             pages = listOf(
-                ReelPage.Passage(passage, PassageText(surah, listOf(ayah), meanings.orEmpty())),
+                ReelPage.Passage(passage, PassageText(surah, listOf(LongAyah.ayah), meanings.orEmpty())),
                 ReelPage.Pause(reflected = 1),
             ),
             playback = ReelPlayback(187, isPlaying = true, isBuffering = false, ended = false),
@@ -151,7 +160,7 @@ class LongAyahTest {
 
     private fun follows(name: String, meaningToo: Boolean = true, screen: @Composable () -> Unit) =
         onSmallPhone(night = true, content = screen) {
-            val words = ArabicWords.ranges(ayah.arabic)
+            val words = ArabicWords.ranges(LongAyah.ayah.arabic)
             for (word in listOf(0, MIDDLE, words.lastIndex)) {
                 pointer = WordPointer.Reciting(word)
                 waitForIdle()
@@ -166,7 +175,8 @@ class LongAyahTest {
     /** The line with [word] is wholly in the box it scrolls in, with room for the marks below it. */
     private fun ComposeUiTest.assertInSight(word: IntRange, what: String) {
         val isAyah = SemanticsMatcher("the ayah") { node ->
-            node.config.getOrElseNullable(SemanticsProperties.Text) { null }?.any { it.text == ayah.arabic } == true
+            node.config.getOrElseNullable(SemanticsProperties.Text) { null }?.any { it.text == LongAyah.ayah.arabic } ==
+                true
         }
         val scrolls = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         val text = onNode(isAyah, useUnmergedTree = true).fetchSemanticsNode()
@@ -188,12 +198,5 @@ class LongAyahTest {
 
         /** A word in the middle of the ayah. */
         const val MIDDLE = 48
-
-        val ayah: Ayah = run {
-            val text = File("../core/data/src/androidMain/assets/quran/text/002.json").readText()
-            val found =
-                requireNotNull(Regex("\"n\":187,.*?\"ar\":\"([^\"]+)\",\"en\":\"((?:[^\"\\\\]|\\\\.)+)\"").find(text))
-            Ayah(2, 187, 194, found.groupValues[1], found.groupValues[2].replace("\\\"", "\""), "")
-        }
     }
 }

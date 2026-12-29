@@ -49,20 +49,27 @@ internal fun phoneSnapshot(
     onRoot().captureGolden(name)
 }
 
-/** Runs [test] on a small phone, where a tall text and a picture have the least room. Clock and motion stand still. */
+/**
+ * Runs [test] on a small phone, where a tall text and a picture have the least room. Clock and motion stand still.
+ * At a low [density] every frame is drawn much faster, for a test with many of them and no picture.
+ */
 @OptIn(ExperimentalTestApi::class)
-internal fun onSmallPhone(night: Boolean, content: @Composable () -> Unit, test: ComposeUiTest.() -> Unit) =
-    runDesktopComposeUiTest(
-        width = (SMALL_WIDTH_DP * PHONE_DENSITY).toInt(),
-        height = (SMALL_HEIGHT_DP * PHONE_DENSITY).toInt(),
-    ) {
-        setContent {
-            CompositionLocalProvider(LocalDensity provides Density(PHONE_DENSITY)) {
-                CelestialTheme(night = night, reduceMotion = true, clock = { GOLDEN_SECONDS }, content = content)
-            }
+internal fun onSmallPhone(
+    night: Boolean,
+    content: @Composable () -> Unit,
+    density: Float = PHONE_DENSITY,
+    test: ComposeUiTest.() -> Unit,
+) = runDesktopComposeUiTest(
+    width = (SMALL_WIDTH_DP * density).toInt(),
+    height = (SMALL_HEIGHT_DP * density).toInt(),
+) {
+    setContent {
+        CompositionLocalProvider(LocalDensity provides Density(density)) {
+            CelestialTheme(night = night, reduceMotion = true, clock = { GOLDEN_SECONDS }, content = content)
         }
-        test()
     }
+    test()
+}
 
 /**
  * Compares this with the golden `name.png`, or records it. Goldens are recorded on a Mac, which draws
