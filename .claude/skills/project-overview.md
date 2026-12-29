@@ -10,7 +10,7 @@ downloaded per surah for offline listening.
 
 ## Tech Stack
 - Kotlin 2.3 (Multiplatform for `:core:domain` and `:shared`), AGP 9, Gradle 9; minSdk 26,
-  compileSdk 37, JVM target 17
+  compileSdk 37.1, JVM target 17
 - Phone: Compose Multiplatform (no Material; the Celestial kit) with navigation-compose and
   lifecycle ViewModels; watch: Compose for Wear OS with Wear Material 3
 - Hilt (Android apps only), Media3 (ExoPlayer + session + offline downloads)

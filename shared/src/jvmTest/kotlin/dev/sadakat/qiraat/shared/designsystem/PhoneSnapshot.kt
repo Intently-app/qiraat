@@ -82,12 +82,13 @@ internal fun onSmallPhone(
 @OptIn(ExperimentalRoborazziApi::class)
 internal fun SemanticsNodeInteraction.captureGolden(name: String) {
     val allowed = if (onMac) 0.001f else 0.1f
-    var different = 0f
+    var different: Float? = null
     val options = RoborazziOptions.CompareOptions(
         imageComparator = SimpleImageComparator(maxDistance = if (onMac) MAC_SAME_COLOR else LINUX_SAME_COLOR),
         resultValidator = {
-            different = it.pixelDifferences.toFloat() / it.pixelCount
-            different <= allowed
+            val share = it.pixelDifferences.toFloat() / it.pixelCount
+            different = share
+            share <= allowed
         },
     )
     try {
@@ -96,10 +97,9 @@ internal fun SemanticsNodeInteraction.captureGolden(name: String) {
             roborazziOptions = RoborazziOptions(compareOptions = options),
         )
     } catch (changed: AssertionError) {
-        throw AssertionError(
-            "$name: ${different * 100} % of it is drawn differently, ${allowed * 100} % may be",
-            changed,
-        )
+        // Pictures of two sizes are never compared.
+        val what = different?.let { "${it * 100} % of it is drawn differently, ${allowed * 100} % may be" }
+        throw AssertionError("$name: ${what ?: "there is no golden of this size"}", changed)
     }
 }
 

@@ -43,9 +43,9 @@ class LowMarksTest {
         val names = NAME.findAll(File("../core/data/src/androidMain/assets/quran/surahs.json").readText())
             .map { it.groupValues[1].removePrefix("سُورَةُ").trim() }.toList()
         assertEquals(114, names.size)
-        val depths = names.associateWith { measurer.reachBelowLine(it, quran.display) }
+        val depths = names.associateWith { measurer.fineReachBelowLine(it, quran.display) }
         val room = NAMES_BELOW_EM * quran.display.fontSize.value
-        assertEquals("names that reach lower than $room", emptyMap<String, Int>(), depths.filterValues { it > room })
+        assertEquals("names that reach lower than $room", emptyMap<String, Float>(), depths.filterValues { it > room })
         assertTrue("Al-Hajj hangs low, or this measures nothing", depths.getValue(names[AL_HAJJ - 1]) > room / 2)
     }
 
@@ -54,8 +54,7 @@ class LowMarksTest {
         measuring { measurer, quran ->
             for (textSize in listOf(SMALLEST_TEXT, 1f, LARGEST_TEXT)) {
                 for (arabic in listOf(quran.label, quran.title, quran.title * LARGEST_ARABIC)) {
-                    // Less the one pixel that rounding adds.
-                    val deepest = (measurer.reachBelowLine("عَلِيمٌۭ", arabic * textSize * FINE) - 1) / FINE
+                    val deepest = measurer.fineReachBelowLine("عَلِيمٌۭ", arabic * textSize)
                     val room = MARKS_BELOW_EM * arabic.fontSize.value * textSize - OVER_THE_MEANING.value
                     for (meaning in listOf("[the]", "(is)", "All-Knowing")) {
                         val letters = room + measurer.spaceOver(meaning, latin.caption * textSize * FINE) / FINE
@@ -93,6 +92,10 @@ class LowMarksTest {
     /** How many pixels below its own line [word] still has ink, where a pixel is an sp. */
     private fun TextMeasurer.reachBelowLine(word: String, style: TextStyle): Int =
         inkOf(word, style).let { (rows, height) -> rows.last + 1 - height }
+
+    /** The same in parts of a pixel, less the one that rounding adds. */
+    private fun TextMeasurer.fineReachBelowLine(word: String, style: TextStyle): Float =
+        (reachBelowLine(word, style * FINE) - 1) / FINE
 
     /** How many pixels of its line are free above the letters of [text]. */
     private fun TextMeasurer.spaceOver(text: String, style: TextStyle): Int = inkOf(text, style).first.first
