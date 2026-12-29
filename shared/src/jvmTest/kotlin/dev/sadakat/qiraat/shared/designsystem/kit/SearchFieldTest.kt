@@ -13,12 +13,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeUp
@@ -46,6 +48,35 @@ class SearchFieldTest {
         assertEquals("kahf", query)
         field.performImeAction()
         field.assertIsNotFocused()
+    }
+
+    @Test
+    fun `what is typed stays as typed, however late the state answers`() = runComposeUiTest {
+        var query by mutableStateOf("")
+        val asked = mutableListOf<String>()
+        setContent {
+            CelestialTheme(night = true, reduceMotion = true, clock = { 0f }) {
+                SearchField(query, { asked += it }, placeholder = "What to search")
+            }
+        }
+        val field = onNodeWithContentDescription("What to search")
+        for (letter in "aishah") field.performTextInput(letter.toString())
+        field.assertTextEquals("aishah")
+        assertEquals(listOf("a", "ai", "ais", "aish", "aisha", "aishah"), asked)
+
+        // The answers come one after another, some of them never.
+        for (late in listOf("a", "ais", "aishah")) {
+            query = late
+            field.assertTextEquals("aishah")
+        }
+        // Typed, taken back and typed again, answered once; then a text comes from elsewhere.
+        field.performTextInput("s")
+        field.performTextReplacement("aishah")
+        field.performTextInput("s")
+        query = "aishahs"
+        field.assertTextEquals("aishahs")
+        query = "set from elsewhere"
+        field.assertTextEquals("set from elsewhere")
     }
 
     @Test

@@ -3,7 +3,12 @@ package dev.sadakat.qiraat.shared.presentation.hadith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.hadith.Hadith
 import dev.sadakat.qiraat.core.domain.hadith.HadithLanguage
 import dev.sadakat.qiraat.core.domain.hadith.HadithTitle
@@ -56,7 +61,7 @@ class HadithScreenshotTest {
     private fun home(name: String, night: Boolean, state: HadithUiState) =
         phoneSnapshot(name, night) { HadithScreen(state, HadithActions()) }
 
-    private val front = HadithUiState(topics, Fetch.HERE, today = hadith)
+    private val front = HadithUiState(topics, Fetch.HERE, today = hadith, todayFetch = Fetch.HERE)
 
     @Test
     fun frontPageNight() = home("hadith_night", true, front)
@@ -76,6 +81,20 @@ class HadithScreenshotTest {
 
     @Test
     fun noConnection() = home("hadith_failed_night", true, HadithUiState(topicsFetch = Fetch.FAILED))
+
+    /** The narrowest phone with the largest text: the search's hint takes two lines, and a long title is cut. */
+    @Test
+    fun largeText() = phoneSnapshot("hadith_large_text_dawn", night = false) {
+        val large = Density(LocalDensity.current.density, fontScale = 2f)
+        CompositionLocalProvider(LocalDensity provides large) {
+            Box(Modifier.width(320.dp)) {
+                HadithScreen(front.copy(today = hadith.copy(title = hadith.title.repeat(6))), HadithActions())
+            }
+        }
+    }
+
+    @Test
+    fun todayMissing() = home("hadith_today_failed_night", true, front.copy(today = null, todayFetch = Fetch.FAILED))
 
     @Test
     fun topic() = phoneSnapshot("hadith_topic_night", true) {

@@ -23,10 +23,15 @@ object HadithSearch {
     private fun fold(text: String): String = buildString {
         for (letter in BANGLA_FORMS.fold(text.lowercase()) { all, (form, same) -> all.replace(form, same) }) {
             when {
-                letter in PLAIN -> append(PLAIN[letter])
-                letter.category in MARKS && lastOrNull() in 'a'..'z' -> Unit
-                letter.isLetterOrDigit() || letter.category in MARKS -> append(letter)
+                // First: Unicode counts ʿ and ʾ as letters.
                 letter in SILENT -> Unit
+
+                letter in PLAIN -> append(PLAIN[letter])
+
+                letter.category in MARKS && lastOrNull() in 'a'..'z' -> Unit
+
+                letter.isLetterOrDigit() || letter.category in MARKS -> append(letter)
+
                 isNotEmpty() && last() != ' ' -> append(' ')
             }
         }

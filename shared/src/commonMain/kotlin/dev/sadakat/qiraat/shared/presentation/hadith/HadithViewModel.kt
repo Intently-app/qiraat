@@ -31,6 +31,7 @@ data class HadithUiState(
     val topicsFetch: Fetch = Fetch.LOADING,
     /** Today's hadith once it is here. A day without one leaves its place out. */
     val today: Hadith? = null,
+    val todayFetch: Fetch = Fetch.LOADING,
     val query: String = "",
     val results: List<HadithTitle> = emptyList(),
     val searchFetch: Fetch = Fetch.LOADING,
@@ -70,7 +71,12 @@ class HadithViewModel(
     }
 
     fun retry() {
-        if (_uiState.value.topicsFetch == Fetch.FAILED) load()
+        val state = _uiState.value
+        if (state.topicsFetch == Fetch.FAILED) {
+            load()
+        } else if (state.todayFetch == Fetch.FAILED) {
+            loading = viewModelScope.launch { loadToday(settings.hadithLanguage.first()) }
+        }
         if (_uiState.value.isSearching) search()
     }
 
@@ -91,20 +97,22 @@ class HadithViewModel(
                     topicsFetch = if (widest == null) Fetch.FAILED else Fetch.HERE,
                 )
             }
-            if (widest != null) {
-                val chosen = todays(language)
-                _uiState.update { it.copy(today = chosen) }
-            }
+            if (widest != null) loadToday(language)
         }
     }
 
     /** The day's hadith: the first of its candidates that the source grades authentic. */
-    private suspend fun todays(language: HadithLanguage): Hadith? {
-        val titles = library.titles(language, HadithOfTheDay.TOPIC) ?: return null
-        for (candidate in HadithOfTheDay.candidates(titles, today())) {
-            library.hadith(language, candidate.id)?.takeIf { it.isAuthentic }?.let { return it }
+    private suspend fun loadToday(language: HadithLanguage) {
+        _uiState.update { it.copy(todayFetch = Fetch.LOADING) }
+        val candidates = library.titles(language, HadithOfTheDay.TOPIC)?.let { HadithOfTheDay.candidates(it, today()) }
+        var allThere = candidates != null
+        val chosen = candidates.orEmpty().firstNotNullOfOrNull { candidate ->
+            val hadith = library.hadith(language, candidate.id)
+            if (hadith == null) allThere = false
+            hadith?.takeIf { it.isAuthentic }
         }
-        return null
+        val fetch = if (chosen != null || allThere) Fetch.HERE else Fetch.FAILED
+        _uiState.update { it.copy(today = chosen, todayFetch = fetch) }
     }
 
     private fun search() {

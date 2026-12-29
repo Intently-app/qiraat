@@ -15,6 +15,9 @@ class FakeHadithLibrary(var online: Boolean = true) : HadithLibrary {
     /** What isn't graded authentic, by its number. */
     val weaker = mutableSetOf<Int>()
 
+    /** What can't be had now, by its number, though there is a network. */
+    val missing = mutableSetOf<Int>()
+
     /** Every question asked, in order. */
     val asked = mutableListOf<String>()
 
@@ -51,5 +54,5 @@ class FakeHadithLibrary(var online: Boolean = true) : HadithLibrary {
             explanation = "Explanation $id",
             lessons = listOf("Lesson $id"),
         ),
-    )
+    ).takeIf { id !in missing }
 }

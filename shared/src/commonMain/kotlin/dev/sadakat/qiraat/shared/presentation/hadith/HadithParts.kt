@@ -22,12 +22,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.hadith.HadithTitle
 import dev.sadakat.qiraat.core.domain.hadith.HadithTopic
@@ -124,16 +131,35 @@ internal fun LazyListScope.topicRows(topics: List<HadithTopic>, onOpen: (HadithT
 internal fun LazyListScope.titleRows(titles: List<HadithTitle>, onOpen: (id: Int) -> Unit) =
     items(titles, key = { "hadith_${it.id}" }) { title ->
         LinkRow(onClick = { onOpen(title.id) }, Modifier.testTag("hadith_${title.id}")) {
-            BasicText(
-                title.title,
-                style = Celestial.type.body.copy(color = Celestial.colors.ink),
-                maxLines = TITLE_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Beginning(title.title, Celestial.type.body.copy(color = Celestial.colors.ink), TITLE_LINES)
         }
     }
 
-private const val TITLE_LINES = 4
+internal const val TITLE_LINES = 4
+
+/**
+ * How [text] begins: as many whole words as [maxLines] hold, and "…" if it goes on. A cut within a word could fall
+ * within the name of Allah. A screen reader reads all of it.
+ */
+@Composable
+internal fun Beginning(text: String, style: TextStyle, maxLines: Int, modifier: Modifier = Modifier) {
+    var end by remember(text, style, maxLines) { mutableIntStateOf(text.length) }
+    BasicText(
+        if (end < text.length) text.take(end) + GOES_ON else text,
+        style = style,
+        maxLines = maxLines,
+        onTextLayout = { layout ->
+            if (layout.hasVisualOverflow && end > 0) {
+                val fits = layout.getLineEnd(maxLines - 1, visibleEnd = true)
+                end = if (fits < end) fits else text.lastIndexOf(' ', end - 1).coerceAtLeast(0)
+            }
+        },
+        modifier = modifier.clearAndSetSemantics { this.text = AnnotatedString(text) },
+    )
+}
+
+/** Stays on the line of the word before it. */
+private const val GOES_ON = "\u00A0…"
 
 /** A pane that opens something: [content], and a chevron after it. */
 @Composable

@@ -43,6 +43,22 @@ class HadithViewModelsTest {
         val none = home().uiState.value
         assertNull(none.today)
         assertEquals(Fetch.HERE, none.topicsFetch)
+        assertEquals("nothing to try again", Fetch.HERE, none.todayFetch)
+    }
+
+    @Test
+    fun `today's hadith alone can be tried again`() = runTest {
+        library.missing += listOf(11, 12, 13)
+        val viewModel = home()
+        assertEquals(Fetch.HERE, viewModel.uiState.value.topicsFetch)
+        assertEquals(Fetch.FAILED, viewModel.uiState.value.todayFetch)
+        library.missing.clear()
+        library.asked.clear()
+        viewModel.retry()
+        advanceUntilIdle()
+        assertEquals(11, viewModel.uiState.value.today?.id)
+        assertEquals(Fetch.HERE, viewModel.uiState.value.todayFetch)
+        assertEquals("the topics are not asked for again", emptyList<String>(), library.asked.filter { "topics" in it })
     }
 
     @Test
