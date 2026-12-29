@@ -1,4 +1,5 @@
-"""Tests gate.sh against a throwaway git repository and a stand-in for gh: nothing reaches GitHub.
+"""Tests gate.sh against a throwaway git repository and a stand-in for gh, and checks.sh against stand-ins for the build
+tools: nothing reaches GitHub.
 
     python3 -m unittest scripts/local-ci/test_gate.py
 """
@@ -7,6 +8,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -536,6 +538,33 @@ class GateTest(unittest.TestCase):
     def test_the_wrong_github_account(self):
         self.pr["_login"] = "stranger"
         self.assert_refused("not signed in as Fa-d")
+
+
+# Stands in for Gradle and for Xcode, which starts Gradle too: writes down what each was asked and with what options.
+FAKE_BUILD = """#!/bin/bash
+echo "$(basename "$0") $1 $GRADLE_OPTS" >> "$ROOM/builds"
+"""
+
+
+@unittest.skipUnless(sys.platform == "darwin", "checks.sh runs on a Mac only")
+class ChecksTest(unittest.TestCase):
+    def test_no_other_project_can_stop_its_gradle(self):
+        with tempfile.TemporaryDirectory() as folder:
+            room = Path(folder)
+            scripts = room / "scripts" / "local-ci"
+            scripts.mkdir(parents=True)
+            (scripts / "test_gate.py").write_text("import unittest\nclass Test(unittest.TestCase):\n    def test(self): pass\n")
+            for build in (room / "gradlew", room / "xcodebuild", scripts / "ios-player-tests.sh"):
+                build.write_text(FAKE_BUILD)
+                build.chmod(0o755)
+            env = dict(os.environ, ROOM=folder, PATH=f"{folder}:{os.environ['PATH']}", LOCAL_CI_LOG_DIR=folder + "/logs")
+            env.pop("GRADLE_OPTS", None)
+            subprocess.run([HERE / "checks.sh", folder], env=env, capture_output=True)
+            builds = (room / "builds").read_text().splitlines()
+        self.assertEqual(["gradlew"] * 4 + ["xcodebuild", "ios-player-tests.sh"], [build.split()[0] for build in builds])
+        for build in builds:
+            self.assertIn(f" -Dorg.gradle.daemon.registry.base={Path.home()}/.gradle/daemon-qiraat-checks ", build + " ")
+            self.assertIn(" -Dorg.gradle.daemon.idletimeout=", build)
 
 
 if __name__ == "__main__":

@@ -24,6 +24,9 @@ ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 export ANDROID_HOME
 # As on GitHub: no colours or progress bars in the logs, and tools that read it know nobody is watching.
 export CI=true
+# Gradle's processes in a list of their own: `gradle --stop` in another project on this Mac stops every process in the
+# common one, in the middle of a build (#235). They end by themselves two minutes after their last step.
+export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.daemon.registry.base=$HOME/.gradle/daemon-qiraat-checks -Dorg.gradle.daemon.idletimeout=120000"
 
 LOGS=${LOCAL_CI_LOG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/qiraat-checks.XXXXXX")}
 mkdir -p "$LOGS" || die "can't write to $LOGS"
