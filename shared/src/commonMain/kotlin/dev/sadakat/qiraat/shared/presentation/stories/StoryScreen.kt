@@ -32,8 +32,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +47,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -289,9 +294,12 @@ private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, mo
         val clearOfTheFade = with(LocalDensity.current) {
             remember(this, lowMarks) { ClearOf(EDGE_FADE.toPx(), lowMarks.toPx()) }
         }
+        var top by remember { mutableFloatStateOf(0f) }
+        val faded = with(LocalDensity.current) { EDGE_FADE.toPx() } / 3
         CompositionLocalProvider(LocalBringIntoViewSpec provides clearOfTheFade) {
             Column(
                 Modifier
+                    .onGloballyPositioned { top = it.positionInRoot().y }
                     .heightIn(max = tallest)
                     .fadeWhereMore(scroll)
                     .verticalScroll(scroll)
@@ -300,7 +308,7 @@ private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, mo
             ) {
                 for (ayah in text.ayahs) {
                     val voice = if (state.playback?.ayah == ayah.number) pointer else WordPointer.Off
-                    SceneAyah(ayah, voice, state.translation?.let(ayah::translation))
+                    SceneAyah(ayah, voice, state.translation?.let(ayah::translation), topEdge = { top + faded })
                 }
             }
         }
@@ -317,7 +325,7 @@ private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, mo
 }
 
 @Composable
-private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?) {
+private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?, topEdge: () -> Float) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         RecitedArabicText(
             text = ayah.arabic,
@@ -326,6 +334,7 @@ private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?) {
             textAlign = TextAlign.Center,
             keepCurrentLineInView = true,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = ayah.arabic },
+            topEdge = topEdge,
         )
         // Else a meaning would run into the marks, and the scrolling box would cut them off where none follows.
         Spacer(Modifier.height(lowMarksRoom(Celestial.quran.display)))

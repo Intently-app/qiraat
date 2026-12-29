@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -96,6 +97,7 @@ private fun pointerInk(): PointerInk {
  * With [keepCurrentLineInView], the line holding the current word is scrolled into view by the
  * nearest scrolling parent (long ayahs outgrow the screen). With [taps] the text answers taps word by word.
  * Letters under a mark of [tajweed] take its rule's colour, quieter in words to come; on the pill all are one ink.
+ * With [topEdge], how far down the window the text goes out of sight as it scrolls, each line leaves there as a whole.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -108,14 +110,20 @@ fun RecitedArabicText(
     keepCurrentLineInView: Boolean = false,
     taps: WordTaps? = null,
     tajweed: List<TajweedMark> = emptyList(),
+    topEdge: (() -> Float)? = null,
 ) {
     val ink = pointerInk()
     val words = remember(text) { ArabicWords.ranges(text) }
-    val currentWord = pointer.marked?.let(words::getOrNull)
-    val annotated = remember(text, words, pointer, ink.upcoming) { pointedText(text, words, pointer, ink) }
-    val tints =
-        remember(text, words, pointer, ink.tajweed, tajweed) { pointedTints(text, words, pointer, ink, tajweed) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val currentWord = pointer.marked?.let(words::getOrNull)
+    val edge = rememberLeavingEdge(topEdge)
+    val leaving by remember(edge, currentWord) { derivedStateOf { edge.line(layout, currentWord?.first) } }
+    val annotated = remember(text, words, pointer, ink.upcoming, leaving) {
+        pointedText(text, words, pointer, ink, leaving)
+    }
+    val tints = remember(text, words, pointer, ink.tajweed, tajweed, leaving) {
+        pointedTints(text, words, pointer, ink, tajweed).map { it.copy(color = it.color.leaving(it.start, leaving)) }
+    }
     val requester = remember { BringIntoViewRequester() }
     val measurer = rememberTextMeasurer(cacheSize = 1)
 
@@ -136,6 +144,7 @@ fun RecitedArabicText(
         style = style.copy(color = ink.recited, textAlign = textAlign),
         onTextLayout = { layout = it },
         modifier = modifier
+            .then(edge.modifier)
             .bringIntoViewRequester(requester)
             .then(
                 if (taps == null) {
@@ -213,21 +222,32 @@ private const val PILL_PADDING_EM = 0.18f
  * How far the pill reaches above and below the baseline, in ems: Amiri Quran's letters sit low in
  * the tall line, with marks stacked above them and a kasra below. Pause signs start higher, at 1.3.
  */
-private const val PILL_ASCENT_EM = 1.15f
+internal const val PILL_ASCENT_EM = 1.15f
 private const val PILL_DESCENT_EM = 0.6f
 private const val PILL_RADIUS_EM = 0.45f
 
-private fun pointedText(text: String, words: List<IntRange>, pointer: WordPointer, ink: PointerInk): AnnotatedString =
-    buildAnnotatedString {
-        append(text)
-        // Recited words keep the text's own ink.
-        val upcoming = upcomingFrom(text, words, pointer)
-        if (upcoming < text.length) addStyle(SpanStyle(color = ink.upcoming), upcoming, text.length)
-        // Drawn with its pill.
-        pointer.marked?.let(words::getOrNull)?.let {
-            addStyle(SpanStyle(color = Color.Transparent), it.first, it.last + 1)
+private fun pointedText(
+    text: String,
+    words: List<IntRange>,
+    pointer: WordPointer,
+    ink: PointerInk,
+    leaving: LeavingLine?,
+): AnnotatedString = buildAnnotatedString {
+    append(text)
+    // Recited words keep the text's own ink.
+    val upcoming = upcomingFrom(text, words, pointer)
+    if (upcoming < text.length) addStyle(SpanStyle(color = ink.upcoming), upcoming, text.length)
+    if (leaving != null && (leaving.start > 0 || leaving.ink < 1f)) {
+        for (word in words.takeWhile { it.first < leaving.end }) {
+            val own = if (word.first < upcoming) ink.recited else ink.upcoming
+            addStyle(SpanStyle(color = own.leaving(word.first, leaving)), word.first, word.last + 1)
         }
     }
+    // Drawn with its pill.
+    pointer.marked?.let(words::getOrNull)?.let {
+        addStyle(SpanStyle(color = Color.Transparent), it.first, it.last + 1)
+    }
+}
 
 /** Where the words still to come begin; the end of [text] when none are. */
 private fun upcomingFrom(text: String, words: List<IntRange>, pointer: WordPointer): Int = when (pointer) {
