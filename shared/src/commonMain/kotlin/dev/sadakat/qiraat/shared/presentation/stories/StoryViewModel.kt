@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.WordPointer
+import dev.sadakat.qiraat.core.domain.player.giveBackAfter
 import dev.sadakat.qiraat.core.domain.reels.ReelPassage
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
@@ -63,8 +64,11 @@ class StoryViewModel(
     private val place = MutableStateFlow(Place())
     private val texts = MutableStateFlow<Map<Int, PassageText>>(emptyMap())
 
-    /** The passage the story last started, while it is in the player; null once handed back. */
+    /** The passage the story is to play now; null once handed back. */
     private var playing: ReelPassage? = null
+
+    /** The passage the player was last asked for here: [playing] a moment later, once the settings are read. */
+    private var askedFor: ReelPassage? = null
 
     /** Whether the story is on screen. */
     private var visible = false
@@ -109,11 +113,9 @@ class StoryViewModel(
     /** It left the screen: stop, and give the player back the listener's own place, paused. */
     fun onHidden() {
         visible = false
-        if (playing != null) {
-            playing = null
-            player.stop()
-            player.restoreLast(playWhenReady = false)
-        }
+        askedFor?.let { player.giveBackAfter(it.surah, it.from..it.to) }
+        askedFor = null
+        playing = null
     }
 
     /** Opens scene [index] from its beginning. */
@@ -141,7 +143,11 @@ class StoryViewModel(
         val passage = story.scenes[place.value.scene].passage
         playing = passage
         viewModelScope.launch {
-            player.playPassage(passage.surah, passage.from, passage.to, settings.mode.first())
+            val mode = settings.mode.first()
+            // The story may be gone, or at another scene, by now.
+            if (playing != passage) return@launch
+            askedFor = passage
+            player.playPassage(passage.surah, passage.from, passage.to, mode)
         }
     }
 

@@ -7,6 +7,7 @@ import dev.sadakat.qiraat.core.domain.player.WordPointer
 import dev.sadakat.qiraat.core.domain.reels.ReelPassages
 import dev.sadakat.qiraat.core.domain.reels.ReelQueue
 import dev.sadakat.qiraat.core.domain.reels.ReelsPrefs
+import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
 import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
@@ -15,7 +16,11 @@ import dev.sadakat.qiraat.core.testing.FakeSavedPassages
 import dev.sadakat.qiraat.core.testing.FakeWordMeanings
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
 import dev.sadakat.qiraat.core.testing.awaitWhere
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -38,7 +43,7 @@ class ReelsViewModelTest {
     private val saved = FakeSavedPassages()
     private val passages = ReelPassages.all
 
-    private fun viewModel() = ReelsViewModel(
+    private fun viewModel(settings: QuranSettings = this.settings) = ReelsViewModel(
         player = player,
         quranText = FakeQuranText(),
         settings = settings,
@@ -235,6 +240,64 @@ class ReelsViewModelTest {
     }
 
     @Test
+    fun `left while it moves on, Reels leaves nothing playing`() = runTest {
+        storeOrderedRound()
+        val slow = SlowMode()
+        val viewModel = viewModel(slow)
+        viewModel.onShown()
+        runCurrent()
+
+        // The settings for the next passage are still being read: the player has the first one.
+        slow.ready = CompletableDeferred()
+        viewModel.onSettled(1)
+        viewModel.onHidden()
+        slow.ready.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, player.stopCalls)
+        assertEquals(1, player.restoreCalls)
+        assertEquals(1, player.playPassageCalls.size)
+    }
+
+    @Test
+    fun `a pause page pauses what plays`() = runTest {
+        storeOrderedRound()
+        val viewModel = viewModel()
+        viewModel.onShown()
+        runCurrent()
+
+        viewModel.onSettled(PAUSE_AT)
+        runCurrent()
+
+        assertEquals(false, player.nowPlaying.value?.isPlaying)
+        assertEquals("paused, not ended", 0, player.stopCalls)
+    }
+
+    @Test
+    fun `what is on its way does not begin on a pause page`() = runTest {
+        storeOrderedRound()
+        val slow = SlowMode()
+        val viewModel = viewModel(slow)
+        viewModel.onShown()
+        runCurrent()
+
+        slow.ready = CompletableDeferred()
+        viewModel.onSettled(PAUSE_AT - 1)
+        viewModel.onSettled(PAUSE_AT)
+        slow.ready.complete(Unit)
+        runCurrent()
+        assertEquals("the settings came too late", 1, player.playPassageCalls.size)
+        assertEquals(false, player.nowPlaying.value?.isPlaying)
+
+        player.isSlow = true
+        viewModel.onSettled(PAUSE_AT - 1)
+        runCurrent()
+        assertEquals(2, player.playPassageCalls.size)
+        viewModel.onSettled(PAUSE_AT)
+        assertEquals("the player was still loading", 1, player.stopCalls)
+    }
+
+    @Test
     fun `what was started from elsewhere while Reels showed goes on after it`() = runTest {
         storeOrderedRound()
         val viewModel = viewModel()
@@ -337,6 +400,15 @@ class ReelsViewModelTest {
         viewModel.onSettled(10_000)
         runCurrent()
         assertEquals(passages[0].id, viewModel.currentPassage()?.id)
+    }
+
+    /** The recitation mode takes until [ready], as on a phone that is busy. */
+    private inner class SlowMode : QuranSettings by settings {
+        var ready = CompletableDeferred(Unit)
+        override val mode: Flow<RecitationMode> = flow {
+            ready.await()
+            emitAll(settings.mode)
+        }
     }
 
     private companion object {

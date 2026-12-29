@@ -112,8 +112,11 @@ class ReelsViewModel(
     private var queue: ReelQueue? = null
     private var firstPosition = 0
 
-    /** The passage Reels last started, while it is in the player; null once handed back. */
+    /** The passage Reels is to play now; null once handed back. */
     private var playingPassage: ReelPassage? = null
+
+    /** The passage the player was last asked for here: [playingPassage] a moment later, once the settings are read. */
+    private var askedFor: ReelPassage? = null
 
     /** Whether the feed is on screen (the tab is open and the app in front). */
     private var visible = false
@@ -194,7 +197,12 @@ class ReelsViewModel(
      */
     fun onHidden() {
         visible = false
-        playingPassage?.let { player.giveBackAfter(it.surah, it.from..it.to) }
+        giveBack()
+    }
+
+    private fun giveBack() {
+        askedFor?.let { player.giveBackAfter(it.surah, it.from..it.to) }
+        askedFor = null
         playingPassage = null
     }
 
@@ -248,6 +256,7 @@ class ReelsViewModel(
      */
     fun listenToSurah(passage: ReelPassage) {
         playingPassage = null
+        askedFor = null
         viewModelScope.launch { player.play(passage.surah, passage.from, settings.mode.first()) }
     }
 
@@ -360,11 +369,21 @@ class ReelsViewModel(
                 if (playing == null || !isOurs(playing, page.passage)) play(page.passage)
             }
 
-            is ReelPage.Pause -> if (player.nowPlaying.value?.isActive == true && playsOurs()) {
-                player.togglePlayPause()
-            }
+            is ReelPage.Pause -> rest()
 
             null -> Unit
+        }
+    }
+
+    /** Quiet on a pause page: what plays pauses there, and what is still on its way doesn't begin. */
+    private fun rest() {
+        val ours = askedFor
+        playingPassage = ours
+        if (ours == null || !player.holdsPassage(ours.surah, ours.from..ours.to)) return
+        val playing = player.nowPlaying.value
+        when {
+            playing == null || !isOurs(playing, ours) -> giveBack()
+            playing.isActive -> player.togglePlayPause()
         }
     }
 
@@ -375,11 +394,10 @@ class ReelsViewModel(
             val mode = settings.mode.first()
             // Reels may be gone, or on another page, by now.
             if (playingPassage != passage) return@launch
+            askedFor = passage
             player.playPassage(passage.surah, passage.from, passage.to, mode, loop = loop)
         }
     }
-
-    private fun playsOurs() = playingPassage?.let { player.holdsPassage(it.surah, it.from..it.to) } == true
 
     /** Whether what [playing] plays is [passage], started by Reels. */
     private fun isOurs(playing: NowPlaying, passage: ReelPassage): Boolean =

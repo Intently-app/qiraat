@@ -224,12 +224,8 @@ class HifzSessionViewModel(
 
     private fun pause() {
         val playing = player.nowPlaying.value
-        when {
-            playing?.isAt(started) != true -> giveBack()
-
-            // still being prepared: it must not begin after this
-            playing.isActive -> player.togglePlayPause()
-        }
+        // Not reciting now, it may still be on its way, the first time or once more: it must not begin after this.
+        if (playing?.isActive == true && playing.isAt(started)) player.togglePlayPause() else giveBack()
     }
 
     private fun NowPlaying.isAt(ref: AyahRef?) = isPassage && ref != null && surah == ref.surah && ayah == ref.ayah

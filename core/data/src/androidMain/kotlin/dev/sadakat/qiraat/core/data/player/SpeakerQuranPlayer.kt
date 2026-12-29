@@ -90,6 +90,9 @@ class SpeakerQuranPlayer(
     /** The making of the newest queue: an older one must not land after it. */
     private var loading: Job? = null
 
+    /** Whether [loading] is the listener's own place, to wait there paused: a wish to play still goes before it. */
+    private var restoresPaused = false
+
     /** The passage asked for last, with its surah; null once it was something else. */
     private var asked: Pair<Int, IntRange>? = null
 
@@ -174,17 +177,29 @@ class SpeakerQuranPlayer(
         playWhenReady: Boolean = true,
     ) {
         loading?.cancel()
+        restoresPaused = false
         asked = passage?.let { surah to it }
-        loading = scope.launch {
-            val made =
-                SpeakerQueue(mode, settings.voices.first(), repeat, settings.playOn.first(), sleep?.option, passage)
-            surahs = quranText.surahs().associateBy { it.number }
-            speed = settings.playbackSpeed.first()
-            this@SpeakerQuranPlayer.remember = remember
-            saved = null
-            if (!playWhenReady && takeUp(made)) return@launch
-            start(made, made.at(surah, ayah, round), 0, playWhenReady)
-        }
+        loading = scope.launch { begin(surah, ayah, mode, repeat, round, passage, remember, playWhenReady) }
+    }
+
+    @Suppress("LongParameterList") // What a queue is made of, as [load] was asked for it.
+    private suspend fun begin(
+        surah: Int,
+        ayah: Int,
+        mode: RecitationMode,
+        repeat: RepeatSetting,
+        round: RepeatProgress,
+        passage: IntRange?,
+        remember: Boolean,
+        playWhenReady: Boolean,
+    ) {
+        val made = SpeakerQueue(mode, settings.voices.first(), repeat, settings.playOn.first(), sleep?.option, passage)
+        surahs = quranText.surahs().associateBy { it.number }
+        speed = settings.playbackSpeed.first()
+        this.remember = remember
+        saved = null
+        if (!playWhenReady && takeUp(made)) return
+        start(made, made.at(surah, ayah, round), 0, playWhenReady)
     }
 
     /**
@@ -353,9 +368,13 @@ class SpeakerQuranPlayer(
     }
 
     override fun restoreLast(playWhenReady: Boolean) {
-        if (_nowPlaying.value != null || loading?.isActive == true) return
-        scope.launch {
-            settings.lastPosition.first()?.let { (ref, mode) -> play(ref.surah, ref.ayah, mode, playWhenReady) }
+        if (_nowPlaying.value != null) return
+        if (loading?.isActive == true && !(playWhenReady && restoresPaused)) return
+        loading?.cancel()
+        restoresPaused = !playWhenReady
+        loading = scope.launch {
+            val (ref, mode) = settings.lastPosition.first() ?: return@launch
+            begin(ref.surah, ref.ayah, mode, RepeatSetting.Off, RepeatProgress(), null, true, playWhenReady)
         }
     }
 

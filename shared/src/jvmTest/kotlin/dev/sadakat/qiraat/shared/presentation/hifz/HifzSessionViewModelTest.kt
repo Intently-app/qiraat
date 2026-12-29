@@ -148,6 +148,24 @@ class HifzSessionViewModelTest {
     }
 
     @Test
+    fun `an ayah asked for once more after its end ends with its words too`() = runTest {
+        plan(records = emptyMap())
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            awaitWhere { it.isPlaying }
+            player.nowPlaying.value = player.nowPlaying.value?.copy(isPlaying = false, ended = true)
+            player.isSlow = true
+            viewModel.playPause()
+            assertEquals(2, player.playPassageCalls.size)
+
+            viewModel.hide()
+
+            assertEquals(1 to 1, player.stopCalls to player.restoreCalls)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `an ayah still being prepared ends with its words, and with the screen`() = runTest {
         plan(records = emptyMap())
         player.isSlow = true

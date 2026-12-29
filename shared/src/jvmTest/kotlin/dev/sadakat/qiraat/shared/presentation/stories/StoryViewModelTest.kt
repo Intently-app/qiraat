@@ -3,12 +3,17 @@ package dev.sadakat.qiraat.shared.presentation.stories
 import dev.sadakat.qiraat.core.domain.model.ReadingPrefs
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
 import dev.sadakat.qiraat.core.domain.model.Track
+import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.stories.Story
 import dev.sadakat.qiraat.core.testing.FakeQuranPlayer
 import dev.sadakat.qiraat.core.testing.FakeQuranSettings
 import dev.sadakat.qiraat.core.testing.FakeQuranText
 import dev.sadakat.qiraat.core.testing.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -29,7 +34,7 @@ class StoryViewModelTest {
     private val player = FakeQuranPlayer()
     private val settings = FakeQuranSettings(mode = RecitationMode.ARABIC_BANGLA)
 
-    private fun TestScope.open(): StoryViewModel {
+    private fun TestScope.open(settings: QuranSettings = this@StoryViewModelTest.settings): StoryViewModel {
         val viewModel = StoryViewModel(Story.YUNUS, player, FakeQuranText(), settings)
         viewModel.uiState.launchIn(backgroundScope)
         viewModel.onShown()
@@ -113,6 +118,43 @@ class StoryViewModelTest {
         viewModel.togglePlay()
         advanceUntilIdle()
         assertEquals(2, player.playPassageCalls.size)
+    }
+
+    @Test
+    fun `what was started from elsewhere while the story showed goes on after it`() = runTest {
+        val viewModel = open()
+        player.play(36, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY)
+
+        viewModel.onHidden()
+        advanceUntilIdle()
+
+        assertEquals(0, player.stopCalls)
+        assertEquals(36, player.nowPlaying.value?.surah)
+    }
+
+    @Test
+    fun `left while the next scene is on its way, the story leaves nothing playing`() = runTest {
+        val slow = SlowMode()
+        val viewModel = open(slow)
+        slow.ready = CompletableDeferred()
+        viewModel.openScene(1)
+
+        viewModel.onHidden()
+        slow.ready.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, player.stopCalls)
+        assertEquals(1, player.restoreCalls)
+        assertEquals(1, player.playPassageCalls.size)
+    }
+
+    /** The recitation mode takes until [ready], as on a phone that is busy. */
+    private inner class SlowMode : QuranSettings by settings {
+        var ready = CompletableDeferred(Unit)
+        override val mode: Flow<RecitationMode> = flow {
+            ready.await()
+            emitAll(settings.mode)
+        }
     }
 
     @Test
