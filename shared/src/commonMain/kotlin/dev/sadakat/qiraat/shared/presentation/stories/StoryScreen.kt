@@ -69,6 +69,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.PrimaryButton
 import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
+import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.reels.ayahRange
 import dev.sadakat.qiraat.shared.resources.Res
 import dev.sadakat.qiraat.shared.resources.stories_title
@@ -106,9 +107,6 @@ private const val GROUND = 0.88f
 private val GROUND_FADE = 40.dp
 private val EDGE_FADE = 36.dp
 private const val LONG_SCENE_CHARS = 90
-
-/** How far marks hang below a line of the story, in ems: the small meem under 37:142's last word reaches 0.6. */
-private const val LOW_MARKS_EM = 0.7f
 private const val CROSSFADE_MS = 700
 
 internal val Story.title: StringResource
@@ -287,7 +285,7 @@ private fun SceneText(state: StoryUiState, pointer: WordPointer, tallest: Dp, mo
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Celestial.spacing.md),
     ) {
-        val lowMarks = roomForLowMarks()
+        val lowMarks = lowMarksRoom(Celestial.quran.display)
         val clearOfTheFade = with(LocalDensity.current) {
             remember(this, lowMarks) { ClearOf(EDGE_FADE.toPx(), lowMarks.toPx()) }
         }
@@ -330,7 +328,7 @@ private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?) {
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = ayah.arabic },
         )
         // Else a meaning would run into the marks, and the scrolling box would cut them off where none follows.
-        Spacer(Modifier.height(roomForLowMarks()))
+        Spacer(Modifier.height(lowMarksRoom(Celestial.quran.display)))
         if (translation != null) {
             val requester = remember { BringIntoViewRequester() }
             LaunchedEffect(pointer) { if (pointer == WordPointer.Translating) requester.bringIntoView() }
@@ -342,10 +340,6 @@ private fun SceneAyah(ayah: Ayah, pointer: WordPointer, translation: String?) {
         }
     }
 }
-
-@Composable
-private fun roomForLowMarks(): Dp =
-    with(LocalDensity.current) { (Celestial.quran.display.fontSize * LOW_MARKS_EM).toDp() }
 
 /**
  * Brings what is recited or read aloud fully out of the faded [edge]s, with the [marks] that hang below it; from its
