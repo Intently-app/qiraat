@@ -202,8 +202,9 @@ class QiraatAppTest {
                 width = width,
                 height = height,
                 testTimeout = testTimeout,
-                // As the wrapper: compositions run on its unconfined dispatcher.
-                useStandardTestDispatcherForComposition = false,
+                // Effects are queued, as on a phone. Started at once, one that needs a text for the first time waits
+                // for itself: the text is loaded on the same thread, after it (qiraat#232).
+                useStandardTestDispatcherForComposition = true,
             ),
         ) {
             runTest { block() }
