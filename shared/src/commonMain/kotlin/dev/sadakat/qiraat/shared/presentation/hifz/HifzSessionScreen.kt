@@ -219,6 +219,7 @@ private fun Cue(ayah: HifzAyahUi, hinted: Boolean) {
             style = Celestial.quran.title.copy(color = colors.arabic, textAlign = TextAlign.Center),
             modifier = Modifier.fillMaxWidth(),
         )
+        Spacer(Modifier.height(lowMarksRoom(Celestial.quran.title, given = Celestial.spacing.lg)))
     }
 }
 

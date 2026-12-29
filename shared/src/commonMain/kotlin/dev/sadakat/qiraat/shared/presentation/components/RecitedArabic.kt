@@ -186,11 +186,21 @@ fun RecitedArabicText(
  * into the meaning there, or a scrolling box cuts them off. Less what is [given] there anyway.
  */
 @Composable
-fun lowMarksRoom(style: TextStyle, given: Dp = 0.dp): Dp =
-    (with(LocalDensity.current) { (style.fontSize * MARKS_BELOW_EM).toDp() } - given).coerceAtLeast(0.dp)
+fun lowMarksRoom(style: TextStyle, given: Dp = 0.dp): Dp = roomBelow(style, MARKS_BELOW_EM, given)
+
+/** As [lowMarksRoom], for a surah's name: a last jeem hangs lowest there, as in Al-Hajj. */
+@Composable
+internal fun lowNameRoom(style: TextStyle, given: Dp = 0.dp): Dp = roomBelow(style, NAMES_BELOW_EM, given)
+
+@Composable
+private fun roomBelow(style: TextStyle, ems: Float, given: Dp): Dp =
+    (with(LocalDensity.current) { (style.fontSize * ems).toDp() } - given).coerceAtLeast(0.dp)
 
 /** More than any word of the Quran's marks hang below its line in Amiri Quran, in ems (0.625). */
 internal const val MARKS_BELOW_EM = 0.7f
+
+/** More than any surah's name does (0.38). */
+internal const val NAMES_BELOW_EM = 0.4f
 
 /**
  * Where the pill behind the word at [range] goes: one rect per line the word is on (a pause mark
@@ -412,7 +422,7 @@ internal fun ColumnScope.WordOverMeaning(
         onTextLayout = onWordLayout,
     )
     if (meaning == null) return
-    Spacer(Modifier.height(with(LocalDensity.current) { (style.fontSize * LOW_MARKS_EM).toDp() }))
+    Spacer(Modifier.height(lowMarksRoom(style, given = OVER_THE_MEANING)))
     BasicText(
         meaning,
         Modifier.align(Alignment.CenterHorizontally),
@@ -424,11 +434,8 @@ internal fun ColumnScope.WordOverMeaning(
     )
 }
 
-/**
- * How far below a word's own line its lowest marks can reach, in ems, less the space over the meaning's
- * letters: in Amiri Quran a small meem under a tanwin (as in Al-Baqara 2:29's last word) hangs lowest.
- */
-private const val LOW_MARKS_EM = 0.45f
+/** The space a meaning's own line has over its letters, less a little for brackets, which reach higher. */
+internal val OVER_THE_MEANING = 2.5.dp
 
 /** How far above the baseline Amiri Quran's pause signs reach, in ems (1.815), and a little gold over them. */
 private const val PAUSE_SIGN_EM = 1.9f

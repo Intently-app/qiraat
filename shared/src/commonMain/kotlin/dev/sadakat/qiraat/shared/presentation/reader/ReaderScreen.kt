@@ -80,6 +80,7 @@ import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
 import dev.sadakat.qiraat.shared.presentation.components.WordTaps
 import dev.sadakat.qiraat.shared.presentation.components.keepsInViewItself
 import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
+import dev.sadakat.qiraat.shared.presentation.components.lowNameRoom
 import dev.sadakat.qiraat.shared.presentation.components.rememberClearOf
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
@@ -277,6 +278,7 @@ private fun ReaderHeader(state: SurahReaderUiState, actions: ReaderActions) {
             surah.nameArabicShort,
             style = Celestial.quran.display.copy(color = colors.arabic, textAlign = TextAlign.Center),
         )
+        Spacer(Modifier.height(lowNameRoom(Celestial.quran.display, given = OVER_THE_NAME)))
         BasicText(
             surah.nameEnglish,
             style = Celestial.type.display.copy(color = colors.ink, textAlign = TextAlign.Center),
@@ -356,6 +358,9 @@ private fun ReaderHeader(state: SurahReaderUiState, actions: ReaderActions) {
         }
     }
 }
+
+/** The space the surah's English name has over its letters. */
+internal val OVER_THE_NAME = 6.dp
 
 /** Whether the surah is on the phone, as a small glass button that downloads, retries or removes it. */
 @Composable
