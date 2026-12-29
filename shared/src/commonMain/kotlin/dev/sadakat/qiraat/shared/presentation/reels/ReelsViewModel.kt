@@ -209,7 +209,8 @@ class ReelsViewModel(
     /** The feed came to rest on [page]. */
     fun onSettled(page: Int) {
         if (page !in pages.value.indices) return
-        if (page != current.value) {
+        val moved = page != current.value
+        if (moved) {
             current.value = page
             viewModelScope.launch { settings.updateReelsPrefs { it.copy(hintSeen = true) } }
         }
@@ -217,7 +218,7 @@ class ReelsViewModel(
         if (page >= list.size - LOOK_AHEAD) extendPages()
         loadTextAround(page)
         savePosition(page)
-        playCurrent()
+        playCurrent(resume = moved)
     }
 
     /** Tap on the passage: pause or resume; at its end, hear it again. */
@@ -360,13 +361,21 @@ class ReelsViewModel(
         viewModelScope.launch { settings.saveReelQueue(stored) }
     }
 
-    /** Plays the current page's passage, unless it already plays; a pause page pauses. */
-    private fun playCurrent() {
+    /**
+     * Plays the current page's passage, unless the player has it already. One that waits there paused or ended is
+     * only played on with [resume]: the feed has come back to it, from a pause page. A pause page pauses.
+     */
+    private fun playCurrent(resume: Boolean = false) {
         if (!visible) return
         when (val page = pages.value.getOrNull(current.value)) {
             is ReelPage.Passage -> {
                 val playing = player.nowPlaying.value
-                if (playing == null || !isOurs(playing, page.passage)) play(page.passage)
+                when {
+                    playing == null || !isOurs(playing, page.passage) -> play(page.passage)
+                    !resume || playing.isActive -> Unit
+                    playing.ended -> play(page.passage)
+                    else -> player.togglePlayPause()
+                }
             }
 
             is ReelPage.Pause -> rest()
