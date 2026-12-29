@@ -42,13 +42,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,10 +73,15 @@ import dev.sadakat.qiraat.shared.designsystem.kit.PillTabs
 import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.designsystem.motionSpec
 import dev.sadakat.qiraat.shared.presentation.components.CenteredMessage
+import dev.sadakat.qiraat.shared.presentation.components.ClearOf
+import dev.sadakat.qiraat.shared.presentation.components.InViewWhile
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
 import dev.sadakat.qiraat.shared.presentation.components.WordTaps
+import dev.sadakat.qiraat.shared.presentation.components.keepsInViewItself
 import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
+import dev.sadakat.qiraat.shared.presentation.components.lowNameRoom
+import dev.sadakat.qiraat.shared.presentation.components.rememberClearOf
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.presentation.translation.source
@@ -129,11 +138,13 @@ fun ReaderScreen(
     mayTurn: Boolean = true,
 ) {
     val playing = state.playingAyah
+    val clear = rememberClearOf(Celestial.quran.body, linesAhead = 1, edge = TOP_BAR_FADE)
     val follow = rememberFollowAlongState(
         listState,
         HEADER_COUNT,
         playing,
         enabled = state.followAlong,
+        clear = clear,
         held = state.openedAyah != null,
     )
     val safe = WindowInsets.safeDrawing.asPaddingValues()
@@ -184,9 +195,10 @@ fun ReaderScreen(
                         heard = state.heard.getOrNull(index) ?: 0,
                         actions = actions,
                         onPlay = {
-                            follow.resume()
+                            follow.resumeFrom(ayah.number, playing)
                             actions.onPlayAyah(ayah.number)
                         },
+                        onVoice = { follow.voiced = Voiced(ayah.number, it) },
                     )
                 }
             }
@@ -201,6 +213,7 @@ fun ReaderScreen(
             listState = listState,
             playingAyah = playing,
             enabled = state.followAlong && state.openedAyah == null,
+            clear = clear,
             onJump = actions.onFollowRecitation,
             modifier = chip,
         )
@@ -265,6 +278,7 @@ private fun ReaderHeader(state: SurahReaderUiState, actions: ReaderActions) {
             surah.nameArabicShort,
             style = Celestial.quran.display.copy(color = colors.arabic, textAlign = TextAlign.Center),
         )
+        Spacer(Modifier.height(lowNameRoom(Celestial.quran.display, given = OVER_THE_NAME)))
         BasicText(
             surah.nameEnglish,
             style = Celestial.type.display.copy(color = colors.ink, textAlign = TextAlign.Center),
@@ -345,6 +359,9 @@ private fun ReaderHeader(state: SurahReaderUiState, actions: ReaderActions) {
     }
 }
 
+/** The space the surah's English name has over its letters. */
+internal val OVER_THE_NAME = 6.dp
+
 /** Whether the surah is on the phone, as a small glass button that downloads, retries or removes it. */
 @Composable
 private fun OfflineButton(state: SurahDownloadState, actions: ReaderActions) {
@@ -400,8 +417,10 @@ private fun AyahItem(
     heard: Int,
     actions: ReaderActions,
     onPlay: () -> Unit,
+    onVoice: (Rect) -> Unit,
 ) {
     val colors = Celestial.colors
+    val above = with(LocalDensity.current) { Celestial.spacing.xs.toPx() }
     // Opened at an ayah (from a link, say), the reader is for reading, whatever the player holds.
     val surahPlaying = state.playingAyah != null && state.openedAyah == null
     val reciting = ayah.number == state.playingAyah
@@ -428,35 +447,43 @@ private fun AyahItem(
                 contentDescription = number
                 if (reciting) stateDescription = recitingState
             }
+            .keepsInViewItself { onVoice(it.translate(0f, above)) }
             .padding(horizontal = Celestial.spacing.md, vertical = Celestial.spacing.lg)
             .testTag("ayah_${ayah.number}"),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OctagramBadge(ayah.number, size = 34.dp)
-            if (heard > 0) {
-                Spacer(Modifier.width(Celestial.spacing.sm))
-                BasicText(
-                    stringResource(Res.string.ayah_heard_short, heard),
-                    // Under the sky's glow, brightest on the lit ayah: fainter ink can't be read there.
-                    style = Celestial.type.caption.copy(color = if (glowing) colors.ink else colors.inkMuted),
-                )
-            }
-        }
+        // Under the sky's glow, brightest on the lit ayah: fainter ink can't be read there.
+        val quiet = if (glowing) colors.ink else colors.inkMuted
+        AyahHeading(ayah.number, heard, quiet)
         Spacer(Modifier.height(Celestial.spacing.sm))
         AyahArabic(ayah, state, pointer, reciting, actions, onPlay)
         val translation = ayahTranslation(ayah, state)
         Spacer(Modifier.height(roomUnderArabic(!state.wordMeanings[ayah.number].isNullOrEmpty(), translation != null)))
         if (translation != null) {
-            BasicText(
-                translation,
-                style = Celestial.type.body.forTranslation(ayah.chosen?.source)
-                    .copy(color = if (glowing) colors.ink else colors.inkMuted),
-                // As wide as the Arabic, so a language read from the right begins there.
-                modifier = Modifier.fillMaxWidth(),
-            )
+            val style = Celestial.type.body.forTranslation(ayah.chosen?.source)
+            Meaning(translation, style, quiet, pointer)
         }
     }
 }
+
+/** The ayah's number, and how often it was [heard]. */
+@Composable
+private fun AyahHeading(number: Int, heard: Int, ink: Color) = Row(verticalAlignment = Alignment.CenterVertically) {
+    OctagramBadge(number, size = 34.dp)
+    if (heard > 0) {
+        Spacer(Modifier.width(Celestial.spacing.sm))
+        BasicText(
+            stringResource(Res.string.ayah_heard_short, heard),
+            style = Celestial.type.caption.copy(color = ink),
+        )
+    }
+}
+
+@Composable
+private fun Meaning(text: String, style: TextStyle, ink: Color, pointer: WordPointer) =
+    InViewWhile(read = pointer == WordPointer.Translating) { inView ->
+        // As wide as the Arabic, so a language read from the right begins there.
+        BasicText(text, inView.fillMaxWidth(), style = style.copy(color = ink))
+    }
 
 /**
  * The ayah's Arabic: word by word under its meanings when they are on, a tapped word opening its root and
@@ -487,6 +514,7 @@ private fun AyahArabic(
             modifier = Modifier.fillMaxWidth(),
             taps = taps(actions.onStudyWord),
             tajweed = tajweed,
+            keepCurrentLineInView = true,
         )
     } else {
         val style = if (reciting) {
@@ -501,6 +529,7 @@ private fun AyahArabic(
             pointer,
             style,
             Modifier.fillMaxWidth(),
+            keepCurrentLineInView = true,
             taps = if (ayah.number in state.sayableAyahs) taps(actions.onSayWord) else null,
             tajweed = tajweed,
         )
@@ -548,13 +577,14 @@ private fun TurnWithRecitation(
     )
 }
 
-/** The way back to the reciting ayah, shown while it is off screen and the list isn't following it. */
+/** The way back to the recitation, shown while its ayah or line is off screen and the list isn't following it. */
 @Composable
 private fun JumpToReciting(
     follow: FollowAlongState,
     listState: LazyListState,
     playingAyah: Int?,
     enabled: Boolean,
+    clear: ClearOf,
     onJump: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -567,7 +597,8 @@ private fun JumpToReciting(
             val index = recitingAyahIndex(HEADER_COUNT, ayah)
             val visible = listState.layoutInfo.visibleItemsInfo.map { it.index }
             // Nothing is laid out yet when the page opens: no reason to flash the chip.
-            visible.isNotEmpty() && index !in visible
+            if (visible.isEmpty()) return@derivedStateOf false
+            index !in visible || follow.voiced?.let { listState.isOutOfSight(it, HEADER_COUNT) } == true
         }
     }
     RecitingChip(
@@ -578,7 +609,13 @@ private fun JumpToReciting(
             scope.launch {
                 follow.resume()
                 onJump()
-                listState.scrollToReciting(HEADER_COUNT, ayah, animate = glide)
+                follow.whileMoving {
+                    val voiced = follow.voiced
+                    if (voiced == null || listState.placeOf(voiced, HEADER_COUNT) == null) {
+                        listState.scrollToReciting(HEADER_COUNT, ayah, animate = glide)
+                    }
+                    follow.voiced?.let { listState.scrollToVoiced(it, HEADER_COUNT, clear, animate = glide) }
+                }
             }
         },
         modifier = modifier.testTag("jump_to_reciting"),

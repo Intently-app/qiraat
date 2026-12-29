@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -96,6 +97,7 @@ private fun pointerInk(): PointerInk {
  * With [keepCurrentLineInView], the line holding the current word is scrolled into view by the
  * nearest scrolling parent (long ayahs outgrow the screen). With [taps] the text answers taps word by word.
  * Letters under a mark of [tajweed] take its rule's colour, quieter in words to come; on the pill all are one ink.
+ * With [topEdge], how far down the window the text goes out of sight as it scrolls, each line leaves there as a whole.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -108,14 +110,20 @@ fun RecitedArabicText(
     keepCurrentLineInView: Boolean = false,
     taps: WordTaps? = null,
     tajweed: List<TajweedMark> = emptyList(),
+    topEdge: (() -> Float)? = null,
 ) {
     val ink = pointerInk()
     val words = remember(text) { ArabicWords.ranges(text) }
-    val currentWord = pointer.marked?.let(words::getOrNull)
-    val annotated = remember(text, words, pointer, ink.upcoming) { pointedText(text, words, pointer, ink) }
-    val tints =
-        remember(text, words, pointer, ink.tajweed, tajweed) { pointedTints(text, words, pointer, ink, tajweed) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val currentWord = pointer.marked?.let(words::getOrNull)
+    val edge = rememberLeavingEdge(topEdge)
+    val leaving by remember(edge, currentWord) { derivedStateOf { edge.line(layout, currentWord?.first) } }
+    val annotated = remember(text, words, pointer, ink.upcoming, leaving) {
+        pointedText(text, words, pointer, ink, leaving)
+    }
+    val tints = remember(text, words, pointer, ink.tajweed, tajweed, leaving) {
+        pointedTints(text, words, pointer, ink, tajweed).map { it.copy(color = it.color.leaving(it.start, leaving)) }
+    }
     val requester = remember { BringIntoViewRequester() }
     val measurer = rememberTextMeasurer(cacheSize = 1)
 
@@ -136,6 +144,7 @@ fun RecitedArabicText(
         style = style.copy(color = ink.recited, textAlign = textAlign),
         onTextLayout = { layout = it },
         modifier = modifier
+            .then(edge.modifier)
             .bringIntoViewRequester(requester)
             .then(
                 if (taps == null) {
@@ -177,11 +186,21 @@ fun RecitedArabicText(
  * into the meaning there, or a scrolling box cuts them off. Less what is [given] there anyway.
  */
 @Composable
-fun lowMarksRoom(style: TextStyle, given: Dp = 0.dp): Dp =
-    (with(LocalDensity.current) { (style.fontSize * MARKS_BELOW_EM).toDp() } - given).coerceAtLeast(0.dp)
+fun lowMarksRoom(style: TextStyle, given: Dp = 0.dp): Dp = roomBelow(style, MARKS_BELOW_EM, given)
+
+/** As [lowMarksRoom], for a surah's name: a last jeem hangs lowest there, as in Al-Hajj. */
+@Composable
+internal fun lowNameRoom(style: TextStyle, given: Dp = 0.dp): Dp = roomBelow(style, NAMES_BELOW_EM, given)
+
+@Composable
+private fun roomBelow(style: TextStyle, ems: Float, given: Dp): Dp =
+    (with(LocalDensity.current) { (style.fontSize * ems).toDp() } - given).coerceAtLeast(0.dp)
 
 /** More than any word of the Quran's marks hang below its line in Amiri Quran, in ems (0.625). */
 internal const val MARKS_BELOW_EM = 0.7f
+
+/** More than any surah's name does (0.38). */
+internal const val NAMES_BELOW_EM = 0.4f
 
 /**
  * Where the pill behind the word at [range] goes: one rect per line the word is on (a pause mark
@@ -213,21 +232,32 @@ private const val PILL_PADDING_EM = 0.18f
  * How far the pill reaches above and below the baseline, in ems: Amiri Quran's letters sit low in
  * the tall line, with marks stacked above them and a kasra below. Pause signs start higher, at 1.3.
  */
-private const val PILL_ASCENT_EM = 1.15f
+internal const val PILL_ASCENT_EM = 1.15f
 private const val PILL_DESCENT_EM = 0.6f
 private const val PILL_RADIUS_EM = 0.45f
 
-private fun pointedText(text: String, words: List<IntRange>, pointer: WordPointer, ink: PointerInk): AnnotatedString =
-    buildAnnotatedString {
-        append(text)
-        // Recited words keep the text's own ink.
-        val upcoming = upcomingFrom(text, words, pointer)
-        if (upcoming < text.length) addStyle(SpanStyle(color = ink.upcoming), upcoming, text.length)
-        // Drawn with its pill.
-        pointer.marked?.let(words::getOrNull)?.let {
-            addStyle(SpanStyle(color = Color.Transparent), it.first, it.last + 1)
+private fun pointedText(
+    text: String,
+    words: List<IntRange>,
+    pointer: WordPointer,
+    ink: PointerInk,
+    leaving: LeavingLine?,
+): AnnotatedString = buildAnnotatedString {
+    append(text)
+    // Recited words keep the text's own ink.
+    val upcoming = upcomingFrom(text, words, pointer)
+    if (upcoming < text.length) addStyle(SpanStyle(color = ink.upcoming), upcoming, text.length)
+    if (leaving != null && (leaving.start > 0 || leaving.ink < 1f)) {
+        for (word in words.takeWhile { it.first < leaving.end }) {
+            val own = if (word.first < upcoming) ink.recited else ink.upcoming
+            addStyle(SpanStyle(color = own.leaving(word.first, leaving)), word.first, word.last + 1)
         }
     }
+    // Drawn with its pill.
+    pointer.marked?.let(words::getOrNull)?.let {
+        addStyle(SpanStyle(color = Color.Transparent), it.first, it.last + 1)
+    }
+}
 
 /** Where the words still to come begin; the end of [text] when none are. */
 private fun upcomingFrom(text: String, words: List<IntRange>, pointer: WordPointer): Int = when (pointer) {
@@ -271,7 +301,8 @@ private fun onlyWord(text: String, range: IntRange): AnnotatedString = buildAnno
  * An ayah's Arabic word by word, each word over its meaning, flowing right to left, lit by the
  * word pointer as [RecitedArabicText] is. [meanings] holds one meaning per word of [text] as
  * [ArabicWords] splits it. Rows start at the right edge, or are [centred]. With [taps] a tap on a
- * word reports its index; one beside the words is left to the parent. [tajweed] colours letters as there.
+ * word reports its index; one beside the words is left to the parent. [tajweed] colours letters as there, and with
+ * [keepCurrentLineInView] and [topEdge] its rows follow the recitation and leave as the lines do there.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -284,6 +315,8 @@ fun WordByWordText(
     centred: Boolean = false,
     taps: WordTaps? = null,
     tajweed: List<TajweedMark> = emptyList(),
+    keepCurrentLineInView: Boolean = false,
+    topEdge: (() -> Float)? = null,
 ) {
     val ink = pointerInk()
     val meaningInk = Celestial.colors.wordMeaning
@@ -308,47 +341,52 @@ fun WordByWordText(
                 val dimmed =
                     pointer == WordPointer.Translating || (pointer is WordPointer.Reciting && index > pointer.word)
                 var baseline by remember { mutableFloatStateOf(0f) }
-                Column(
-                    Modifier
-                        .drawBehind { if (isCurrent) drawWordPill(word, style, baseline, ink.pill) }
-                        .padding(horizontal = Celestial.spacing.xs, vertical = WORD_PADDING)
-                        .then(
-                            if (taps == null) {
-                                Modifier
-                            } else {
-                                Modifier.wordTaps(index, taps) { index }.semantics(mergeDescendants = true) {
-                                    onClick {
-                                        taps.onWord(index)
-                                        true
-                                    }
-                                }
+                val edge = rememberLeavingEdge(topEdge)
+                InViewWhile(read = keepCurrentLineInView && isCurrent && pointer is WordPointer.Reciting) { inView ->
+                    Column(
+                        inView
+                            .then(edge.modifier)
+                            .then(edge.fading(style.fontSize, except = isCurrent))
+                            .drawBehind { if (isCurrent) drawWordPill(word, style, baseline, ink.pill) }
+                            .padding(horizontal = Celestial.spacing.xs, vertical = WORD_PADDING)
+                            .then(if (taps == null) Modifier else Modifier.tapsOn(index, taps)),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        WordOverMeaning(
+                            word = word,
+                            // None on the pill.
+                            tints = if (isCurrent) emptyList() else ink.tints(marks, isUpcoming = dimmed),
+                            meaning = meanings.getOrNull(index),
+                            style = style.copy(color = ink.word(isCurrent, dimmed)),
+                            meaningInk = when {
+                                isCurrent -> ink.current
+                                dimmed -> meaningInk.copy(alpha = ink.upcoming.alpha)
+                                else -> meaningInk
                             },
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    val wordInk = when {
-                        isCurrent -> ink.current
-                        dimmed -> ink.upcoming
-                        else -> ink.recited
+                            onWordLayout = { baseline = it.firstBaseline },
+                        )
                     }
-                    WordOverMeaning(
-                        word = word,
-                        // None on the pill.
-                        tints = if (isCurrent) emptyList() else ink.tints(marks, isUpcoming = dimmed),
-                        meaning = meanings.getOrNull(index),
-                        style = style.copy(color = wordInk),
-                        meaningInk = when {
-                            isCurrent -> ink.current
-                            dimmed -> meaningInk.copy(alpha = ink.upcoming.alpha)
-                            else -> meaningInk
-                        },
-                        onWordLayout = { baseline = it.firstBaseline },
-                    )
                 }
             }
         }
     }
 }
+
+private fun PointerInk.word(isCurrent: Boolean, dimmed: Boolean): Color = when {
+    isCurrent -> current
+    dimmed -> upcoming
+    else -> recited
+}
+
+/** For the word at [index]: by touch, and for a screen reader. */
+@Composable
+private fun Modifier.tapsOn(index: Int, taps: WordTaps): Modifier =
+    wordTaps(index, taps) { index }.semantics(mergeDescendants = true) {
+        onClick {
+            taps.onWord(index)
+            true
+        }
+    }
 
 /** The pill behind a [word] and its meaning; higher where a pause sign stands above the word's [baseline]. */
 private fun DrawScope.drawWordPill(word: String, style: TextStyle, baseline: Float, pill: Color) {
@@ -384,7 +422,7 @@ internal fun ColumnScope.WordOverMeaning(
         onTextLayout = onWordLayout,
     )
     if (meaning == null) return
-    Spacer(Modifier.height(with(LocalDensity.current) { (style.fontSize * LOW_MARKS_EM).toDp() }))
+    Spacer(Modifier.height(lowMarksRoom(style, given = OVER_THE_MEANING)))
     BasicText(
         meaning,
         Modifier.align(Alignment.CenterHorizontally),
@@ -396,11 +434,8 @@ internal fun ColumnScope.WordOverMeaning(
     )
 }
 
-/**
- * How far below a word's own line its lowest marks can reach, in ems, less the space over the meaning's
- * letters: in Amiri Quran a small meem under a tanwin (as in Al-Baqara 2:29's last word) hangs lowest.
- */
-private const val LOW_MARKS_EM = 0.45f
+/** The space a meaning's own line has over its letters, less a little for brackets, which reach higher. */
+internal val OVER_THE_MEANING = 2.5.dp
 
 /** How far above the baseline Amiri Quran's pause signs reach, in ems (1.815), and a little gold over them. */
 private const val PAUSE_SIGN_EM = 1.9f

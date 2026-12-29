@@ -27,18 +27,20 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -73,9 +75,12 @@ import dev.sadakat.qiraat.shared.designsystem.kit.ProgressLine
 import dev.sadakat.qiraat.shared.designsystem.kit.QuietButton
 import dev.sadakat.qiraat.shared.presentation.components.ArchesBehindText
 import dev.sadakat.qiraat.shared.presentation.components.ArchesStrength
+import dev.sadakat.qiraat.shared.presentation.components.InViewWhile
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
 import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
+import dev.sadakat.qiraat.shared.presentation.components.rememberClearOf
+import dev.sadakat.qiraat.shared.presentation.components.rememberFollowedText
 import dev.sadakat.qiraat.shared.presentation.components.rememberWordPulse
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
@@ -335,9 +340,9 @@ private fun Header(passage: ReelPassage, text: PassageText?, loop: Boolean, onTo
  * The passage's ayahs, lyrics-style: the one being recited in full voice with the word pointer and
  * its translation, the others quieter. Before playback starts every ayah reads at full voice.
  *
- * The column follows the reciting ayah by scrolling itself to where that ayah sits, never with
- * bring-into-view: that would ask the pager too, and a tall ayah would push the feed off its page.
- * It takes no drags: every vertical swipe moves the feed.
+ * The column scrolls itself to where the reciting ayah begins, and on within a tall one, so that the line being
+ * recited and then its meaning stay in sight. What asks for that is heard in here only: the pager would push the feed
+ * off its page. It takes no drags: every vertical swipe moves the feed.
  */
 @Composable
 private fun Lyrics(
@@ -348,23 +353,29 @@ private fun Lyrics(
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
+    val long = text.ayahs.sumOf { it.arabic.length } > LONG_PASSAGE_CHARS
+    val style = if (long) Celestial.quran.title else Celestial.quran.display
     val tops = remember(text) { mutableStateMapOf<Int, Int>() }
+    // What is recited or read aloud of the reciting ayah.
+    var voiced by remember(text, recitingAyah) { mutableStateOf<Rect?>(null) }
+    val clear = rememberClearOf(style, linesAhead = 1)
     val reduceMotion = Celestial.reduceMotion
     val lead = with(LocalDensity.current) { Celestial.spacing.xl.roundToPx() }
-    LaunchedEffect(recitingAyah, tops[recitingAyah]) {
+    LaunchedEffect(recitingAyah, tops[recitingAyah], voiced, scroll.viewportSize, scroll.maxValue) {
         val top = recitingAyah?.let { tops[it] } ?: return@LaunchedEffect
-        val target = (top - lead).coerceIn(0, scroll.maxValue)
+        val target = clear.scrollFor((top - lead).coerceAtLeast(0), voiced, scroll.viewportSize)
+            .coerceAtMost(scroll.maxValue)
         if (reduceMotion) scroll.scrollTo(target) else scroll.animateScrollTo(target)
     }
+    // Follows the recitation by itself; a swipe always belongs to the feed, never to the text.
+    val followed = rememberFollowedText(scroll) { voiced = it }
     Column(
         modifier
             .fillMaxSize()
-            // Follows the recitation by itself; a swipe always belongs to the feed, never to the text.
-            .verticalScroll(scroll, enabled = false)
+            .then(followed.scrolling)
             .padding(horizontal = Celestial.spacing.gutter, vertical = Celestial.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Celestial.spacing.xl, Alignment.CenterVertically),
     ) {
-        val long = text.ayahs.sumOf { it.arabic.length } > LONG_PASSAGE_CHARS
         text.ayahs.forEach { ayah ->
             AyahLines(
                 ayah = ayah,
@@ -372,7 +383,8 @@ private fun Lyrics(
                 translation = state.translation?.let(ayah::translation),
                 pointer = if (recitingAyah == ayah.number) pointer else WordPointer.Off,
                 lit = recitingAyah == null || recitingAyah == ayah.number,
-                style = if (long) Celestial.quran.title else Celestial.quran.display,
+                style = style,
+                topEdge = followed.topEdge,
                 modifier = Modifier.onPlaced { tops[ayah.number] = it.positionInParent().y.toInt() },
             )
         }
@@ -380,7 +392,7 @@ private fun Lyrics(
 }
 
 @Composable
-@Suppress("LongParameterList") // One ayah's lines, how lit they are, and its style.
+@Suppress("LongParameterList") // One ayah's lines, how lit they are, its style, and where they leave.
 private fun AyahLines(
     ayah: Ayah,
     meanings: List<String>?,
@@ -388,6 +400,7 @@ private fun AyahLines(
     pointer: WordPointer,
     lit: Boolean,
     style: TextStyle,
+    topEdge: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val colors = Celestial.colors
@@ -406,6 +419,8 @@ private fun AyahLines(
                 style = Celestial.quran.title,
                 modifier = Modifier.fillMaxWidth(),
                 centred = true,
+                keepCurrentLineInView = true,
+                topEdge = topEdge,
             )
         } else {
             RecitedArabicText(
@@ -413,18 +428,23 @@ private fun AyahLines(
                 pointer = pointer,
                 style = style,
                 textAlign = TextAlign.Center,
+                keepCurrentLineInView = true,
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = ayah.arabic },
+                topEdge = topEdge,
             )
             val given = if (translation == null) Celestial.spacing.xl else 0.dp
             Spacer(Modifier.height(lowMarksRoom(style, given)))
         }
         if (translation != null) {
             if (!meanings.isNullOrEmpty()) Spacer(Modifier.height(Celestial.spacing.sm))
-            BasicText(
-                translation,
-                style = Celestial.type.body.forTranslation(ayah.chosen?.source)
-                    .copy(color = colors.ink, textAlign = TextAlign.Center),
-            )
+            InViewWhile(read = pointer == WordPointer.Translating) { inView ->
+                BasicText(
+                    translation,
+                    style = Celestial.type.body.forTranslation(ayah.chosen?.source)
+                        .copy(color = colors.ink, textAlign = TextAlign.Center),
+                    modifier = inView,
+                )
+            }
             TranslationCredit(ayah.chosen?.source, textAlign = TextAlign.Center)
         }
     }

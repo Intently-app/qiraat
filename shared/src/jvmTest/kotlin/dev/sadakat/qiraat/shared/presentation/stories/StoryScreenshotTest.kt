@@ -25,6 +25,7 @@ import dev.sadakat.qiraat.shared.designsystem.CelestialTheme
 import dev.sadakat.qiraat.shared.designsystem.captureGolden
 import dev.sadakat.qiraat.shared.designsystem.onSmallPhone
 import dev.sadakat.qiraat.shared.designsystem.phoneSnapshot
+import dev.sadakat.qiraat.shared.presentation.components.ClearOf
 import dev.sadakat.qiraat.shared.presentation.reels.PassageText
 import dev.sadakat.qiraat.shared.presentation.reels.ReelPlayback
 import org.junit.Assert.assertEquals
@@ -162,11 +163,11 @@ class StoryScreenshotTest {
     fun `what is recited is brought clear of the faded edges, and from its beginning when it is too tall`() {
         val clear = ClearOf(edge = 36f, marks = 10f)
         val place = 200f
-        assertEquals("in the middle it stays", 0f, clear.calculateScrollDistance(60f, 50f, place), 0f)
-        assertEquals("in the lower edge", 36f, clear.calculateScrollDistance(140f, 50f, place), 0f)
-        assertEquals("only its marks in it", 6f, clear.calculateScrollDistance(110f, 50f, place), 0f)
-        assertEquals("in the upper edge", -26f, clear.calculateScrollDistance(10f, 50f, place), 0f)
-        assertEquals("too tall", 24f, clear.calculateScrollDistance(60f, 180f, place), 0f)
+        assertEquals("in the middle it stays", 0f, clear.distance(60f, 50f, place), 0f)
+        assertEquals("in the lower edge", 36f, clear.distance(140f, 50f, place), 0f)
+        assertEquals("only its marks in it", 6f, clear.distance(110f, 50f, place), 0f)
+        assertEquals("in the upper edge", -26f, clear.distance(10f, 50f, place), 0f)
+        assertEquals("too tall", 24f, clear.distance(60f, 180f, place), 0f)
     }
 
     @Test
