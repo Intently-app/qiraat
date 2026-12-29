@@ -2,7 +2,7 @@
 
 ## Toolchain
 - Kotlin 2.3.21, AGP 9.4.1, Gradle 9.7.1; JVM target 17 (the Gradle daemon runs on JDK 21)
-- minSdk 26, compileSdk 37 (Android modules)
+- minSdk 26, compileSdk 37.1 (Android modules)
 - Versions centralized in `gradle/libs.versions.toml`; modules in `settings.gradle.kts`:
   `:app`, `:wear`, `:core:domain`, `:core:designsystem`, `:core:data`, `:core:testing`, `:shared`,
   `:architecture-test`, `:baselineprofile`

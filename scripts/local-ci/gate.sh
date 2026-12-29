@@ -12,6 +12,8 @@
 #
 # This script and checks.sh must be main's own: a PR can't bring weaker ones.
 #
+# It also says when GitHub's own check on main is red or missing. That never stops the gate, but a release needs it.
+#
 # --dry-run: runs the rules and the checks, prints what it would do, changes nothing on GitHub.
 # Exit: 0 merged (or would), 1 a check failed, 2 refused.
 set -euo pipefail
@@ -159,6 +161,22 @@ git -C "$CHECKOUT" worktree add -q --detach "$TMP/wt" "$BASE"
 git -C "$TMP/wt" -c user.name=local-ci -c user.email=local-ci@localhost -c core.hooksPath=/dev/null \
   merge -q --no-ff -m "Test merge of #$PR" "$TESTED" >/dev/null 2>&1 || die "conflicts with main: rebase the branch"
 
+# GitHub checks main by itself after each merge. That says nothing about this PR, so it never stops the gate, but
+# somebody has to notice. A run that was cancelled doesn't count, nor one of a fork's branch that is called main.
+github_on_main() {
+  local runs
+  runs=$(WAITS='' net gh run list -R "$REPO" --workflow ci.yml --branch main --limit 20 \
+    --json headSha,event,status,conclusion,url 2>/dev/null) || runs=
+  jq -rn --arg base "$BASE" '
+    input | map(select(.event != "pull_request" and .conclusion != "cancelled"))
+    | (map(select(.status == "completed")) | first) as $last
+    | (if $last and $last.conclusion != "success" then "GitHub\u0027s check on main is red: \($last.url)" else empty end),
+      (if any(.headSha == $base) then empty else "GitHub has no check for main\u0027s newest commit, \($base[0:7])." end)
+  ' <<<"$runs" 2>/dev/null || echo "GitHub's check on main couldn't be read."
+}
+NOTES=$(github_on_main)
+[ -z "$NOTES" ] || printf 'NOTE  %s\n' "${NOTES//$'\n'/$'\n'NOTE  }"
+
 UNSETTLED=1
 status pending "Running on the owner's Mac"
 RC=0
@@ -170,6 +188,7 @@ if [ "$RC" = 0 ]; then WORD=passed; else WORD=failed; fi
   printf '### Local checks: %s\n\n`%s` merged with main `%s`, on the owner'"'"'s Mac.\n\n' "$WORD" "$TESTED" "${BASE:0:7}"
   printf '| Step | Result | Time |\n|---|---|---|\n'
   awk -F'\t' '{ printf "| %s | %s | %dm %02ds |\n", $2, $1, $3 / 60, $3 % 60 }' "$TMP/logs/results.tsv" 2>/dev/null || true
+  [ -z "$NOTES" ] || printf '\nNot about this pull request, but a release needs it green:\n%s\n' "$NOTES"
 } > "$TMP/comment.md"
 if [ "$RC" != 0 ]; then
   # Its real path: cpio refuses to write through a link, and /var is one on a Mac.
@@ -221,7 +240,14 @@ again() {
   sleep "$1"
 }
 
-# From "success" on, GitHub's own auto-merge, switched on by the label, may merge. So each try reads the rules first.
+# The label switches GitHub's own auto-merge on, which would merge at the "success" below, often before this script
+# does. GitHub starts no check on main for a merge it makes itself, and a release needs that check: so off with it.
+# Where that doesn't work, all goes on as if it had, and the next gate notes the missing check.
+if [ "$DRY" = 1 ]; then say "switch GitHub's auto-merge off"; else
+  net gh pr merge "$PR" -R "$REPO" --disable-auto >/dev/null 2>&1 || true
+fi
+
+# From "success" on, GitHub's own auto-merge may still merge. So each try reads the rules first.
 printf '%s' "$CLOSES" > "$TMP/closes"
 for WAIT in $WAITS last; do
   good_to_merge

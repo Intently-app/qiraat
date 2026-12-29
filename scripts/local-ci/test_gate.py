@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 FAKE_GH = '''#!/usr/bin/env python3
 import json, os, sys
 room, args = os.environ["ROOM"], sys.argv[1:]
-line = " ".join(args)
+line = "auto-merge off" if "--disable-auto" in args else " ".join(args)
 with open(room + "/calls", "a") as calls:
     calls.write(line.replace("\\n", " ") + "\\n")
 pr = json.load(open(room + "/pr.json"))
@@ -29,7 +29,9 @@ for text, (times, error, *changes) in pr.get("_offline", {}).items():
             pr.update(change)
         json.dump(pr, open(room + "/pr.json", "w"))
         sys.exit(error)
-if args[:2] == ["api", "user"]:
+if line == "auto-merge off":
+    sys.exit(pr.get("_auto_merge_stays"))
+elif args[:2] == ["api", "user"]:
     print(pr["_login"])
 elif "/files" in line:
     asked = dict(part.split("=") for part in line.split("?")[1].split("&"))
@@ -42,6 +44,8 @@ elif args[:2] == ["pr", "merge"]:
     pr.update(state="MERGED", headRefOid=other or pr["headRefOid"], mergeCommit={"oid": "c0ffee" + "0" * 34})
     json.dump(pr, open(room + "/pr.json", "w"))
     sys.exit(1 if other else 0)
+elif args[:2] == ["run", "list"]:
+    print(pr.get("_odd_runs", json.dumps(pr["_runs"])))
 elif args[:2] == ["pr", "view"]:
     print(json.dumps(pr))
 elif args[:2] == ["issue", "view"]:
@@ -88,7 +92,7 @@ class GateTest(unittest.TestCase):
         self.head = self.commit("feature")
         self.git("checkout", "-q", "main")
         (self.repo / "newer.txt").write_text("main moved on")
-        self.commit("newer")
+        self.main = self.commit("newer")
         self.git("push", "-q", "origin", "main", "work:refs/pull/7/head")
         binaries = self.room / "bin"
         binaries.mkdir()
@@ -98,6 +102,7 @@ class GateTest(unittest.TestCase):
         (binaries / "git").chmod(0o755)
         self.pr = {
             "_login": "Fa-d",
+            "_runs": [self.run_on(self.main)],
             "_files": [{"filename": "app/A.kt"}, {"filename": "app/B.kt"}],
             "changedFiles": 2,
             "state": "OPEN",
@@ -131,6 +136,11 @@ class GateTest(unittest.TestCase):
         self.git("push", "-q", "-f", "origin", "work:refs/pull/7/head")
         self.pr["headRefOid"] = self.head
         self.pr["comments"] = [self.comment(f"Verifier: PASS for {self.head}")]
+
+    @staticmethod
+    def run_on(sha, conclusion="success", status="completed", event="push"):
+        """GitHub's own check of a commit on main."""
+        return {"headSha": sha, "event": event, "status": status, "conclusion": conclusion, "url": f"https://example.test/{conclusion}"}
 
     @staticmethod
     def comment(body, author="Fa-d"):
@@ -182,6 +192,18 @@ class GateTest(unittest.TestCase):
         self.assertEqual(["issue close 5", "issue close 6"], [c[:13] for c in self.asked("issue close")])
         self.assertEqual(["pending", "success"], self.states())
 
+    def test_githubs_auto_merge_is_off_before_the_checks_count(self):
+        self.assertEqual(0, self.gate())
+        off = self.calls.index("auto-merge off")
+        success = next(i for i, call in enumerate(self.calls) if "state=success" in call)
+        self.assertLess(off, success)
+
+    def test_an_auto_merge_that_stays_on_stops_nothing(self):
+        self.pr["_auto_merge_stays"] = "GraphQL: Can't disable auto-merge for this pull request"
+        self.assertEqual(0, self.gate())
+        self.assertEqual(1, len(self.asked("auto-merge off")))
+        self.assertEqual(1, len(self.asked("pr merge")))
+
     def test_a_failing_check_blocks_the_merge(self):
         self.push_head("broken.txt")
         self.assertEqual(1, self.gate())
@@ -189,9 +211,49 @@ class GateTest(unittest.TestCase):
         self.assertEqual(["pending", "failure"], self.states())
         self.assertEqual(1, len(self.asked("pr comment")))
 
+    def test_a_green_check_of_github_on_main_is_not_worth_a_note(self):
+        self.pr["_runs"] = [self.run_on(self.main, None, "in_progress"), self.run_on("0" * 40, "cancelled"), self.run_on("1" * 40)]
+        self.assertEqual(0, self.gate())
+        self.assertNotIn("NOTE", self.output)
+        self.assertEqual(0, self.gate("--dry-run"))
+        self.assertNotIn("a release needs it", self.output)
+
+    def test_a_red_check_of_github_on_main_is_noted_and_stops_nothing(self):
+        self.pr["_runs"] = [self.run_on(self.main, None, "in_progress"), self.run_on("0" * 40, "failure"), self.run_on("1" * 40)]
+        self.assertEqual(0, self.gate())
+        self.assertIn("NOTE  GitHub's check on main is red: https://example.test/failure\n", self.output)
+        self.assertNotIn("no check for main", self.output)
+        # The comment, which a dry run prints, says it too.
+        self.assertEqual(0, self.gate("--dry-run"))
+        self.assertIn("a release needs it green:\nGitHub's check on main is red: https://example.test/failure\n", self.output)
+
+    def test_a_commit_on_main_that_github_never_checked_is_noted(self):
+        self.pr["_runs"] = [self.run_on(self.main, event="pull_request"), self.run_on("0" * 40, "failure")]
+        self.assertEqual(0, self.gate())
+        self.assertIn("NOTE  GitHub's check on main is red", self.output)
+        self.assertIn(f"NOTE  GitHub has no check for main's newest commit, {self.main[:7]}.\n", self.output)
+
+    def test_a_cancelled_check_of_mains_newest_commit_is_none(self):
+        self.pr["_runs"] = [self.run_on(self.main, "cancelled"), self.run_on("0" * 40)]
+        self.assertEqual(0, self.gate())
+        self.assertIn(f"NOTE  GitHub has no check for main's newest commit, {self.main[:7]}.\n", self.output)
+
+    def test_an_odd_answer_about_githubs_check_stops_nothing(self):
+        for answer in ("", "null", '{"message": "Not Found"}', "<html>", '[{"headSha": "0', "[1, 2]"):
+            with self.subTest(answer):
+                self.pr["_odd_runs"] = answer
+                self.assertEqual(0, self.gate("--dry-run"))
+                self.assertIn("NOTE  GitHub's check on main couldn't be read.\n", self.output)
+
+    def test_githubs_check_on_main_that_cant_be_read_is_noted(self):
+        self.pr["_offline"] = {"run list": [9, "HTTP 502: Bad Gateway"]}
+        self.assertEqual(0, self.gate())
+        self.assertIn("NOTE  GitHub's check on main couldn't be read.\n", self.output)
+        self.assertEqual(1, len(self.asked("run list")))
+
     def test_a_dry_run_changes_nothing(self):
         self.assertEqual(0, self.gate("--dry-run"))
-        writes = self.asked("pr merge") + self.asked("pr comment") + self.asked("issue close")
+        writes = self.asked("pr merge") + self.asked("pr comment") + self.asked("issue close") + self.asked("auto-merge off")
         self.assertEqual([], writes + self.states())
         self.assertNotIn("local-ci=error", self.output)
 
