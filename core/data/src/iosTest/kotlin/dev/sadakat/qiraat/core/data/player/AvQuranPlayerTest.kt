@@ -221,6 +221,34 @@ class AvQuranPlayerTest {
     }
 
     @Test
+    fun play_asked_for_while_the_own_place_is_still_being_restored_plays() {
+        settings.lastPosition.value = LastPosition(AyahRef(SURAH, 3), RecitationMode.ARABIC_ONLY)
+        val ready = CompletableDeferred<Unit>()
+        slow.ready = ready
+        player.restoreLast(playWhenReady = false)
+        letPass(seconds = 0.1)
+
+        player.restoreLast(playWhenReady = true)
+        ready.complete(Unit)
+
+        await("it plays from there") { state?.ayah == 3 && now.isPlaying }
+    }
+
+    @Test
+    fun a_passage_is_held_from_when_it_is_asked_for_until_something_else_is() {
+        val ready = CompletableDeferred<Unit>()
+        slow.ready = ready
+        player.playPassage(SURAH, fromAyah = 1, toAyah = 2, RecitationMode.ARABIC_ONLY)
+        assertTrue(player.holdsPassage(SURAH, 1..2), "while it is prepared")
+        ready.complete(Unit)
+        await("it plays") { state?.isPlaying == true }
+        assertTrue(player.holdsPassage(SURAH, 1..2), "while it plays")
+
+        player.play(SURAH, fromAyah = 1, RecitationMode.ARABIC_ONLY)
+        assertFalse(player.holdsPassage(SURAH, 1..2), "its surah, asked for by someone else")
+    }
+
+    @Test
     fun of_two_asked_for_the_later_one_plays_also_when_the_first_is_ready_last() {
         val first = CompletableDeferred<Unit>()
         slow.ready = first

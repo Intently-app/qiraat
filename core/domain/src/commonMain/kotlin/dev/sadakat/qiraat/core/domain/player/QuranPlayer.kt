@@ -112,6 +112,13 @@ interface QuranPlayer {
     )
 
     /**
+     * Whether [ayahs] of [surah], as given to [playPassage], are what was asked for last: in the player, or still
+     * being prepared for it. A screen ends by this what it started, and leaves alone what was started since
+     * ([giveBackAfter]).
+     */
+    fun holdsPassage(surah: Int, ayahs: IntRange): Boolean
+
+    /**
      * Makes the queue again with the voices chosen now, and in [mode] unless that is null, from the start of
      * the ayah it is at, playing (or about to) or paused as it was. A passage stays that passage, with its
      * end and its repeats.
@@ -189,4 +196,14 @@ fun QuranPlayer.requeueWith(voices: Voices) {
 fun QuranPlayer.switchTo(mode: RecitationMode, playWhenReady: Boolean) {
     val current = nowPlaying.value ?: return
     if (current.isPassage) requeue(mode) else play(current.surah, current.ayah, mode, playWhenReady)
+}
+
+/**
+ * Ends the passage [ayahs] of [surah] and gives the player back the listener's own surah, paused where it was. If
+ * something else was asked for since, by voice or in the car, that goes on instead.
+ */
+fun QuranPlayer.giveBackAfter(surah: Int, ayahs: IntRange) {
+    if (!holdsPassage(surah, ayahs)) return
+    stop()
+    restoreLast(playWhenReady = false)
 }

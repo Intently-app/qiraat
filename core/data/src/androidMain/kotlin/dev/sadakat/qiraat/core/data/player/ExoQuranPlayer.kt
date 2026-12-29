@@ -265,6 +265,12 @@ class ExoQuranPlayer(
     /** The queue that is being made: what is asked for next drops it, and so does [stop]. */
     private var loading: Job? = null
 
+    /** Whether [loading] is the listener's own place, to wait there paused: a wish to play still goes before it. */
+    private var restoresPaused = false
+
+    /** The passage asked for last, with its surah; null once it was something else. */
+    private var asked: Pair<Int, IntRange>? = null
+
     init {
         exoPlayer.addListener(listener)
         exoPlayer.addListener(ListeningRecorder(exoPlayer, history, scope, clock, wallClock))
@@ -292,6 +298,8 @@ class ExoQuranPlayer(
         passageEnd = toAyah,
         remember = remember,
     )
+
+    override fun holdsPassage(surah: Int, ayahs: IntRange): Boolean = asked == surah to ayahs
 
     override fun requeue(mode: RecitationMode?) {
         val current = _nowPlaying.value ?: return
@@ -353,6 +361,8 @@ class ExoQuranPlayer(
         goOnAt: Pair<Int, RepeatProgress> = fromAyah to RepeatProgress(),
     ) {
         _error.value = null
+        restoresPaused = false
+        asked = passageEnd?.let { surah to fromAyah..it }
         // The repeat that belongs to the new queue. A repeat belongs to its surah: moving within
         // it follows the manual-move rules, a new surah drops it — unless one comes with the queue.
         val target = when {
@@ -473,6 +483,7 @@ class ExoQuranPlayer(
 
     override fun stop() {
         loading?.cancel()
+        asked = null
         finishSleepTimer()
         repeat = RepeatSetting.Off
         repeatProgress = RepeatProgress()
@@ -499,7 +510,10 @@ class ExoQuranPlayer(
      * something is queued or about to be.
      */
     override fun restoreLast(playWhenReady: Boolean) {
-        if (exoPlayer.mediaItemCount > 0 || loading?.isActive == true) return
+        if (exoPlayer.mediaItemCount > 0) return
+        if (loading?.isActive == true && !(playWhenReady && restoresPaused)) return
+        loading?.cancel()
+        restoresPaused = !playWhenReady
         loading = scope.launch {
             val last = settings.lastPosition.first() ?: return@launch
             // play() may have raced in while we were reading the settings.
@@ -857,6 +871,9 @@ class ExoQuranPlayer(
                 adopt(it, repeatInto(it.surah, it.fromAyah), remember = true)
             }
             requested = null
+            // Chosen in the car: it goes before what the app was still preparing.
+            loading?.cancel()
+            asked = null
             super.setMediaItems(mediaItems, startIndex, startPositionMs)
         }
 

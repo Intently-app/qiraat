@@ -165,6 +165,61 @@ class ExoQuranPlayerTest {
         assertEquals(3, nowPlaying().surah)
     }
 
+    @Test
+    fun `play asked for while the own place is still being restored plays`() {
+        settings.lastPosition.value = LastPosition(AyahRef(2, 255), RecitationMode.ARABIC_ONLY)
+        val slow = onASlowPhone()
+        player.restoreLast(playWhenReady = false)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        player.restoreLast(playWhenReady = true)
+        player.restoreLast(playWhenReady = false) // a screen opening after it: nothing new is asked for
+        slow.ready.complete(Unit)
+
+        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
+        assertEquals(AyahRef(2, 255), AyahRef(nowPlaying().surah, nowPlaying().ayah))
+    }
+
+    @Test
+    fun `a passage is held from when it is asked for until something else is`() {
+        val slow = onASlowPhone()
+        player.playPassage(2, fromAyah = 1, toAyah = 5, mode = RecitationMode.ARABIC_ONLY)
+        assertTrue("while it is prepared", player.holdsPassage(2, 1..5))
+        assertFalse("not another one", player.holdsPassage(2, 1..4))
+        slow.ready.complete(Unit)
+        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
+        assertTrue("while it plays", player.holdsPassage(2, 1..5))
+        player.requeue(RecitationMode.ARABIC_ENGLISH)
+        assertTrue("made again in another mode", player.holdsPassage(2, 1..5))
+
+        player.play(2, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY)
+        assertFalse("its surah, asked for by someone else", player.holdsPassage(2, 1..5))
+
+        player.playPassage(2, fromAyah = 1, toAyah = 5, mode = RecitationMode.ARABIC_ONLY)
+        player.stop()
+        assertFalse("stopped", player.holdsPassage(2, 1..5))
+    }
+
+    @Test
+    fun `a surah chosen in the car stays, whatever was still being prepared`() {
+        val slow = onASlowPhone()
+        val first = slow.ready
+        player.playPassage(2, fromAyah = 1, toAyah = 5, mode = RecitationMode.ARABIC_ONLY)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        slow.ready = CompletableDeferred(Unit)
+        val queue = runBlocking { player.queueFor(18, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY) }
+        player.sessionPlayer.setMediaItems(queue.items, queue.startIndex, C.TIME_UNSET)
+        player.sessionPlayer.prepare()
+        player.sessionPlayer.play()
+        assertFalse(player.holdsPassage(2, 1..5))
+        first.complete(Unit)
+        runMainLooperUntil { player.nowPlaying.value?.isPlaying == true }
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(18, nowPlaying().surah)
+    }
+
     /** A new player, with settings that let a queue wait. */
     private fun onASlowPhone() = SlowQuranSettings(settings).also { slow ->
         exoPlayer = newPlayer(SeekableFakeMediaSourceFactory())

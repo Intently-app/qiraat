@@ -198,6 +198,18 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun `finishing stops a sample that is still being prepared`() = runTest {
+        player.isSlow = true
+        val vm = viewModel()
+        observe(vm)
+        vm.toggleSample(BanglaVoice.ISLAMIC_FOUNDATION)
+
+        vm.finish()
+
+        assertEquals(1, player.stopCalls)
+    }
+
+    @Test
     fun `stopping when no sample plays leaves the player alone`() = runTest {
         player.play(36, 1, RecitationMode.ARABIC_ONLY)
         val vm = viewModel()

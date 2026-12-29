@@ -50,7 +50,7 @@ internal fun ContinueContent(state: ContinueState?, look: WidgetLook, onOpen: Ac
                 }
                 Text(state.surah, style = look.title, maxLines = 1)
                 Text(
-                    context.getString(R.string.widget_continue_ayah, state.ref.ayah, state.ayahCount),
+                    context.getString(R.string.widget_continue_ayah, "${state.ref.ayah}", "${state.ayahCount}"),
                     style = look.caption,
                     maxLines = 1,
                 )
@@ -87,7 +87,8 @@ internal fun AyahContent(state: AyahState, look: WidgetLook, onOpen: Action) {
     val context = LocalContext.current
     val size = LocalSize.current
     val width = context.px(size.width - PanelPadding * 2)
-    val reference = context.getString(R.string.widget_ayah_reference, state.surah, state.ref.surah, state.ref.ayah)
+    val (surah, ayah) = state.ref
+    val reference = context.getString(R.string.widget_ayah_reference, state.surah, "$surah", "$ayah")
     val pictures = ArabicPicture(context)
     val room = context.px(size.height - PanelPadding * 2) - pictures.above(reference, width)
     val beside = pictures.fitting(state.arabic, width, room - pictures.below(state.translation, width))
@@ -124,7 +125,7 @@ internal fun ProgressContent(state: ProgressState, look: WidgetLook, onOpen: Act
                 if (percent == 0 && state.ayahsHeard > 0) {
                     context.getString(R.string.widget_progress_little)
                 } else {
-                    context.getString(R.string.widget_progress_percent, percent)
+                    context.getString(R.string.widget_progress_percent, "$percent")
                 },
                 style = look.figure,
                 maxLines = 1,

@@ -12,6 +12,7 @@ import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import dev.sadakat.qiraat.core.domain.player.NowPlaying
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.WordPointer
+import dev.sadakat.qiraat.core.domain.player.giveBackAfter
 import dev.sadakat.qiraat.core.domain.repository.QuranSettings
 import dev.sadakat.qiraat.core.domain.repository.QuranText
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -223,17 +224,21 @@ class HifzSessionViewModel(
 
     private fun pause() {
         val playing = player.nowPlaying.value
-        if (playing?.isActive == true && playing.isAt(started)) player.togglePlayPause()
+        when {
+            playing?.isAt(started) != true -> giveBack()
+
+            // still being prepared: it must not begin after this
+            playing.isActive -> player.togglePlayPause()
+        }
     }
 
     private fun NowPlaying.isAt(ref: AyahRef?) = isPassage && ref != null && surah == ref.surah && ayah == ref.ayah
 
     /** The listener's own surah goes back into the player, paused where it was. */
-    override fun onCleared() {
-        if (player.nowPlaying.value?.isAt(started) == true) {
-            player.stop()
-            player.restoreLast(playWhenReady = false)
-        }
+    override fun onCleared() = giveBack()
+
+    private fun giveBack() {
+        started?.let { player.giveBackAfter(it.surah, it.ayah..it.ayah) }
     }
 
     private companion object {

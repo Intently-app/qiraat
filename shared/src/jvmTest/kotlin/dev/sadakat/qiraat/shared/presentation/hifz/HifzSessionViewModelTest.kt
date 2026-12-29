@@ -1,5 +1,6 @@
 package dev.sadakat.qiraat.shared.presentation.hifz
 
+import androidx.lifecycle.ViewModelStore
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import dev.sadakat.qiraat.core.domain.hifz.HifzMark
@@ -144,6 +145,24 @@ class HifzSessionViewModelTest {
             assertEquals(false, player.nowPlaying.value?.isActive)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `an ayah still being prepared ends with its words, and with the screen`() = runTest {
+        plan(records = emptyMap())
+        player.isSlow = true
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            awaitWhere { it.ayah != null }
+            viewModel.hide()
+            assertEquals(1 to 1, player.stopCalls to player.restoreCalls)
+            viewModel.listenAgain()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        ViewModelStore().apply { put("session", viewModel) }.clear()
+
+        assertEquals(2 to 2, player.stopCalls to player.restoreCalls)
     }
 
     @Test

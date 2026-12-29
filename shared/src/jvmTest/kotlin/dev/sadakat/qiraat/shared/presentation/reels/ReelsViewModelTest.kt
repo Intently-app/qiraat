@@ -220,6 +220,35 @@ class ReelsViewModelTest {
     }
 
     @Test
+    fun `a passage still loading ends with Reels too`() = runTest {
+        storeOrderedRound()
+        player.isSlow = true
+        val viewModel = viewModel()
+        viewModel.onShown()
+        runCurrent()
+        assertNull(player.nowPlaying.value)
+
+        viewModel.onHidden()
+
+        assertEquals(1, player.stopCalls)
+        assertEquals(1, player.restoreCalls)
+    }
+
+    @Test
+    fun `what was started from elsewhere while Reels showed goes on after it`() = runTest {
+        storeOrderedRound()
+        val viewModel = viewModel()
+        viewModel.onShown()
+        runCurrent()
+
+        player.play(36, fromAyah = 1, mode = RecitationMode.ARABIC_ONLY)
+        viewModel.onHidden()
+
+        assertEquals(0, player.stopCalls)
+        assertEquals(36, player.nowPlaying.value?.surah)
+    }
+
+    @Test
     fun `leaving before anything played leaves the player alone`() = runTest {
         player.play(18, fromAyah = 10, mode = RecitationMode.ARABIC_ONLY)
         val viewModel = viewModel()

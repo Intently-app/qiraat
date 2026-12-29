@@ -43,7 +43,7 @@ class KhatmTileService : QiraatTileService() {
         val app = ComponentName(this@KhatmTileService, MainActivity::class.java)
         val layout = khatmTileLayout(
             state = khatmTileStateOf(source.message(), now.toLocalDate().toEpochDay()),
-            labels = labels { names[it] ?: getString(R.string.tile_surah_fallback, it) },
+            labels = labels { names[it] ?: getString(R.string.tile_surah_fallback, "$it") },
             open = clickable(action = launchAction(app), id = OPEN_ID),
             play = clickable(
                 action = launchAction(app, mapOf(WearIntents.EXTRA_PLAY_KHATM to booleanExtra(true))),
@@ -68,14 +68,14 @@ class KhatmTileService : QiraatTileService() {
         play = getString(R.string.khatm_tile_play),
         day = {
             if (it.isOverdue) {
-                getString(R.string.khatm_tile_day_late, it.day)
+                getString(R.string.khatm_tile_day_late, "${it.day}")
             } else {
-                getString(R.string.khatm_tile_day, it.day, it.days)
+                getString(R.string.khatm_tile_day, "${it.day}", "${it.days}")
             }
         },
         portion = { portionLabel(it, surahName) },
         left = ::leftLabel,
-        heard = { getString(R.string.khatm_tile_heard, percent(it.goalHeard)) },
+        heard = { getString(R.string.khatm_tile_heard, "${percent(it.goalHeard)}") },
     )
 
     private fun portionLabel(status: KhatmStatus, surahName: (Int) -> String): String {
@@ -84,14 +84,14 @@ class KhatmTileService : QiraatTileService() {
         val name = surahName(first.surah)
         val more = status.portion.size - 1
         return when {
-            more == 0 -> getString(R.string.khatm_tile_one_surah, name, first.ayah, last.ayah)
+            more == 0 -> getString(R.string.khatm_tile_one_surah, name, "${first.ayah}", "${last.ayah}")
 
             status.isUnbroken ->
-                getString(R.string.khatm_tile_surahs, name, first.ayah, surahName(last.surah), last.ayah)
+                getString(R.string.khatm_tile_surahs, name, "${first.ayah}", surahName(last.surah), "${last.ayah}")
 
-            more == 1 -> getString(R.string.khatm_tile_apart_one, name, more)
+            more == 1 -> getString(R.string.khatm_tile_apart_one, name, "$more")
 
-            else -> getString(R.string.khatm_tile_apart, name, more)
+            else -> getString(R.string.khatm_tile_apart, name, "$more")
         }
     }
 
@@ -99,9 +99,9 @@ class KhatmTileService : QiraatTileService() {
         val minutes = Duration.ofMillis(status.portionLeftMs).toMinutes().toInt().coerceAtLeast(1)
         val hours = minutes / MINUTES_PER_HOUR
         return if (hours == 0) {
-            getString(R.string.khatm_tile_minutes_left, minutes)
+            getString(R.string.khatm_tile_minutes_left, "$minutes")
         } else {
-            getString(R.string.khatm_tile_hours_left, hours, minutes % MINUTES_PER_HOUR)
+            getString(R.string.khatm_tile_hours_left, "$hours", "${minutes % MINUTES_PER_HOUR}")
         }
     }
 

@@ -66,6 +66,7 @@ class FakeQuranPlayer : QuranPlayer {
 
     override fun play(surah: Int, fromAyah: Int, mode: RecitationMode, playWhenReady: Boolean) {
         playCalls += PlayCall(surah, fromAyah, mode, playWhenReady)
+        asked = null
         nowPlaying.value =
             NowPlaying(
                 surah,
@@ -78,6 +79,12 @@ class FakeQuranPlayer : QuranPlayer {
             )
     }
 
+    /** A passage asked for stays in the making, as on a slow phone: [nowPlaying] never shows it. */
+    var isSlow = false
+    private var asked: Pair<Int, IntRange>? = null
+
+    override fun holdsPassage(surah: Int, ayahs: IntRange) = asked == surah to ayahs
+
     /** Plays the passage's first ayah, like [play] there; [finishPassage] plays it to its end. */
     override fun playPassage(
         surah: Int,
@@ -89,6 +96,8 @@ class FakeQuranPlayer : QuranPlayer {
         times: Int,
     ) {
         playPassageCalls += PlayPassageCall(surah, fromAyah, toAyah, mode, remember, loop, times)
+        asked = surah to fromAyah..toAyah
+        if (isSlow) return
         nowPlaying.value = NowPlaying(
             surah,
             fromAyah,
@@ -153,6 +162,7 @@ class FakeQuranPlayer : QuranPlayer {
 
     override fun stop() {
         stopCalls++
+        asked = null
         nowPlaying.value = null
         setSleepTimer(null)
     }

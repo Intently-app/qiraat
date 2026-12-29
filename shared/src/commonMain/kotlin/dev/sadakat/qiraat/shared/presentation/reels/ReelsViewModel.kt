@@ -13,6 +13,7 @@ import dev.sadakat.qiraat.core.domain.player.PlaybackProgress
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.RepeatSetting
 import dev.sadakat.qiraat.core.domain.player.WordPointer
+import dev.sadakat.qiraat.core.domain.player.giveBackAfter
 import dev.sadakat.qiraat.core.domain.reels.ReelPassage
 import dev.sadakat.qiraat.core.domain.reels.ReelPassages
 import dev.sadakat.qiraat.core.domain.reels.ReelQueue
@@ -193,11 +194,8 @@ class ReelsViewModel(
      */
     fun onHidden() {
         visible = false
-        if (playingPassage != null) {
-            playingPassage = null
-            player.stop()
-            player.restoreLast(playWhenReady = false)
-        }
+        playingPassage?.let { player.giveBackAfter(it.surah, it.from..it.to) }
+        playingPassage = null
     }
 
     /** The feed came to rest on [page]. */
@@ -362,7 +360,7 @@ class ReelsViewModel(
                 if (playing == null || !isOurs(playing, page.passage)) play(page.passage)
             }
 
-            is ReelPage.Pause -> if (player.nowPlaying.value?.isActive == true && playingPassage != null) {
+            is ReelPage.Pause -> if (player.nowPlaying.value?.isActive == true && playsOurs()) {
                 player.togglePlayPause()
             }
 
@@ -374,9 +372,14 @@ class ReelsViewModel(
         playingPassage = passage
         viewModelScope.launch {
             val loop = settings.reelsPrefs.first().loop
-            player.playPassage(passage.surah, passage.from, passage.to, settings.mode.first(), loop = loop)
+            val mode = settings.mode.first()
+            // Reels may be gone, or on another page, by now.
+            if (playingPassage != passage) return@launch
+            player.playPassage(passage.surah, passage.from, passage.to, mode, loop = loop)
         }
     }
+
+    private fun playsOurs() = playingPassage?.let { player.holdsPassage(it.surah, it.from..it.to) } == true
 
     /** Whether what [playing] plays is [passage], started by Reels. */
     private fun isOurs(playing: NowPlaying, passage: ReelPassage): Boolean =
