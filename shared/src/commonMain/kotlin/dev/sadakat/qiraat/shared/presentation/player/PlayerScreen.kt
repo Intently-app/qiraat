@@ -58,6 +58,7 @@ import dev.sadakat.qiraat.shared.designsystem.kit.PlayButton
 import dev.sadakat.qiraat.shared.presentation.components.ArchesBehindText
 import dev.sadakat.qiraat.shared.presentation.components.ArchesStrength
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
+import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.components.rememberWordPulse
 import dev.sadakat.qiraat.shared.presentation.speakers.SpeakerLine
 import dev.sadakat.qiraat.shared.presentation.speakers.SpeakersSheet
@@ -198,8 +199,13 @@ private fun Ayah(state: PlayerUiState, pointer: WordPointer, modifier: Modifier 
         )
         val word = (pointer as? WordPointer.Reciting)?.word
         val meaning = word?.let { state.ayahMeanings.getOrNull(it) }
+        val isLast = meaning == null && state.ayahTranslation == null
+        Spacer(
+            Modifier.height(
+                lowMarksRoom(Celestial.quran.display, given = if (isLast) Celestial.spacing.xl else 0.dp),
+            ),
+        )
         if (meaning != null) {
-            Spacer(Modifier.height(Celestial.spacing.md))
             // Dense glass: the arches shine through a thin pane.
             GlassSurface(radius = Celestial.shapes.control, strong = true) {
                 BasicText(
@@ -210,7 +216,7 @@ private fun Ayah(state: PlayerUiState, pointer: WordPointer, modifier: Modifier 
             }
         }
         state.ayahTranslation?.let {
-            Spacer(Modifier.height(Celestial.spacing.lg))
+            if (meaning != null) Spacer(Modifier.height(Celestial.spacing.lg))
             BasicText(
                 it,
                 style = Celestial.type.body.forTranslation(state.translationSource)

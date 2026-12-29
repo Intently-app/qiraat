@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.model.Ayah
 import dev.sadakat.qiraat.core.domain.model.QuranMeta
@@ -71,6 +72,7 @@ import dev.sadakat.qiraat.shared.presentation.components.CenteredMessage
 import dev.sadakat.qiraat.shared.presentation.components.RecitedArabicText
 import dev.sadakat.qiraat.shared.presentation.components.WordByWordText
 import dev.sadakat.qiraat.shared.presentation.components.WordTaps
+import dev.sadakat.qiraat.shared.presentation.components.lowMarksRoom
 import dev.sadakat.qiraat.shared.presentation.translation.TranslationCredit
 import dev.sadakat.qiraat.shared.presentation.translation.forTranslation
 import dev.sadakat.qiraat.shared.presentation.translation.source
@@ -443,8 +445,8 @@ private fun AyahItem(
         Spacer(Modifier.height(Celestial.spacing.sm))
         AyahArabic(ayah, state, pointer, reciting, actions, onPlay)
         val translation = ayahTranslation(ayah, state)
+        Spacer(Modifier.height(roomUnderArabic(!state.wordMeanings[ayah.number].isNullOrEmpty(), translation != null)))
         if (translation != null) {
-            Spacer(Modifier.height(Celestial.spacing.sm))
             BasicText(
                 translation,
                 style = Celestial.type.body.forTranslation(ayah.chosen?.source)
@@ -503,6 +505,17 @@ private fun AyahArabic(
             tajweed = tajweed,
         )
     }
+}
+
+/** Between an ayah's Arabic and its translation, or the ayah's own edge, which has room enough at most sizes. */
+@Composable
+private fun roomUnderArabic(wordByWord: Boolean, hasTranslation: Boolean): Dp = when {
+    !wordByWord -> lowMarksRoom(Celestial.quran.body, given = if (hasTranslation) 0.dp else Celestial.spacing.lg)
+
+    // The marks hang over the words' own meanings there.
+    hasTranslation -> Celestial.spacing.sm
+
+    else -> 0.dp
 }
 
 /** The translation the reader shows under an ayah, if any: the chosen one, else the mode's, or English. */
