@@ -27,7 +27,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.sadakat.qiraat.core.domain.player.PlaybackError
-import dev.sadakat.qiraat.core.domain.stories.Story
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.CelestialTheme
 import dev.sadakat.qiraat.shared.designsystem.kit.Toast
@@ -127,9 +126,7 @@ private fun AppNavigation(
             composable<SavedRoute> { SavedDestination(graph, navigation) }
             composable<HifzRoute> { HifzDestination(graph, navigation) }
             hadithDestinations(graph, platform, navigation)
-            composable<StoryRoute> { entry ->
-                StoryDestination(graph, platform, Story.valueOf(entry.toRoute<StoryRoute>().story), navigation)
-            }
+            storyDestinations(graph, platform, navigation)
         }
         PlaybackErrors(playerViewModel)
     }
