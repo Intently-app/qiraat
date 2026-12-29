@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 FAKE_GH = '''#!/usr/bin/env python3
 import json, os, sys
 room, args = os.environ["ROOM"], sys.argv[1:]
-line = " ".join(args)
+line = "auto-merge off" if "--disable-auto" in args else " ".join(args)
 with open(room + "/calls", "a") as calls:
     calls.write(line.replace("\\n", " ") + "\\n")
 pr = json.load(open(room + "/pr.json"))
@@ -29,7 +29,9 @@ for text, (times, error, *changes) in pr.get("_offline", {}).items():
             pr.update(change)
         json.dump(pr, open(room + "/pr.json", "w"))
         sys.exit(error)
-if args[:2] == ["api", "user"]:
+if line == "auto-merge off":
+    sys.exit(pr.get("_auto_merge_stays"))
+elif args[:2] == ["api", "user"]:
     print(pr["_login"])
 elif "/files" in line:
     asked = dict(part.split("=") for part in line.split("?")[1].split("&"))
@@ -190,6 +192,18 @@ class GateTest(unittest.TestCase):
         self.assertEqual(["issue close 5", "issue close 6"], [c[:13] for c in self.asked("issue close")])
         self.assertEqual(["pending", "success"], self.states())
 
+    def test_githubs_auto_merge_is_off_before_the_checks_count(self):
+        self.assertEqual(0, self.gate())
+        off = self.calls.index("auto-merge off")
+        success = next(i for i, call in enumerate(self.calls) if "state=success" in call)
+        self.assertLess(off, success)
+
+    def test_an_auto_merge_that_stays_on_stops_nothing(self):
+        self.pr["_auto_merge_stays"] = "GraphQL: Can't disable auto-merge for this pull request"
+        self.assertEqual(0, self.gate())
+        self.assertEqual(1, len(self.asked("auto-merge off")))
+        self.assertEqual(1, len(self.asked("pr merge")))
+
     def test_a_failing_check_blocks_the_merge(self):
         self.push_head("broken.txt")
         self.assertEqual(1, self.gate())
@@ -227,7 +241,7 @@ class GateTest(unittest.TestCase):
 
     def test_a_dry_run_changes_nothing(self):
         self.assertEqual(0, self.gate("--dry-run"))
-        writes = self.asked("pr merge") + self.asked("pr comment") + self.asked("issue close")
+        writes = self.asked("pr merge") + self.asked("pr comment") + self.asked("issue close") + self.asked("auto-merge off")
         self.assertEqual([], writes + self.states())
         self.assertNotIn("local-ci=error", self.output)
 

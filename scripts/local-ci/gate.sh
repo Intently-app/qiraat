@@ -240,7 +240,14 @@ again() {
   sleep "$1"
 }
 
-# From "success" on, GitHub's own auto-merge, switched on by the label, may merge. So each try reads the rules first.
+# The label switches GitHub's own auto-merge on, which would merge at the "success" below, often before this script
+# does. GitHub starts no check on main for a merge it makes itself, and a release needs that check: so off with it.
+# Where that doesn't work, all goes on as if it had, and the next gate notes the missing check.
+if [ "$DRY" = 1 ]; then say "switch GitHub's auto-merge off"; else
+  net gh pr merge "$PR" -R "$REPO" --disable-auto >/dev/null 2>&1 || true
+fi
+
+# From "success" on, GitHub's own auto-merge may still merge. So each try reads the rules first.
 printf '%s' "$CLOSES" > "$TMP/closes"
 for WAIT in $WAITS last; do
   good_to_merge
