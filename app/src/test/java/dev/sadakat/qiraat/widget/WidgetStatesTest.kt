@@ -2,6 +2,9 @@ package dev.sadakat.qiraat.widget
 
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.RecitationMode
+import dev.sadakat.qiraat.core.domain.model.TranslatedAyah
+import dev.sadakat.qiraat.core.domain.model.TranslationPacks
+import dev.sadakat.qiraat.core.domain.model.TranslationSource
 import dev.sadakat.qiraat.core.domain.reels.AyahOfTheDay
 import dev.sadakat.qiraat.core.domain.repository.LastPosition
 import dev.sadakat.qiraat.core.testing.FakeListeningHistory
@@ -55,6 +58,17 @@ class WidgetStatesTest {
         assertEquals("Muhiuddin Khan", states.ayahOfTheDay.first().translator)
         settings.setMode(RecitationMode.ARABIC_ONLY)
         assertEquals(ayah.english, states.ayahOfTheDay.first().translation)
+    }
+
+    @Test
+    fun `a chosen translation keeps the credit its publisher asks for in its text`() = runTest {
+        val source = TranslationSource(TranslationPacks.all.first(), "1.0.0")
+        val text = FakeQuranText { surah ->
+            TestQuran.ayahs(surah).map { it.copy(chosen = TranslatedAyah("Chosen ${it.number}", source)) }
+        }
+        val state = WidgetStates(player, settings, history, text) { today }.ayahOfTheDay.first()
+        assertEquals("Chosen ${state.ref.ayah}\n(${source.credit})", state.translation)
+        assertNull(state.translator)
     }
 
     @Test

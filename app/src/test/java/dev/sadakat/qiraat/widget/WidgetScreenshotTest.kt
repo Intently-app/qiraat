@@ -4,21 +4,21 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.graphics.Color
-import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.action.Action
 import androidx.glance.action.action
-import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
-import androidx.glance.appwidget.GlanceRemoteViews
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.sadakat.qiraat.core.data.quranAssets
+import dev.sadakat.qiraat.core.data.text.AssetQuranText
 import dev.sadakat.qiraat.core.domain.model.AyahRef
 import dev.sadakat.qiraat.core.domain.model.ThemeMode
+import dev.sadakat.qiraat.core.domain.model.Track
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +27,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** The widgets as a home screen shows them: Glance's RemoteViews, inflated and laid out at a size. */
-@OptIn(ExperimentalGlanceRemoteViewsApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
@@ -54,20 +53,11 @@ class WidgetScreenshotTest {
         "Saheeh International",
     )
 
-    private fun snapshot(name: String, size: DpSize, content: @Composable (Action) -> Unit) = runBlocking {
-        val views = GlanceRemoteViews().compose(context, size) { content(action {}) }.remoteViews
-        val density = context.resources.displayMetrics.density
-        val width = (size.width.value * density).toInt()
-        val height = (size.height.value * density).toInt()
+    private fun snapshot(name: String, size: DpSize, content: @Composable (Action) -> Unit) {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val home = FrameLayout(activity).apply { setBackgroundColor(Color.GRAY) }
-        home.addView(views.apply(context, home), FrameLayout.LayoutParams(width, height))
-        activity.setContentView(home, FrameLayout.LayoutParams(width, height))
-        home.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
-        )
-        home.layout(0, 0, width, height)
+        activity.setContentView(home, FrameLayout.LayoutParams(context.px(size.width), context.px(size.height)))
+        home.show(context, size) { content(action {}) }
         home.captureRoboImage(
             "src/test/screenshots/$name.png",
             RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f)),
@@ -99,6 +89,23 @@ class WidgetScreenshotTest {
     @Test
     fun ayahWithoutTranslator() =
         snapshot("widget_ayah_unnamed_dawn", DpSize(330.dp, 165.dp)) { AyahContent(long, dawn, it) }
+
+    /** Bangla's lines are higher than the phone's own: a name that would be cut under them is left out. */
+    @Test
+    fun ayahBangla() = snapshot("widget_ayah_bangla_dawn", DpSize(220.dp, 260.dp)) {
+        AyahContent(bangla(AyahRef(2, 152), "Al-Baqara"), dawn, it)
+    }
+
+    /** The size the widget is first given: a long translation goes a size smaller before it is left out. */
+    @Test
+    fun ayahSmallerTranslation() = snapshot("widget_ayah_bangla_smaller_night", DpSize(276.dp, 220.dp)) {
+        AyahContent(bangla(AyahRef(6, 162), "Al-An'aam"), night, it)
+    }
+
+    private fun bangla(ref: AyahRef, surah: String) = runBlocking {
+        val ayah = AssetQuranText(context.quranAssets()).ayahs(ref.surah)[ref.ayah - 1]
+        AyahState(ref, surah, ayah.arabic, ayah.bangla, ayah.credit(Track.BANGLA))
+    }
 
     /** Too small for both: the Arabic whole, without its translation. */
     @Test

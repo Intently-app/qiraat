@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
@@ -50,17 +51,33 @@ internal class ArabicPicture(private val context: Context) {
     private fun px(size: TextUnit): Float =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size.value, context.resources.displayMetrics)
 
-    /** How much height [reference] takes over the picture, [translation] under it and [translator] last, with gaps. */
-    fun above(reference: String, width: Int): Int = height(reference, width, CelestialTextSizes.label)
+    /** An ayah's [picture] with its translation under it in [translationSize], [height] px together. */
+    class WithTranslation(val picture: Bitmap, val translationSize: TextUnit, val height: Int)
 
-    fun below(translation: String, width: Int): Int = height(translation, width, CelestialTextSizes.body)
+    /** [arabic] with its [translation], both whole in [room] px: the translation goes a size smaller before it goes. */
+    fun withTranslation(arabic: String, translation: String, width: Int, room: Int): WithTranslation? =
+        listOf(CelestialTextSizes.body, CelestialTextSizes.caption).firstNotNullOfOrNull { size ->
+            val below = height(translation, width, size)
+            fitting(arabic, width, room - below)?.let { WithTranslation(it, size, it.height + below) }
+        }
+
+    /** How much height [reference] takes over the picture, and [translator] under the translation, with a gap. */
+    fun above(reference: String, width: Int): Int = height(reference, width, CelestialTextSizes.label)
 
     fun under(translator: String, width: Int): Int = height(translator, width, CelestialTextSizes.caption)
 
-    /** In the phone's own font, as the home screen will draw it. */
+    /** In the phone's own font, with its lines broken and spaced as the home screen's text view does it. */
     private fun height(text: String, width: Int, size: TextUnit): Int {
-        val paint = TextPaint().apply { textSize = px(size) }
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1)).build()
+        val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply { textSize = px(size) }
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
+            .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+            .apply {
+                // Bangla comes from another font than the phone's first: its lines are higher, and its letters reach
+                // beyond their width.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(true)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) setUseBoundsForWidth(true)
+            }
+            .build()
         return layout.height + context.px(Space.sm)
     }
 

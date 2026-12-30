@@ -94,27 +94,29 @@ internal fun AyahContent(state: AyahState, look: WidgetLook, onOpen: Action) {
     val reference = context.getString(R.string.widget_ayah_reference, state.surah, "$surah", "$ayah")
     val pictures = ArabicPicture(context)
     val room = context.px(size.height - PanelPadding * 2) - pictures.above(reference, width)
-    val below = pictures.below(state.translation, width)
-    val beside = pictures.fitting(state.arabic, width, room - below)
-    val translator = state.translator?.takeIf {
-        beside != null && beside.height + below + pictures.under(it, width) <= room
-    }
+    val both = pictures.withTranslation(state.arabic, state.translation, width, room)
+    val translator = state.translator?.takeIf { both != null && both.height + pictures.under(it, width) <= room }
     WidgetPanel(look, onOpen) {
         Column(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(reference, style = look.eyebrow, maxLines = 1)
             Spacer(GlanceModifier.height(Space.sm))
             Image(
                 ImageProvider(
-                    beside ?: pictures.fitting(state.arabic, width, room) ?: pictures.smallest(state.arabic, width),
+                    both?.picture
+                        ?: pictures.fitting(state.arabic, width, room)
+                        ?: pictures.smallest(state.arabic, width),
                 ),
                 contentDescription = state.arabic,
                 modifier = GlanceModifier.fillMaxWidth(),
                 contentScale = ContentScale.Fit,
                 colorFilter = ColorFilter.tint(look.arabic),
             )
-            if (beside != null) {
+            if (both != null) {
                 Spacer(GlanceModifier.height(Space.sm))
-                Text(state.translation, style = look.body.copy(textAlign = TextAlign.Center))
+                Text(
+                    state.translation,
+                    style = look.body.copy(fontSize = both.translationSize, textAlign = TextAlign.Center),
+                )
             }
             if (translator != null) {
                 Spacer(GlanceModifier.height(Space.sm))
