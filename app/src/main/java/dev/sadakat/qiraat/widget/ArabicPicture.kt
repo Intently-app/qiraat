@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.text.LineBreaker
 import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
@@ -70,7 +71,7 @@ internal class ArabicPicture(private val context: Context) {
     private fun height(text: String, width: Int, size: TextUnit): Int {
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply { textSize = px(size) }
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
-            .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+            .setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)
             .apply {
                 // Bangla comes from another font than the phone's first: its lines are higher, and its letters reach
                 // beyond their width.
