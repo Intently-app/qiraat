@@ -20,6 +20,6 @@
     <string name="hadith_graded">%1$s · %2$s</string>
     <string name="hadith_explanation">Explanation</string>
     <string name="hadith_lessons">What it teaches</string>
-    <string name="hadith_credit">The text, its grade and its explanation are from HadeethEnc.com, unchanged.</string>
+    <string name="hadith_credit">The text, its grade and its explanation are from HadeethEnc.com, unchanged. The numbers are those of the usual Arabic editions, which some translations count differently.</string>
     <string name="hadith_share">Share</string>
 </resources>

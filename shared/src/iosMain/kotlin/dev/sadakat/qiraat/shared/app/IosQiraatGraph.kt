@@ -18,6 +18,7 @@ import dev.sadakat.qiraat.core.data.text.AssetTajweedMarks
 import dev.sadakat.qiraat.core.data.text.AssetWordMeanings
 import dev.sadakat.qiraat.core.data.text.AssetWordRoots
 import dev.sadakat.qiraat.core.data.translation.createTranslations
+import dev.sadakat.qiraat.core.domain.hadith.SahihHadith
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.model.Track
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
@@ -77,7 +78,7 @@ class IosQiraatGraph : QiraatGraph {
     override val offersStories: Boolean = Platform.isDebugBinary
 
     @OptIn(ExperimentalNativeApi::class)
-    override val hadith: HadithLibrary? = if (Platform.isDebugBinary) createHadithLibrary() else null
+    override val hadith: HadithLibrary? = if (Platform.isDebugBinary) SahihHadith(createHadithLibrary()) else null
 
     override val settings: QuranSettings = createQuranSettings()
     override val translations: Translations = createTranslations(scope)

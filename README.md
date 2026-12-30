@@ -83,9 +83,9 @@ Few features, each one made for listening:
 - **Stories of the prophets** (debug builds, until a person with the knowledge has approved the first one) — Yunus,
   peace be upon him, in eight scenes: each scene's ayahs recited under a drawn picture, three of which answer a
   touch. The ayahs alone tell it, and no picture shows a person.
-- **Hadith** (debug builds, until the owner has decided on it and it is reviewed) — a hadith for today, by topic or by
-  a search done on the phone, each with its Arabic, meaning, explanation, attribution and grade, in English or
-  Bangla. From HadeethEnc.com, unchanged; what was opened is kept for offline.
+- **Hadith** (debug builds, until it is reviewed) — a hadith for today, by topic or by a search done on the phone,
+  each with its Arabic, meaning, explanation, attribution and grade, in English or Bangla, and its number in the
+  collections. Only those graded sahih, for now. From HadeethEnc.com, unchanged; what was opened is kept for offline.
 - **Mini player and full player** — the mini player floats over the tabs and shows what plays and
   how far through the surah; tap it for the full-screen player, centred on the ayah, with the voice
   arches as a soft glow behind it: the ayah large with the word pointer (and, word by word, the
@@ -224,6 +224,19 @@ publisher, the [Tafsir Center for Quranic Studies](https://tafsir.net), gives it
 ([dataset](https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data), Creative Commons Attribution 4.0). The
 texts are unchanged but for the Bangla's leading ayah numbers, the letters an old font's conversion broke and one
 misspelt phrase (in 1,168 ayahs), which the script puts right by a fixed table. `python3 scripts/test_build_tafsir.py` tests it.
+
+## Hadith numbers
+
+HadeethEnc.com names a hadith's collections and gives its number in about a third of them.
+`scripts/build_hadith_numbers.py` finds the others by their Arabic wording and writes
+`core/domain/.../hadith/HadithNumbersData.kt`: which hadith are graded sahih, with their numbers, and how many each
+topic holds. It compares two numbered copies of the collections,
+[fawazahmed0/hadith-api](https://github.com/fawazahmed0/hadith-api) (Unlicense) and
+[samt-qa/open-hadith-data](https://github.com/samt-qa/open-hadith-data) (its numbering: Creative Commons Attribution
+4.0); none of their text goes into the app. A number is taken only where the wording is nearly the same, told by the
+same companion, at one number in both; else the collection is named without one. 1,788 of 2,098 hadith have a number.
+With the source's own numbers hidden from it, 900 of the 937 it finds are the same; the other 37 are places where
+the collection has the same words again, or slips in the source. `python3 scripts/test_build_hadith_numbers.py` tests it.
 
 ## Reels' passages
 

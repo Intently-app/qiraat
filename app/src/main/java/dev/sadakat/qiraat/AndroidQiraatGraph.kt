@@ -1,6 +1,7 @@
 package dev.sadakat.qiraat
 
 import dev.sadakat.qiraat.cast.Casting
+import dev.sadakat.qiraat.core.domain.hadith.SahihHadith
 import dev.sadakat.qiraat.core.domain.khatm.KhatmListening
 import dev.sadakat.qiraat.core.domain.player.QuranPlayer
 import dev.sadakat.qiraat.core.domain.player.Speakers
@@ -52,7 +53,7 @@ class AndroidQiraatGraph @Inject constructor(
 
     override val offersStories: Boolean = BuildConfig.DEBUG
 
-    override val hadith: HadithLibrary? = if (BuildConfig.DEBUG) hadithLibrary.get() else null
+    override val hadith: HadithLibrary? = if (BuildConfig.DEBUG) SahihHadith(hadithLibrary.get()) else null
 
     override val khatmListening = KhatmListening(player, CoroutineScope(SupervisorJob() + Dispatchers.Main))
 

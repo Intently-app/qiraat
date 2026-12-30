@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.sadakat.qiraat.core.domain.hadith.Hadith
+import dev.sadakat.qiraat.core.domain.hadith.HadithLanguage
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.kit.CelestialIcons
 import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
@@ -53,7 +54,7 @@ fun HadithReaderScreen(state: HadithReaderUiState, actions: HadithActions, modif
             fetching(state.fetch, actions.onRetry)
         } else {
             item(key = "title") { Title(hadith.title) }
-            item(key = "text") { HadithText(hadith) }
+            item(key = "text") { HadithText(hadith, state.language) }
             hadith.explanation?.let { explanation ->
                 item(key = "explanation") {
                     Section(stringResource(Res.string.hadith_explanation))
@@ -88,7 +89,7 @@ private fun Title(title: String) = if (title.length <= HEADLINE_LENGTH) ScreenHe
 private const val HEADLINE_LENGTH = 70
 
 @Composable
-private fun HadithText(hadith: Hadith) {
+private fun HadithText(hadith: Hadith, language: HadithLanguage) {
     GlassSurface(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Celestial.spacing.gutter)) {
             BasicText(
@@ -99,7 +100,7 @@ private fun HadithText(hadith: Hadith) {
             Spacer(Modifier.height(lowMarksRoom(Celestial.quran.title)))
             BasicText(hadith.meaning, style = Celestial.type.body.copy(color = Celestial.colors.ink))
             Spacer(Modifier.height(Celestial.spacing.lg))
-            Graded(hadith)
+            Graded(hadith, language)
         }
     }
 }

@@ -61,7 +61,8 @@ class HadithScreenshotTest {
     private fun home(name: String, night: Boolean, state: HadithUiState) =
         phoneSnapshot(name, night) { HadithScreen(state, HadithActions()) }
 
-    private val front = HadithUiState(topics, Fetch.HERE, today = hadith, todayFetch = Fetch.HERE)
+    private val front =
+        HadithUiState(topics = topics, topicsFetch = Fetch.HERE, today = hadith, todayFetch = Fetch.HERE)
 
     @Test
     fun frontPageNight() = home("hadith_night", true, front)
@@ -100,7 +101,7 @@ class HadithScreenshotTest {
     fun topic() = phoneSnapshot("hadith_topic_night", true) {
         val narrower = listOf(HadithTopic(51, "Virtues", 260, 5), HadithTopic(52, "Manners", 192, 5))
         HadithTopicScreen(
-            HadithTopicUiState("Virtues and Manners", narrower, titles, Fetch.HERE),
+            HadithTopicUiState(HadithLanguage.ENGLISH, "Virtues and Manners", narrower, titles, Fetch.HERE),
             HadithActions(),
         )
     }
@@ -125,7 +126,10 @@ class HadithScreenshotTest {
         val shared = hadithShareText(hadith, HadithLanguage.BANGLA).split("\n\n")
         assertEquals(hadith.arabic, shared[0])
         assertEquals(hadith.meaning, shared[1])
-        assertEquals("Narrated by An-Nasā’i and Ahmad · Authentic", shared[2])
+        assertEquals(
+            hadithReferenceText(3588, HadithLanguage.BANGLA) + "\nNarrated by An-Nasā’i and Ahmad · Authentic",
+            shared[2],
+        )
         assertEquals("https://hadeethenc.com/bn/browse/hadith/3588", shared[3])
     }
 }
