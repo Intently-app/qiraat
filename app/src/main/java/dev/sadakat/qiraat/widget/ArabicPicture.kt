@@ -50,10 +50,12 @@ internal class ArabicPicture(private val context: Context) {
     private fun px(size: TextUnit): Float =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size.value, context.resources.displayMetrics)
 
-    /** How much height [reference] takes over the picture, and [translation] under it, with their gaps. */
+    /** How much height [reference] takes over the picture, [translation] under it and [translator] last, with gaps. */
     fun above(reference: String, width: Int): Int = height(reference, width, CelestialTextSizes.label)
 
     fun below(translation: String, width: Int): Int = height(translation, width, CelestialTextSizes.body)
+
+    fun under(translator: String, width: Int): Int = height(translator, width, CelestialTextSizes.caption)
 
     /** In the phone's own font, as the home screen will draw it. */
     private fun height(text: String, width: Int, size: TextUnit): Int {

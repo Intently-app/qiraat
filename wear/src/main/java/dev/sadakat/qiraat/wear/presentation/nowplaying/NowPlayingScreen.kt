@@ -282,7 +282,7 @@ private fun ControlsRow(
     }
 }
 
-/** The text page: the whole Arabic ayah and its translation, scrolled by the crown. */
+/** The text page: the whole Arabic ayah, its translation and who that is by, scrolled by the crown. */
 @Composable
 internal fun TextPage(uiState: WearNowPlayingUiState) {
     val listState = rememberTransformingLazyColumnState()
@@ -316,6 +316,20 @@ internal fun TextPage(uiState: WearNowPlayingUiState) {
                         text = translation,
                         style = MaterialTheme.typography.bodySmall,
                         color = QiraatTheme.colors.translationText,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = QiraatTheme.spacing.xl)
+                            .padding(bottom = QiraatTheme.spacing.sm),
+                    )
+                }
+            }
+            uiState.translator?.let { translator ->
+                item(key = "translator") {
+                    Text(
+                        text = translator,
+                        style = MaterialTheme.typography.bodyExtraSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()

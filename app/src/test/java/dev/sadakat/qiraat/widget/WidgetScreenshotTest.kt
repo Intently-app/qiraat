@@ -44,12 +44,14 @@ class WidgetScreenshotTest {
         "Ash-Sharh",
         "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
         "For indeed, with hardship [will be] ease.",
+        "Saheeh International",
     )
     private val long = AyahState(
         AyahRef(2, 152),
         "Al-Baqara",
         "فَٱذْكُرُونِىٓ أَذْكُرْكُمْ وَٱشْكُرُوا۟ لِى وَلَا تَكْفُرُونِ",
         "So remember Me; I will remember you. And be grateful to Me and do not deny Me.",
+        "Saheeh International",
     )
 
     private fun snapshot(name: String, size: DpSize, content: @Composable (Action) -> Unit) = runBlocking {
@@ -92,6 +94,11 @@ class WidgetScreenshotTest {
 
     @Test
     fun ayahDawn() = snapshot("widget_ayah_dawn", DpSize(330.dp, 200.dp)) { AyahContent(long, dawn, it) }
+
+    /** Room for the translation but not for its translator, who gives way to both texts. */
+    @Test
+    fun ayahWithoutTranslator() =
+        snapshot("widget_ayah_unnamed_dawn", DpSize(330.dp, 165.dp)) { AyahContent(long, dawn, it) }
 
     /** Too small for both: the Arabic whole, without its translation. */
     @Test

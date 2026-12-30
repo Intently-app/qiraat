@@ -81,7 +81,10 @@ private fun PlayPause(isPlaying: Boolean, look: WidgetLook, onClick: Action) {
     }
 }
 
-/** The day's ayah over its translation. Where both don't fit whole, the Arabic stands alone. */
+/**
+ * The day's ayah over its translation. Where both don't fit whole, the Arabic stands alone. The translator is named in
+ * the room that is left: neither text gives way to it.
+ */
 @Composable
 internal fun AyahContent(state: AyahState, look: WidgetLook, onOpen: Action) {
     val context = LocalContext.current
@@ -91,7 +94,11 @@ internal fun AyahContent(state: AyahState, look: WidgetLook, onOpen: Action) {
     val reference = context.getString(R.string.widget_ayah_reference, state.surah, "$surah", "$ayah")
     val pictures = ArabicPicture(context)
     val room = context.px(size.height - PanelPadding * 2) - pictures.above(reference, width)
-    val beside = pictures.fitting(state.arabic, width, room - pictures.below(state.translation, width))
+    val below = pictures.below(state.translation, width)
+    val beside = pictures.fitting(state.arabic, width, room - below)
+    val translator = state.translator?.takeIf {
+        beside != null && beside.height + below + pictures.under(it, width) <= room
+    }
     WidgetPanel(look, onOpen) {
         Column(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(reference, style = look.eyebrow, maxLines = 1)
@@ -108,6 +115,10 @@ internal fun AyahContent(state: AyahState, look: WidgetLook, onOpen: Action) {
             if (beside != null) {
                 Spacer(GlanceModifier.height(Space.sm))
                 Text(state.translation, style = look.body.copy(textAlign = TextAlign.Center))
+            }
+            if (translator != null) {
+                Spacer(GlanceModifier.height(Space.sm))
+                Text(translator, style = look.caption, maxLines = 1)
             }
         }
     }

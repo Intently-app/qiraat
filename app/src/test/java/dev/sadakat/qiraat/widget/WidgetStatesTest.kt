@@ -49,8 +49,10 @@ class WidgetStatesTest {
 
         assertEquals(ref, states.ayahOfTheDay.first().ref)
         assertEquals(ayah.english, states.ayahOfTheDay.first().translation)
+        assertEquals("Saheeh International", states.ayahOfTheDay.first().translator)
         settings.setMode(RecitationMode.ARABIC_BANGLA)
         assertEquals(ayah.bangla, states.ayahOfTheDay.first().translation)
+        assertEquals("Muhiuddin Khan", states.ayahOfTheDay.first().translator)
         settings.setMode(RecitationMode.ARABIC_ONLY)
         assertEquals(ayah.english, states.ayahOfTheDay.first().translation)
     }

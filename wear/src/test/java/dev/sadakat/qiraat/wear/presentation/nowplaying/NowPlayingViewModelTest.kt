@@ -51,6 +51,7 @@ class NowPlayingViewModelTest {
             assertEquals(255, state.ayah)
             assertEquals("آية 2:255", state.ayahText)
             assertEquals("বাংলা 2:255", state.translation)
+            assertEquals("Muhiuddin Khan", state.translator)
             assertEquals(true, state.isPlaying)
             assertEquals(false, state.isBuffering)
             // Ayah 255 of 286, by ayah.
@@ -65,7 +66,9 @@ class NowPlayingViewModelTest {
         player.play(112, 3, RecitationMode.ARABIC_ONLY)
 
         viewModel().uiState.test {
-            assertNull(awaitLoaded().translation)
+            val state = awaitLoaded()
+            assertNull(state.translation)
+            assertNull(state.translator)
             cancelAndIgnoreRemainingEvents()
         }
     }

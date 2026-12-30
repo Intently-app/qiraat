@@ -263,6 +263,7 @@ abstract class RoundDisplayTest(private val size: String, private val fontScale:
             ayah = 11,
             ayahText = AYAH,
             translation = "Our Lord, bestow on us mercy from Yourself and facilitate for us our affair",
+            translator = "Saheeh International",
             isPlaying = true,
             progress = 0.45f,
             volume = 0.6f,

@@ -216,6 +216,7 @@ private fun NowPlayingTextGolden() {
                 ayah = 10,
                 ayahText = "رَبَّنَآ ءَاتِنَا مِن لَّدُنكَ رَحْمَةً وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا",
                 translation = "Our Lord, bestow on us mercy from Yourself",
+                translator = "Saheeh International",
                 isPlaying = true,
             ),
         )
