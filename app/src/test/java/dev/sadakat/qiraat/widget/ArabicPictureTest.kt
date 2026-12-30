@@ -44,8 +44,7 @@ class ArabicPictureTest {
             val ayah = text.ayahs(ref.surah)[ref.ayah - 1]
             val room = 220 - 32 - pictures.above("Al-Baqara 2:152", width)
             listOf(Track.ENGLISH, Track.BANGLA).any { language ->
-                val below = pictures.below(ayah.translation(language).orEmpty(), width)
-                pictures.fitting(ayah.arabic, width, room - below) == null
+                pictures.withTranslation(ayah.arabic, ayah.translation(language).orEmpty(), width, room) == null
             }
         }
         assertEquals(emptyList<Any>(), cut)

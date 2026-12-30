@@ -24,6 +24,8 @@ data class WearNowPlayingUiState(
     val ayahText: String? = null,
     /** The mode's translation of the current ayah; null in Arabic-only mode and for the basmala. */
     val translation: String? = null,
+    /** Who the [translation] is by. */
+    val translator: String? = null,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
     val error: PlaybackError? = null,
@@ -72,6 +74,7 @@ class NowPlayingViewModel @Inject constructor(
             ayah = nowPlaying.ayah,
             ayahText = ayah?.arabic,
             translation = nowPlaying.mode.translation?.let { track -> ayah?.translation(track) },
+            translator = nowPlaying.mode.translation?.let { track -> ayah?.credit(track) },
             isPlaying = nowPlaying.isPlaying,
             isBuffering = nowPlaying.isBuffering,
             progress = nowPlaying.progress,
