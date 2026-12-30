@@ -5,6 +5,7 @@ Run from the repo root:  python3 scripts/test_build_hadith_numbers.py
 """
 import os
 import sys
+import json
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -130,6 +131,43 @@ class DecideTest(unittest.TestCase):
         found = [bhn.Found(1.0, 1468, "yes")]
         self.assertTrue(bhn.same_in_first("muslim", 1469, found))
         self.assertFalse(bhn.same_in_first("bukhari", 1469, found))
+
+
+class AnswersTest(unittest.TestCase):
+    def decided(self, decision, answer, number=2):
+        one = {"id": "7"}
+        answers = {"7-muslim": {"answer": answer, "number": number}}
+        [(_, decisions, _)] = bhn.with_answers([(one, {"bukhari": (1, "found"), "muslim": decision}, {})], answers)
+        self.assertEqual(decisions["bukhari"], (1, "found"))
+        return bhn.line(7, decisions), decisions["muslim"][1] in bhn.TO_REVIEW if decisions["muslim"] else False
+
+    def test_a_confirmed_number_is_shown_and_not_asked_about_again(self):
+        self.assertEqual(self.decided((2, "likely"), "yes"), ("7 b1 m2", False))
+        self.assertEqual(self.decided((2, "doubtful"), "yes"), ("7 b1 m2", False))
+        self.assertEqual(self.decided(None, "yes"), ("7 b1 m2", False))
+
+    def test_a_refused_number_is_never_shown_however_sure_the_script_was(self):
+        for how in ("likely", "corrected", "found", "source"):
+            self.assertEqual(self.decided((2, how), "no"), ("7 b1 m", False))
+
+    def test_a_no_is_about_that_number_only(self):
+        self.assertEqual(self.decided((3, "found"), "no"), ("7 b1 m3", False))
+
+    def test_an_unsure_one_is_not_shown_and_is_asked_again(self):
+        self.assertEqual(self.decided((2, "corrected"), "unsure"), ("7 b1 m", True))
+
+    def test_an_answer_to_no_question_or_that_is_none_is_a_slip(self):
+        with self.assertRaises(AssertionError):
+            bhn.with_answers([({"id": "7"}, {"bukhari": None}, {})], {"8-bukhari": {"answer": "yes", "number": 1}})
+        with self.assertRaises(AssertionError):
+            self.decided((2, "likely"), "maybe")
+
+    def test_the_answers_kept_are_of_known_collections(self):
+        with open(bhn.ANSWERS, encoding="utf-8") as f:
+            for key, answer in json.load(f).items():
+                self.assertRegex(key, rf"^\d+-({'|'.join(bhn.BOOKS)})$")
+                self.assertIn(answer["answer"], ("yes", "no", "unsure"))
+                self.assertGreater(answer["number"], 0)
 
 
 class TableTest(unittest.TestCase):

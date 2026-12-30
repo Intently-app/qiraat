@@ -15,6 +15,9 @@ A number is taken when
   - the wording is found nearly word for word, told by the same companion, at one number in both copies.
 Where the source's own number holds another hadith while the wording stands at one of these, that one is taken.
 All else is written to DIR/review.json for a person to decide, and the collection is named without a number.
+What was decided is in scripts/hadith_number_answers.json, {"<hadith>-<collection>": {"answer": ..., "number": ...}}:
+"yes", that number is of the same hadith, so it is shown; "no", it is another's and never shown; "unsure", it isn't
+shown and stays in the review.
 
 The numbers are those of the usual Arabic editions: al-Bukhari as in Fath al-Bari, Muslim as counted by Muhammad
 Fuad Abd al-Baqi, Ahmad as in the ar-Risalah edition.
@@ -47,6 +50,7 @@ from difflib import SequenceMatcher
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "core", "domain", "src", "commonMain", "kotlin", "dev", "sadakat", "qiraat", "core", "domain",
                    "hadith", "HadithNumbersData.kt")
+ANSWERS = os.path.join(REPO, "scripts", "hadith_number_answers.json")
 LANGUAGES = ("en", "bn")
 SAHIH = "صحيح"
 
@@ -246,7 +250,20 @@ def decide(book, first, second, given):
     return None
 
 
-SURE = ("source", "found", "corrected")
+def answered(decision, answer):
+    """[decision] after a person's [answer] to a number. A "no" is about that number only: another may be found."""
+    if answer is None:
+        return decision
+    assert answer["answer"] in ("yes", "no", "unsure"), answer
+    if answer["answer"] == "yes":
+        return answer["number"], "confirmed"
+    if decision and decision[0] == answer["number"]:
+        return decision[0], "refused" if answer["answer"] == "no" else "unsure"
+    return decision
+
+
+SURE = ("source", "found", "corrected", "confirmed")
+TO_REVIEW = ("corrected", "likely", "doubtful", "unsure")
 
 
 def read_copies(directory):
@@ -277,6 +294,18 @@ def numbers_of(hadith, copies):
         decisions[book] = decide(book, *found, [copies.at(text, book, number) for number in sorted(given[book])])
         hidden[book] = decide(book, *found, [])
     return decisions, hidden
+
+
+def with_answers(sahih, answers):
+    """[sahih], as (hadith, decisions, hidden), with every one of [answers] taken in; one to no question is a slip."""
+    left = set(answers)
+    out = []
+    for hadith, decisions, hidden in sahih:
+        keys = {book: f"{hadith['id']}-{book}" for book in decisions}
+        left -= set(keys.values())
+        out.append((hadith, {b: answered(d, answers.get(keys[b])) for b, d in decisions.items()}, hidden))
+    assert not left, f"answers to no question: {sorted(left)}"
+    return out
 
 
 def topic_counts(hadith, topics, listed):
@@ -351,13 +380,15 @@ def main():
         for topic in topics[language]:
             assert counts[int(topic["id"])][place] == int(topic["hadeeths_count"]), (language, topic)
 
-    sahih = [one for one in every if one[0]["grade"].strip() == SAHIH]
+    with open(ANSWERS, encoding="utf-8") as f:
+        answers = json.load(f)
+    sahih = with_answers([one for one in every if one[0]["grade"].strip() == SAHIH], answers)
     counts = topic_counts([hadith for hadith, _, _ in sahih], topics, listed)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(kotlin([line(hadith["id"], decisions) for hadith, decisions, _ in sahih], counts))
     review = [{"id": int(hadith["id"]), "book": book, "number": decision[0], "why": decision[1]}
               for hadith, decisions, _ in sahih for book, decision in decisions.items()
-              if decision and decision[1] in ("corrected", "likely", "doubtful")]
+              if decision and decision[1] in TO_REVIEW]
     with open(os.path.join(directory, "review.json"), "w", encoding="utf-8") as f:
         json.dump(review, f, indent=1)
 
