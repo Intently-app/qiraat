@@ -36,6 +36,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.sadakat.qiraat.core.domain.hadith.HadithLanguage
 import dev.sadakat.qiraat.core.domain.hadith.HadithTitle
 import dev.sadakat.qiraat.core.domain.hadith.HadithTopic
 import dev.sadakat.qiraat.shared.designsystem.Celestial
@@ -128,10 +129,15 @@ internal fun LazyListScope.topicRows(topics: List<HadithTopic>, onOpen: (HadithT
         }
     }
 
-internal fun LazyListScope.titleRows(titles: List<HadithTitle>, onOpen: (id: Int) -> Unit) =
+internal fun LazyListScope.titleRows(titles: List<HadithTitle>, language: HadithLanguage, onOpen: (id: Int) -> Unit) =
     items(titles, key = { "hadith_${it.id}" }) { title ->
         LinkRow(onClick = { onOpen(title.id) }, Modifier.testTag("hadith_${title.id}")) {
             Beginning(title.title, Celestial.type.body.copy(color = Celestial.colors.ink), TITLE_LINES)
+            val reference = hadithReferenceText(title.id, language)
+            if (reference.isNotEmpty()) {
+                Spacer(Modifier.height(Celestial.spacing.xs))
+                BasicText(reference, style = Celestial.type.caption.copy(color = Celestial.colors.inkMuted))
+            }
         }
     }
 

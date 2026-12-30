@@ -27,6 +27,7 @@ enum class Fetch { LOADING, HERE, FAILED }
 
 /** What the hadith's front page shows. */
 data class HadithUiState(
+    val language: HadithLanguage = HadithLanguage.ENGLISH,
     val topics: List<HadithTopic> = emptyList(),
     val topicsFetch: Fetch = Fetch.LOADING,
     /** Today's hadith once it is here. A day without one leaves its place out. */
@@ -61,9 +62,9 @@ class HadithViewModel(
 
     init {
         viewModelScope.launch {
-            settings.hadithLanguage.collect {
+            settings.hadithLanguage.collect { language ->
                 titles = null
-                _uiState.update { state -> HadithUiState(query = state.query) }
+                _uiState.update { state -> HadithUiState(language, query = state.query) }
                 load()
                 if (_uiState.value.isSearching) search()
             }

@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import dev.sadakat.qiraat.core.domain.hadith.Hadith
+import dev.sadakat.qiraat.core.domain.hadith.HadithLanguage
 import dev.sadakat.qiraat.shared.designsystem.Celestial
 import dev.sadakat.qiraat.shared.designsystem.kit.Eyebrow
 import dev.sadakat.qiraat.shared.designsystem.kit.GlassSurface
@@ -55,7 +56,7 @@ fun HadithScreen(state: HadithUiState, actions: HadithActions, modifier: Modifie
         }
         if (state.isSearching) {
             fetching(state.searchFetch, actions.onRetry)
-            titleRows(state.results, actions.onOpenHadith)
+            titleRows(state.results, state.language, actions.onOpenHadith)
             if (state.searchFetch == Fetch.HERE && state.results.isEmpty()) {
                 item(key = "nothing") {
                     CenteredMessage(
@@ -67,7 +68,7 @@ fun HadithScreen(state: HadithUiState, actions: HadithActions, modifier: Modifie
         } else {
             fetching(state.topicsFetch, actions.onRetry)
             state.today?.let { today ->
-                item(key = "today") { TodayCard(today, onOpen = { actions.onOpenHadith(today.id) }) }
+                item(key = "today") { TodayCard(today, state.language, onOpen = { actions.onOpenHadith(today.id) }) }
             }
             if (state.todayFetch == Fetch.FAILED) item(key = "today") { TodayFailed(actions.onRetry) }
             if (state.topics.isNotEmpty()) {
@@ -88,7 +89,7 @@ fun HadithTopicScreen(state: HadithTopicUiState, actions: HadithActions, modifie
         if (state.topics.isNotEmpty() && state.titles.isNotEmpty()) {
             item(key = "all") { Section(stringResource(Res.string.hadith_title)) }
         }
-        titleRows(state.titles, actions.onOpenHadith)
+        titleRows(state.titles, state.language, actions.onOpenHadith)
     }
 }
 
@@ -102,7 +103,7 @@ internal fun Section(text: String, modifier: Modifier = Modifier) = BasicText(
 
 /** Today's hadith: how it begins in Arabic, its first line in the listener's language, and how it is graded. */
 @Composable
-private fun TodayCard(hadith: Hadith, onOpen: () -> Unit) {
+private fun TodayCard(hadith: Hadith, language: HadithLanguage, onOpen: () -> Unit) {
     val colors = Celestial.colors
     GlassSurface(Modifier.fillMaxWidth().clickable(onClick = onOpen).testTag("hadith_today")) {
         Column(Modifier.padding(Celestial.spacing.gutter)) {
@@ -117,7 +118,7 @@ private fun TodayCard(hadith: Hadith, onOpen: () -> Unit) {
             Spacer(Modifier.height(Celestial.spacing.md))
             Beginning(hadith.title, Celestial.type.title.copy(color = colors.ink), TITLE_LINES)
             Spacer(Modifier.height(Celestial.spacing.xs))
-            Graded(hadith)
+            Graded(hadith, language)
         }
     }
 }
@@ -138,9 +139,20 @@ private fun TodayFailed(onRetry: () -> Unit) = GlassSurface(Modifier.fillMaxWidt
     }
 }
 
-/** Who narrated it and how it is graded, in the source's own words. */
+/** Its numbers in the collections; then who narrated it and how it is graded, in the source's own words. */
 @Composable
-internal fun Graded(hadith: Hadith) = BasicText(
-    stringResource(Res.string.hadith_graded, hadith.attribution, hadith.grade),
-    style = Celestial.type.caption.copy(color = Celestial.colors.accent),
-)
+internal fun Graded(hadith: Hadith, language: HadithLanguage) = Column {
+    val reference = hadithReferenceText(hadith.id, language)
+    if (reference.isNotEmpty()) {
+        BasicText(
+            reference,
+            style = Celestial.type.label.copy(color = Celestial.colors.ink),
+            modifier = Modifier.testTag("hadith_reference"),
+        )
+        Spacer(Modifier.height(Celestial.spacing.xs))
+    }
+    BasicText(
+        stringResource(Res.string.hadith_graded, hadith.attribution, hadith.grade),
+        style = Celestial.type.caption.copy(color = Celestial.colors.accent),
+    )
+}

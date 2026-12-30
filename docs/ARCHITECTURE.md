@@ -370,7 +370,9 @@ class (`HomeTabActions`, `ReaderActions`, `PlayerActions`, …):
   with its ViewModel over `HadithLibrary`. `HadeethEncLibrary` (`:core:data`) asks the public API for one screen at a
   time, keeps each answer as it was sent, and asks again after two weeks; without a network the kept one serves.
   Search needs every title once (seven answers) and then runs on the phone (`HadithSearch`), so no search words
-  leave it. Offered only where `QiraatGraph.hadith` isn't null: debug builds (#198).
+  leave it. `SahihHadith` keeps the lists to what the source grades sahih, and `HadithNumbers` says where each is
+  found (`hadithReferenceText`); both read a table made by `scripts/build_hadith_numbers.py`, so neither asks the
+  network. Offered only where `QiraatGraph.hadith` isn't null: debug builds (#198).
 - `progress/` (`ProgressScreen`, `ProgressViewModel`), `reels/SavedScreen` and `about/` open over the tabs.
 - `reader/` — `ReaderScreen` and `SurahReaderViewModel`. Reading, it is a column of ayahs on the
   sky, each with its meaning; tap one to play from it, long-press for `AyahActionsSheet` (play from

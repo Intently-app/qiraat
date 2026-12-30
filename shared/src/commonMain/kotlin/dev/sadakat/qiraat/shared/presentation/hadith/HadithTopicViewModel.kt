@@ -2,6 +2,7 @@ package dev.sadakat.qiraat.shared.presentation.hadith
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.sadakat.qiraat.core.domain.hadith.HadithLanguage
 import dev.sadakat.qiraat.core.domain.hadith.HadithTitle
 import dev.sadakat.qiraat.core.domain.hadith.HadithTopic
 import dev.sadakat.qiraat.core.domain.repository.HadithLibrary
@@ -16,6 +17,7 @@ import kotlinx.coroutines.launch
 
 /** One topic: the narrower ones in it, then all its hadith. */
 data class HadithTopicUiState(
+    val language: HadithLanguage = HadithLanguage.ENGLISH,
     val name: String = "",
     val topics: List<HadithTopic> = emptyList(),
     val titles: List<HadithTitle> = emptyList(),
@@ -37,6 +39,7 @@ class HadithTopicViewModel(private val topic: Int, private val library: HadithLi
                 val topics = library.topics(language)
                 val titles = library.titles(language, topic)
                 _uiState.value = HadithTopicUiState(
+                    language = language,
                     name = topics?.find { it.id == topic }?.name.orEmpty(),
                     topics = topics.orEmpty().filter { it.parent == topic },
                     titles = titles.orEmpty().distinctBy { it.id },
