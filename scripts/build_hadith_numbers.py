@@ -78,6 +78,8 @@ PREFIXES = ("وال", "فال", "بال", "ال", "لل", "و", "ف")
 COMMON_NAMES = {"بن", "ابن", "ابي", "ابو", "ابا", "ام", "بنت", "عبد", "له", "الله", "رحمن", "امير", "مومنين", "رسول", "نبي",
                 "زوج", "صحابي", "انصاري"}
 
+KIN = {"بن": "son", "ابن": "son", "بنت": "daughter", "ابي": "father", "ابو": "father", "ابا": "father", "ام": "mother"}
+
 NEARLY_THE_SAME = 0.8  # Of the wording, rare words counting for more.
 NEARLY_THE_SAME_ALONE = 0.9  # In a collection of which there is one copy.
 THE_SAME_HADITH = 0.5
@@ -120,17 +122,27 @@ def spoken(text):
 @functools.lru_cache(64)
 def companion(text):
     """Who tells it, as the source begins: "Abu Hurayrah, may Allah be pleased with him, said"."""
-    begins = re.match(r"و?(?:عن|حديث)\s+(.{3,70}?)\s*(?:[-–—(،,:]|رضي|قال|مرفوع|ان |انه)", " ".join(unmarked(text).split()))
+    begins = re.match(r"و?(?:عن|حديث)\s+(.{3,70}?)(?:\s*(?:[-–—(،,:«\"“]|رضي|قال|مرفوع)|\s+(?:ان\b|انه|وكان))",
+                      " ".join(re.sub(r"\s-[^-]{2,40}-\s", " ", unmarked(text)).split()))
     return [stem(word) for word in plain(begins.group(1)).split()] if begins else []
 
 
+def names_in(text):
+    """The names in [text] that tell people apart, each with what it is there: a person's own, or his father's, his
+    son's or her child's, as in "son of Sa'id" and "Abu Sa'id"."""
+    return [(KIN.get(text[place - 1], "") if place else "", word, place) for place, word in enumerate(text)
+            if word not in COMMON_NAMES]
+
+
 def told_by(name, entry):
-    """Whether [entry] names the companion [name]: yes, no, or unsure where the name could be many a one's."""
-    own = [word for word in name if word not in COMMON_NAMES]
+    """Whether [entry] names the companion [name]: yes, no, or unsure where the name could be many a one's. "Harun son
+    of Sa'id" isn't Abu Sa'id; but "the son of Buraydah, from his father" is told by Buraydah."""
+    own = {(kin, word) for kin, word, _ in names_in(name)}
     if not own:
         return "unsure"
-    if any(word in entry for word in own):
-        return "yes"
+    for kin, word, place in names_in(entry):
+        if (kin, word) in own or kin == "son" and ("", word) in own and "ابيه" in entry[place + 1:place + 7]:
+            return "yes"
     # "Abdullah" alone is Ibn Mas'ud or another of that name, as the narrator before him knew.
     if name[:2] == ["عبد", "الله"] and re.search("عن عبد الله(?: قال| ان| رفعه|$)", " ".join(entry)):
         return "unsure"

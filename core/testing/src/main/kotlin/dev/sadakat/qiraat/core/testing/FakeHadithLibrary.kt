@@ -6,11 +6,14 @@ import dev.sadakat.qiraat.core.domain.hadith.HadithTitle
 import dev.sadakat.qiraat.core.domain.hadith.HadithTopic
 import dev.sadakat.qiraat.core.domain.repository.HadithLibrary
 
+private val UNKNOWN_IDS = listOf(10, 11, 12, 13)
+
 /**
  * Hadith in memory: two wide topics, a narrower one in the second, and a hadith for every title. Its texts are
- * placeholders, never made-up hadith. Without a network ([online] false) it has nothing.
+ * placeholders, never made-up hadith. Without a network ([online] false) it has nothing. The four [ids] are known to no
+ * collection unless a test gives ones that are.
  */
-class FakeHadithLibrary(var online: Boolean = true) : HadithLibrary {
+class FakeHadithLibrary(var online: Boolean = true, private val ids: List<Int> = UNKNOWN_IDS) : HadithLibrary {
 
     /** What isn't graded authentic, by its number. */
     val weaker = mutableSetOf<Int>()
@@ -26,7 +29,7 @@ class FakeHadithLibrary(var online: Boolean = true) : HadithLibrary {
         HadithTopic(5, "Second topic", 3, parent = null),
         HadithTopic(51, "Narrower topic", 1, parent = 5),
     )
-    private val inTopic = mapOf(1 to listOf(10, 11), 5 to listOf(11, 12, 13), 51 to listOf(13))
+    private val inTopic = mapOf(1 to ids.take(2), 5 to ids.drop(1), 51 to ids.takeLast(1))
 
     private fun <T> answer(question: String, value: T): T? {
         asked += question

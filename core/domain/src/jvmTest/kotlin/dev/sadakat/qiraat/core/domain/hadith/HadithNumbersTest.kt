@@ -40,6 +40,21 @@ class HadithNumbersTest {
     }
 
     @Test
+    fun `a topic counts each language's own hadith`() {
+        assertEquals(430, HadithNumbers.count(3, HadithLanguage.ENGLISH))
+        assertEquals(370, HadithNumbers.count(3, HadithLanguage.BANGLA))
+    }
+
+    @Test
+    fun `words told by two companions have the number of the one who is named`() {
+        // Muslim 980 has nearly the same words from Jabir; this is Abu Sa'id's.
+        assertEquals(
+            listOf(HadithReference(HadithBook.BUKHARI, 1405), HadithReference(HadithBook.MUSLIM, null)),
+            HadithNumbers.of(4547),
+        )
+    }
+
+    @Test
     fun `no number is beyond its collection, and none is named twice`() {
         val last = mapOf(
             HadithBook.BUKHARI to 7563,

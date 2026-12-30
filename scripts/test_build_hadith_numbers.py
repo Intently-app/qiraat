@@ -36,6 +36,34 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(bhn.told_by(["عمر", "بن", "خطاب"], bhn.words(AT_ONE)), "yes")
         self.assertEqual(bhn.told_by(["عمر", "بن", "خطاب"], bhn.words(BY_ANOTHER)), "no")
 
+    def test_a_name_is_not_cut_at_its_own_last_letters(self):
+        self.assertEqual(bhn.companion("عن عمران بن حصين «أنّ النبي صلى الله عليه وسلم فدى»"), ["عمران", "بن", "حصين"])
+        self.assertEqual(bhn.companion("عن عثمان أن النبي توضأ"), ["عثمان"])
+
+    def test_a_note_within_the_name_is_passed_over(self):
+        self.assertEqual(bhn.companion("عن أبي خبيب -بضم الخاء المعجمة- عبد الله بن الزبير رضي الله عنهما قال"),
+                         ["ابي", "خبيب", "عبد", "الله", "بن", "زبير"])
+        self.assertEqual(bhn.companion("عن عبد الرحمن بن أبي عميرة وكان من أصحاب رسول الله"),
+                         ["عبد", "رحمن", "بن", "ابي", "عميره"])
+
+    def test_a_like_name_further_on_is_another_person(self):
+        # Muslim 979 and 980: nearly the same words, told by Abu Sa'id and by Jabir.
+        name = bhn.companion("عن أبي سعيد الخدري رضي الله عنه قال")
+        at_979 = "عن سفيان بن عيينة عن عمرو بن يحيى بن عمارة عن أبيه عن أبي سعيد الخدري عن النبي قال"
+        at_980 = "حدثنا هارون بن معروف وهارون بن سعيد الأيلي حدثنا ابن وهب عن أبي الزبير عن جابر بن عبد الله عن رسول الله"
+        self.assertEqual(bhn.told_by(name, bhn.words(at_979)), "yes")
+        self.assertEqual(bhn.told_by(name, bhn.words(at_980)), "no")
+
+    def test_a_mother_is_not_a_father_of_the_same_name(self):
+        name = bhn.companion("عن أم سلمة رضي الله عنها قالت")
+        self.assertEqual(bhn.told_by(name, bhn.words("عن عروة عن زينب عن أم سلمة قالت")), "yes")
+        self.assertEqual(bhn.told_by(name, bhn.words("عن الزهري عن أبي سلمة عن أبي هريرة")), "no")
+
+    def test_a_son_who_tells_it_from_his_father(self):
+        name = bhn.companion("عن بريدة رضي الله عنه قال")
+        self.assertEqual(bhn.told_by(name, bhn.words("عن علقمة بن مرثد عن سليمان بن بريدة عن أبيه قال")), "yes")
+        self.assertEqual(bhn.told_by(name, bhn.words("عن سليمان بن بريدة عن عمران")), "no")
+
     def test_a_name_many_have_is_unsure(self):
         self.assertEqual(bhn.told_by(["عبد", "الله"], ["عن", "عبد", "الله", "قال"]), "unsure")
 

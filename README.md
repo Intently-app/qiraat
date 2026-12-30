@@ -234,8 +234,8 @@ topic holds. It compares two numbered copies of the collections,
 [fawazahmed0/hadith-api](https://github.com/fawazahmed0/hadith-api) (Unlicense) and
 [samt-qa/open-hadith-data](https://github.com/samt-qa/open-hadith-data) (its numbering: Creative Commons Attribution
 4.0); none of their text goes into the app. A number is taken only where the wording is nearly the same, told by the
-same companion, at one number in both; else the collection is named without one. 1,770 of 2,098 hadith have a number.
-With the source's own numbers hidden from it, 873 of the 910 it finds are the same; the other 37 are places where
+same companion, at one number in both; else the collection is named without one. 1,788 of 2,098 hadith have a number.
+With the source's own numbers hidden from it, 900 of the 937 it finds are the same; the other 37 are places where
 the collection has the same words again, or slips in the source. `python3 scripts/test_build_hadith_numbers.py` tests it.
 
 ## Reels' passages
